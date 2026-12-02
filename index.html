@@ -1,1 +1,268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#123b30">
+<title>MATAN PUTRA | Management System</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+:root{--g:#123b30;--g2:#205744;--gold:#c6a45c;--bg:#f5f6f2;--white:#fff;--text:#263b33;--muted:#84918a;--line:#e9ece7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px}
+button{font:inherit;cursor:pointer}
+.sidebar{width:248px;position:fixed;inset:0 auto 0 0;background:var(--g);color:white;padding:25px 17px;display:flex;flex-direction:column;z-index:10;transition:.25s}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 32px}
+.logo{width:44px;height:44px;border:1px solid var(--gold);border-radius:13px;display:grid;place-items:center;color:#e5c77d;font:700 21px 'Playfair Display'}
+.brand h2{font-size:15px;letter-spacing:2px;margin:0}
+.brand small{display:block;color:#b9c9c0;font-size:9px;margin-top:5px;letter-spacing:1px}
+.nav-label{color:#8da99c;font-size:9px;letter-spacing:1.5px;padding:15px 12px 8px;font-weight:700}
+.nav button{width:100%;border:0;background:transparent;color:#c4d2cb;padding:12px;border-radius:9px;text-align:left;display:flex;gap:12px;align-items:center;margin:3px 0;font-size:12px}
+.nav button:hover,.nav button.active{background:#ffffff18;color:white}
+.nav button.active{box-shadow:inset 3px 0 var(--gold)}
+.nav-icon{width:20px;text-align:center;font-size:16px}
+.side-bottom{margin-top:auto;border-top:1px solid #ffffff25;padding:17px 9px 0;color:#b9c9c0;font-size:10px;line-height:1.8}
+.main{margin-left:248px;min-height:100vh}
+.topbar{height:72px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:5}
+.top-left{display:flex;align-items:center;gap:13px}
+.menu-btn{display:none;border:0;background:none;font-size:22px;color:var(--g)}
+.page-title{font-weight:700;font-size:14px}
+.top-right{display:flex;align-items:center;gap:17px}
+.date{font-size:11px;color:var(--muted)}
+.user-chip{display:flex;align-items:center;gap:9px;background:#f3f5f1;padding:6px 11px;border-radius:30px;font-size:11px;font-weight:700}
+.avatar{width:29px;height:29px;border-radius:50%;background:var(--g);color:white;display:grid;place-items:center}
+.content{max-width:1450px;margin:auto;padding:29px 32px 45px}
+.welcome{background:linear-gradient(115deg,#123b30,#28634b);border-radius:16px;color:white;padding:27px 29px;display:flex;justify-content:space-between;align-items:center;position:relative;overflow:hidden;box-shadow:0 8px 25px #173c3012}
+.welcome:after{content:"م";position:absolute;right:45px;top:-65px;font:220px 'Playfair Display';color:#ffffff09}
+.welcome small{color:#ddc88f;letter-spacing:2px;font-size:9px;font-weight:700}
+.welcome h1{font:600 27px 'Playfair Display';margin:10px 0 7px}
+.welcome p{color:#d0ddd5;margin:0;font-size:11px}
+.welcome-date{border:1px solid #ffffff40;border-radius:11px;padding:11px 16px;text-align:center;z-index:1}
+.welcome-date strong{display:block;font-size:22px;color:#e4c77f}
+.welcome-date span{font-size:9px;color:#d0ddd5}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin:27px 0 14px}
+.section-head h2{font-size:14px;margin:0}
+.section-head p{font-size:10px;color:var(--muted);margin:5px 0 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat{background:white;border:1px solid var(--line);border-radius:12px;padding:17px;box-shadow:0 5px 20px #183c3008}
+.stat-top{display:flex;justify-content:space-between;align-items:center}
+.stat-label{font-size:10px;color:var(--muted);font-weight:600}
+.stat-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#edf4ef;font-size:16px}
+.stat-value{font-size:26px;font-weight:800;margin:12px 0 3px;color:var(--g)}
+.stat-note{font-size:9px;color:var(--muted)}
+.columns{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;padding:19px;box-shadow:0 5px 20px #183c3008;min-width:0}
+.panel-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.panel-title h3{font-size:12px;margin:0}
+.panel-title span{font-size:9px;color:var(--muted)}
+.schedule-list{display:flex;flex-direction:column;gap:9px}
+.schedule-item{display:flex;align-items:center;gap:11px;padding:10px;border:1px solid #edf0eb;border-radius:9px}
+.schedule-time{background:#edf4ef;color:var(--g);border-radius:7px;padding:9px 7px;font-size:9px;font-weight:700;min-width:88px;text-align:center}
+.schedule-info{flex:1;min-width:0}
+.schedule-info strong{display:block;font-size:11px}
+.schedule-info small{display:block;color:var(--muted);font-size:9px;margin-top:4px}
+.day-tag{background:#f6f1e5;color:#96783f;padding:5px 7px;border-radius:6px;font-size:8px;font-weight:700}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.quick{padding:14px 11px;background:#f7f8f5;border:1px solid var(--line);border-radius:9px;text-align:left;color:var(--text)}
+.quick:hover{border-color:var(--gold);background:#fbfaf5}
+.quick b{display:block;font-size:11px;margin:8px 0 4px}
+.quick small{font-size:9px;color:var(--muted)}
+.qicon{font-size:19px}
+.notice{margin-top:15px;background:#f8f5eb;border:1px solid #eee4ca;border-radius:9px;padding:12px 14px;color:#806b3d;font-size:10px;line-height:1.7}
+.page{display:none}.page.active{display:block}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:480px}
+th{text-align:left;color:var(--muted);font-size:9px;padding:12px;border-bottom:1px solid var(--line)}
+td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:10px}
+.empty{text-align:center;padding:30px 10px;color:var(--muted);font-size:11px}
+.primary{background:var(--g);color:white;border:0;border-radius:7px;padding:10px 14px;font-size:10px;font-weight:700}
+.secondary{background:#f1f4f0;color:var(--g);border:1px solid var(--line);border-radius:7px;padding:9px 12px;font-size:10px;font-weight:700}
+.login-screen{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at top right,#28634b,#123b30 65%)}
+.login-card{width:min(410px,100%);background:white;border-radius:18px;padding:32px;box-shadow:0 25px 80px #0003}
+.login-logo{width:56px;height:56px;border:1px solid var(--gold);border-radius:15px;display:grid;place-items:center;color:var(--g);font:25px 'Playfair Display';margin-bottom:20px}
+.login-card h1{font:25px 'Playfair Display';margin:0 0 7px}
+.login-card p{font-size:11px;color:var(--muted);line-height:1.7}
+.login-card label{display:block;font-size:10px;font-weight:700;margin:20px 0 8px}
+.login-card input{width:100%;border:1px solid #dce3dc;border-radius:8px;padding:12px;outline:none}
+.login-card input:focus{border-color:var(--g)}
+.login-card button{width:100%;margin-top:14px;padding:12px}
+.login-error{color:#b33b32;font-size:10px;margin-top:10px;min-height:14px}
+.login-foot{text-align:center;font-size:9px;color:var(--muted);margin-top:20px}
+footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
+@media(max-width:700px){
+.sidebar{transform:translateX(-100%);box-shadow:10px 0 30px #0002}
+.sidebar.open{transform:translateX(0)}
+.main{margin-left:0}
+.topbar{height:62px;padding:0 15px}
+.menu-btn{display:block}
+.date{display:none}
+.content{padding:17px 14px 32px}
+.welcome{padding:21px 17px}
+.welcome h1{font-size:22px}
+.welcome-date{padding:9px}
+.welcome-date strong{font-size:18px}
+.stats{gap:9px}
+.stat{padding:13px}
+.stat-value{font-size:23px}
+.columns{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
 
+<div class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logo">MP</div>
+    <div><h2>MATAN PUTRA</h2><small>STUDENT MANAGEMENT</small></div>
+  </div>
+  <div class="nav">
+    <div class="nav-label">MENU UTAMA</div>
+    <button class="active" onclick="showPage('dashboard',this)"><span class="nav-icon">▦</span>Dashboard</button>
+    <button onclick="showPage('santri',this)"><span class="nav-icon">♙</span>Data Santri</button>
+    <button onclick="showPage('absensi',this)"><span class="nav-icon">☑</span>Absensi</button>
+    <button onclick="showPage('jadwal',this)"><span class="nav-icon">▤</span>Jadwal Kegiatan</button>
+    <div class="nav-label">MONITORING</div>
+    <button onclick="showPage('poin',this)"><span class="nav-icon">◇</span>Poin Kedisiplinan</button>
+    <button onclick="showPage('laporan',this)"><span class="nav-icon">▥</span>Laporan</button>
+    <div class="nav-label">PENGATURAN</div>
+    <button onclick="showPage('pengaturan',this)"><span class="nav-icon">⚙</span>Pengaturan</button>
+  </div>
+  <div class="side-bottom">Sistem Kedisiplinan Santri<br>Versi 1.0 · MATAN PUTRA</div>
+</div>
+
+<div class="main">
+  <header class="topbar">
+    <div class="top-left">
+      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+      <span class="page-title" id="pageTitle">Dashboard</span>
+    </div>
+    <div class="top-right">
+      <span class="date" id="today"></span>
+      <div class="user-chip"><span class="avatar">A</span><span>Administrator</span></div>
+    </div>
+  </header>
+
+  <main class="content">
+    <section class="page active" id="dashboard">
+      <div class="welcome">
+        <div>
+          <small>ASSALAMU'ALAIKUM</small>
+          <h1>Dashboard MATAN PUTRA</h1>
+          <p>Pusat pengelolaan kedisiplinan dan aktivitas santri.</p>
+        </div>
+        <div class="welcome-date"><strong id="dayNumber">03</strong><span id="monthName">DESEMBER 2026</span></div>
+      </div>
+
+      <div class="section-head"><div><h2>Ringkasan Data</h2><p>Informasi utama sistem MATAN PUTRA</p></div></div>
+      <div class="stats">
+        <div class="stat"><div class="stat-top"><span class="stat-label">TOTAL SANTRI</span><span class="stat-icon">♙</span></div><div class="stat-value" id="totalSantri">18</div><div class="stat-note">Santri terdaftar</div></div>
+        <div class="stat"><div class="stat-top"><span class="stat-label">KEGIATAN</span><span class="stat-icon">▤</span></div><div class="stat-value">04</div><div class="stat-note">Program kegiatan aktif</div></div>
+        <div class="stat"><div class="stat-top"><span class="stat-label">PERIODE LAPORAN</span><span class="stat-icon">◷</span></div><div class="stat-value">14</div><div class="stat-note">Hari per periode</div></div>
+        <div class="stat"><div class="stat-top"><span class="stat-label">KONVERSI POIN</span><span class="stat-icon">◇</span></div><div class="stat-value">3×</div><div class="stat-note">Tidak hadir tanpa keterangan</div></div>
+      </div>
+
+      <div class="section-head"><div><h2>Aktivitas Sistem</h2><p>Jadwal dan akses cepat administrasi</p></div></div>
+      <div class="columns">
+        <div class="panel">
+          <div class="panel-title"><h3>Jadwal Kegiatan</h3><span>Data terhubung dari API</span></div>
+          <div class="schedule-list" id="dashboardSchedule"><div class="empty">Memuat jadwal kegiatan...</div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title"><h3>Akses Cepat</h3><span>Administrasi</span></div>
+          <div class="quick-grid">
+            <button class="quick" onclick="showPage('absensi')"><span class="qicon">☑</span><b>Input Absensi</b><small>Pencatatan kehadiran</small></button>
+            <button class="quick" onclick="showPage('santri')"><span class="qicon">♙</span><b>Data Santri</b><small>Daftar santri</small></button>
+            <button class="quick" onclick="showPage('jadwal')"><span class="qicon">▤</span><b>Jadwal</b><small>Agenda kegiatan</small></button>
+            <button class="quick" onclick="showPage('laporan')"><span class="qicon">▥</span><b>Laporan</b><small>Rekap kedisiplinan</small></button>
+          </div>
+          <div class="notice">Informasi: sistem menggunakan periode laporan 14 hari. Konversi poin dihitung terpisah untuk setiap kegiatan.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="santri">
+      <div class="section-head"><div><h2>Data Santri</h2><p>Daftar peserta didik MATAN PUTRA</p></div></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>NO.</th><th>NAMA SANTRI</th><th>STATUS</th></tr></thead><tbody id="studentRows"></tbody></table></div></div>
+    </section>
+
+    <section class="page" id="absensi">
+      <div class="section-head"><div><h2>Absensi Santri</h2><p>Modul pencatatan kehadiran</p></div></div>
+      <div class="panel"><div class="empty">Modul absensi belum diaktifkan. Sistem keamanan dan hak akses harus diselesaikan terlebih dahulu.</div></div>
+    </section>
+
+    <section class="page" id="jadwal">
+      <div class="section-head"><div><h2>Jadwal Kegiatan</h2><p>Agenda rutin MATAN PUTRA</p></div></div>
+      <div class="panel"><div class="schedule-list" id="allSchedule"><div class="empty">Memuat jadwal...</div></div></div>
+    </section>
+
+    <section class="page" id="poin">
+      <div class="section-head"><div><h2>Poin Kedisiplinan</h2><p>Monitoring akumulasi ketidakhadiran</p></div></div>
+      <div class="panel"><div class="empty">Data poin akan tersedia setelah modul absensi aktif.</div></div>
+    </section>
+
+    <section class="page" id="laporan">
+      <div class="section-head"><div><h2>Laporan Kedisiplinan</h2><p>Rekap laporan setiap 14 hari</p></div></div>
+      <div class="panel"><div class="empty">Laporan akan tersedia setelah pencatatan absensi berjalan.</div></div>
+    </section>
+
+    <section class="page" id="pengaturan">
+      <div class="section-head"><div><h2>Pengaturan Sistem</h2><p>Konfigurasi dasar MATAN PUTRA</p></div></div>
+      <div class="panel">
+        <p><b>Tanggal mulai pencatatan:</b> 1 Desember 2026</p>
+        <p><b>Konversi poin:</b> 3 kali absen tanpa keterangan</p>
+        <p><b>Periode laporan:</b> 14 hari</p>
+        <p><b>Perhitungan:</b> Terpisah setiap kegiatan</p>
+        <p><b>Akumulasi sisa:</b> Dibawa ke periode berikutnya</p>
+      </div>
+    </section>
+    <footer>MATAN PUTRA · Sistem Kedisiplinan Santri · 2026</footer>
+  </main>
+</div>
+
+<script>
+const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
+const students=["Alfi","Dhanis","Rofiq","Shulton","Tsani","Wakhid","Afghan","Kamil","Mu,ammar","Idris","Aan","Wawan","Ni'am","Shihab","Zaki","Bima","Nashrul","Rohmat"];
+
+function showPage(id,button){
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ if(button)button.classList.add("active");
+ document.getElementById("pageTitle").textContent=
+ ({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",pengaturan:"Pengaturan"})[id];
+ document.getElementById("sidebar").classList.remove("open");
+}
+function toggleMenu(){document.getElementById("sidebar").classList.toggle("open")}
+const now=new Date();
+document.getElementById("today").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+document.getElementById("dayNumber").textContent=now.toLocaleDateString("id-ID",{day:"2-digit"});
+document.getElementById("monthName").textContent=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}).toUpperCase();
+
+document.getElementById("studentRows").innerHTML=students.map((s,i)=>`<tr><td>${i+1}</td><td><b>${s}</b></td><td>Terdaftar</td></tr>`).join("");
+
+function renderSchedule(items){
+ const html=items.map(x=>`<div class="schedule-item">
+ <div class="schedule-time">${x.mulai} – ${x.selesai}</div>
+ <div class="schedule-info"><strong>${x.kegiatan}</strong><small>${x.pengajar||"Pengajar belum ditentukan"}</small></div>
+ <span class="day-tag">${x.hari}</span></div>`).join("");
+ document.getElementById("dashboardSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
+ document.getElementById("allSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
+}
+async function loadSchedule(){
+ try{
+  const response=await fetch(API+"/activities");
+  if(!response.ok)throw new Error("API terlindungi");
+  const data=await response.json();
+  if(data.status==="ok")renderSchedule(data.jadwal);
+  else throw new Error("Tidak dapat membaca jadwal");
+ }catch(e){
+  const msg='<div class="empty">Jadwal tersedia melalui sistem API setelah autentikasi pengguna disiapkan.</div>';
+  document.getElementById("dashboardSchedule").innerHTML=msg;
+  document.getElementById("allSchedule").innerHTML=msg;
+ }
+}
+loadSchedule();
+</script>
+</body>
+</html>
