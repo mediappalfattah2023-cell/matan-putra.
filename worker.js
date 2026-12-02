@@ -294,6 +294,3 @@ export default {
     }
   },
 };
-
-
-yang ini
