@@ -132,8 +132,8 @@ async function handle(request, env) {
   }
 
   if (request.method === "GET" && path === "/reports") {
-    const settings = await env.DB.prepare("SELECT key, value FROM system_settings").all();
-    const config = Object.fromEntries(settings.results.map(x => [x.key, x.value]));
+    const settings = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings").all();
+    const config = Object.fromEntries(settings.results.map(x => [x.setting_key, x.setting_value]));
     const start = config.start_date || "2026-12-01";
     const periodDays = Number(config.report_period_days || 14);
     const requestedEnd = url.searchParams.get("end");
@@ -157,8 +157,8 @@ async function handle(request, env) {
   }
 
   if (request.method === "GET" && path === "/settings") {
-    const result = await env.DB.prepare("SELECT key, value FROM system_settings ORDER BY key").all();
-    return json({ status: "ok", pengaturan: Object.fromEntries(result.results.map(x => [x.key, x.value])) });
+    const result = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings ORDER BY key").all();
+    return json({ status: "ok", pengaturan: Object.fromEntries(result.results.map(x => [x.setting_key, x.setting_value])) });
   }
 
   return json({ status: "error", pesan: "Endpoint tidak ditemukan." }, 404);
