@@ -157,7 +157,7 @@ async function handle(request, env) {
   }
 
   if (request.method === "GET" && path === "/settings") {
-    const result = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings ORDER BY key").all();
+    const result = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings ORDER BY setting_key").all();
     return json({ status: "ok", pengaturan: Object.fromEntries(result.results.map(x => [x.setting_key, x.setting_value])) });
   }
 
