@@ -228,7 +228,7 @@ async function handle(request, env) {
     await audit(env, user.id, "attendance.upsert", { student_id, activity_id, attendance_date, status });
     return json({ status: "ok", pesan: "Absensi berhasil disimpan." });
   }
-  if (request.method === "GET" && path === "/points") {
+  if (request.method === "GET" && path === "/points") {\n    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat melihat poin." }, 403);
     const result = await env.DB.prepare(`
       SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
         SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) AS total_alpa,
@@ -263,7 +263,7 @@ async function handle(request, env) {
     `).bind(start, endDate).all();
     return json({ status: "ok", mulai: start, sampai: endDate, durasi_hari: periodDays, laporan: result.results });
   }
-  if (request.method === "GET" && path === "/settings") {
+  if (request.method === "GET" && path === "/settings") {\n    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat melihat pengaturan." }, 403);
     const result = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings ORDER BY setting_key").all();
     return json({ status: "ok", pengaturan: Object.fromEntries(result.results.map(x => [x.setting_key, x.setting_value])) });
   }
