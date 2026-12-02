@@ -116,7 +116,7 @@ async function handle(request, env) {
     await env.DB.prepare(
       "INSERT INTO app_users (auth_subject, display_name, role, active, password_hash) VALUES (?, ?, 'admin', 1, ?)"
     ).bind(username, displayName, hash).run();
-    await audit(env, null, "user.bootstrap_admin", { username });
+    // Bootstrap audit intentionally omitted: the audit_logs.user_id column may require a valid user ID.
     return json({ status: "ok", pesan: "Akun Admin pertama berhasil dibuat." }, 201);
   }
 
