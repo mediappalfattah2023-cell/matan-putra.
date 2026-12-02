@@ -2,10 +2,8 @@
  * MATAN PUTRA - Cloudflare Worker API
  * Required bindings:
  *   D1 database binding: DB
- *   Secret: ADMIN_API_KEY
- *   Secret: PENGURUS_API_KEY
- *
- * Deploy only after reviewing the API contract and connecting a secure sign-in flow.
+ *   Worker secrets: SESSION_SECRET, BOOTSTRAP_SECRET
+ * Do not put either secret in index.html or the GitHub repository.
  */
 const corsHeaders = {
   "Content-Type": "application/json; charset=utf-8",
@@ -13,34 +11,85 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
-
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: corsHeaders });
 }
-
-function getRole(request, env) {
-  const authorization = request.headers.get("Authorization") || "";
-  const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
-  if (token && token === env.ADMIN_API_KEY) return "admin";
-  if (token && token === env.PENGURUS_API_KEY) return "pengurus";
-  return null;
+function b64url(bytes) {
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
-
+function fromB64url(value) {
+  const s = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(s + "=".repeat((4 - s.length % 4) % 4));
+  return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
+function constantTimeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function hmac(secret, message) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
+}
+async function issueToken(user, secret) {
+  const payload = b64url(new TextEncoder().encode(JSON.stringify({
+    sub: user.id, role: user.role, name: user.display_name,
+    exp: Math.floor(Date.now() / 1000) + 8 * 60 * 60
+  })));
+  const sig = b64url(await hmac(secret, payload));
+  return payload + "." + sig;
+}
+async function authenticate(request, env) {
+  if (!env.SESSION_SECRET) return null;
+  const header = request.headers.get("Authorization") || "";
+  const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const expected = b64url(await hmac(env.SESSION_SECRET, parts[0]));
+  if (!constantTimeEqual(expected, parts[1])) return null;
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
+    if (!Number.isInteger(payload.sub) || payload.exp < Math.floor(Date.now() / 1000)) return null;
+    const user = await env.DB.prepare(
+      "SELECT id, auth_subject, display_name, role, active FROM app_users WHERE id = ?"
+    ).bind(payload.sub).first();
+    if (!user || user.active !== 1) return null;
+    return user;
+  } catch { return null; }
+}
+async function hashPassword(password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, material, 256);
+  return "pbkdf2_sha256$210000$" + b64url(salt) + "$" + b64url(new Uint8Array(bits));
+}
+async function verifyPassword(password, stored) {
+  try {
+    const [algorithm, iterationsText, saltText, hashText] = stored.split("$");
+    if (algorithm !== "pbkdf2_sha256") return false;
+    const iterations = Number(iterationsText);
+    if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
+    const material = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: fromB64url(saltText), iterations, hash: "SHA-256" }, material, 256);
+    return constantTimeEqual(b64url(new Uint8Array(bits)), hashText);
+  } catch { return false; }
+}
 function validDate(value) {
   return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
     && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
 }
-
-async function audit(env, action, details) {
+async function audit(env, userId, action, details) {
   await env.DB.prepare(
-    "INSERT INTO audit_logs (user_id, action, details) VALUES (NULL, ?, ?)"
-  ).bind(action, JSON.stringify(details)).run();
+    "INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)"
+  ).bind(userId, action, JSON.stringify(details)).run();
 }
-
 async function handle(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (!env.DB) return json({ status: "error", pesan: "Binding database DB belum tersedia." }, 500);
-
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, "") || "/";
   if (path === "/health" && request.method === "GET") {
@@ -48,41 +97,109 @@ async function handle(request, env) {
     return json({ status: "ok", aplikasi: "MATAN PUTRA", database: "terhubung", total_santri: row.total });
   }
 
-  const role = getRole(request, env);
-  if (!role) return json({ status: "error", pesan: "Akses ditolak. Kunci tidak valid." }, 401);
-
-  if (request.method === "GET" && path === "/students") {
-    const result = await env.DB.prepare(
-      "SELECT id, name AS nama, active AS aktif FROM students ORDER BY name"
-    ).all();
-    return json({ status: "ok", santri: result.results });
+  // One-time first-admin creation. This route closes permanently after first user exists.
+  if (path === "/setup" && request.method === "POST") {
+    if (!env.BOOTSTRAP_SECRET) return json({ status: "error", pesan: "Secret BOOTSTRAP_SECRET belum dipasang." }, 503);
+    const supplied = request.headers.get("X-Bootstrap-Secret") || "";
+    if (!constantTimeEqual(supplied, env.BOOTSTRAP_SECRET)) return json({ status: "error", pesan: "Kode setup tidak valid." }, 401);
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM app_users").first();
+    if (count.total !== 0) return json({ status: "error", pesan: "Setup awal sudah ditutup karena akun telah tersedia." }, 409);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+    const username = String(body.username || "").trim().toLowerCase();
+    const displayName = String(body.display_name || "").trim();
+    const password = String(body.password || "");
+    if (!/^[a-z0-9._-]{3,40}$/.test(username) || !displayName || displayName.length > 80 || password.length < 10 || password.length > 200) {
+      return json({ status: "error", pesan: "Username 3–40 karakter (huruf kecil/angka/._-), nama wajib, kata sandi minimal 10 karakter." }, 400);
+    }
+    const hash = await hashPassword(password);
+    await env.DB.prepare(
+      "INSERT INTO app_users (auth_subject, display_name, role, active, password_hash) VALUES (?, ?, 'admin', 1, ?)"
+    ).bind(username, displayName, hash).run();
+    await audit(env, null, "user.bootstrap_admin", { username });
+    return json({ status: "ok", pesan: "Akun Admin pertama berhasil dibuat." }, 201);
   }
 
+  if (path === "/login" && request.method === "POST") {
+    if (!env.SESSION_SECRET) return json({ status: "error", pesan: "Secret SESSION_SECRET belum dipasang." }, 503);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+    const username = String(body.username || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    if (!username || !password || password.length > 200) return json({ status: "error", pesan: "Username dan kata sandi wajib diisi." }, 400);
+    const user = await env.DB.prepare(
+      "SELECT id, auth_subject, display_name, role, active, password_hash FROM app_users WHERE auth_subject = ?"
+    ).bind(username).first();
+    if (!user || user.active !== 1 || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
+      return json({ status: "error", pesan: "Username atau kata sandi salah." }, 401);
+    }
+    const token = await issueToken(user, env.SESSION_SECRET);
+    await audit(env, user.id, "auth.login", {});
+    return json({ status: "ok", token, user: { id: user.id, username: user.auth_subject, display_name: user.display_name, role: user.role } });
+  }
+
+  const user = await authenticate(request, env);
+  if (!user) return json({ status: "error", pesan: "Sesi tidak valid atau sudah berakhir. Silakan masuk kembali." }, 401);
+  const role = user.role;
+  if (request.method === "GET" && path === "/me") {
+    return json({ status: "ok", user: { id: user.id, username: user.auth_subject, display_name: user.display_name, role } });
+  }
+
+  if (request.method === "POST" && path === "/users") {
+    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat mengelola akun." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+    const username = String(body.username || "").trim().toLowerCase();
+    const displayName = String(body.display_name || "").trim();
+    const password = String(body.password || "");
+    const newRole = body.role;
+    if (!/^[a-z0-9._-]{3,40}$/.test(username) || !displayName || displayName.length > 80 ||
+        password.length < 10 || password.length > 200 || !["admin", "pengurus"].includes(newRole)) {
+      return json({ status: "error", pesan: "Data akun tidak valid. Kata sandi minimal 10 karakter." }, 400);
+    }
+    const hash = await hashPassword(password);
+    try {
+      await env.DB.prepare(
+        "INSERT INTO app_users (auth_subject, display_name, role, active, password_hash) VALUES (?, ?, ?, 1, ?)"
+      ).bind(username, displayName, newRole, hash).run();
+    } catch {
+      return json({ status: "error", pesan: "Username sudah digunakan atau data akun tidak valid." }, 409);
+    }
+    await audit(env, user.id, "user.create", { username, role: newRole });
+    return json({ status: "ok", pesan: "Akun berhasil dibuat." }, 201);
+  }
+
+  if (request.method === "GET" && path === "/users") {
+    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat melihat daftar akun." }, 403);
+    const result = await env.DB.prepare(
+      "SELECT id, auth_subject AS username, display_name, role, active FROM app_users ORDER BY display_name"
+    ).all();
+    return json({ status: "ok", users: result.results });
+  }
+
+  if (request.method === "GET" && path === "/students") {
+    const result = await env.DB.prepare("SELECT id, name AS nama, active AS aktif FROM students ORDER BY name").all();
+    return json({ status: "ok", santri: result.results });
+  }
   if (request.method === "GET" && path === "/activities") {
     const result = await env.DB.prepare(`
       SELECT a.id, a.name AS kegiatan, a.start_time AS mulai, a.end_time AS selesai,
         s.weekday AS hari_nomor,
-        CASE s.weekday WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa'
-          WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat'
-          WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,
+        CASE s.weekday WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu'
+          WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,
         s.instructor AS pengajar
-      FROM activities a
-      LEFT JOIN activity_schedule s ON a.id = s.activity_id
-      WHERE a.active = 1
-      ORDER BY a.id, s.weekday
+      FROM activities a LEFT JOIN activity_schedule s ON a.id = s.activity_id
+      WHERE a.active = 1 ORDER BY a.id, s.weekday
     `).all();
     return json({ status: "ok", total_kegiatan: new Set(result.results.map(x => x.id)).size, jadwal: result.results });
   }
-
   if (request.method === "GET" && path === "/attendance") {
     const date = url.searchParams.get("date");
     if (date && !validDate(date)) return json({ status: "error", pesan: "Format tanggal harus YYYY-MM-DD." }, 400);
-    let query = `
-      SELECT at.id, at.student_id, st.name AS santri, at.activity_id,
-        ac.name AS kegiatan, at.attendance_date AS tanggal, at.status,
-        at.note AS catatan
-      FROM attendance at
-      JOIN students st ON st.id = at.student_id
+    const query = `
+      SELECT at.id, at.student_id, st.name AS santri, at.activity_id, ac.name AS kegiatan,
+        at.attendance_date AS tanggal, at.status, at.note AS catatan
+      FROM attendance at JOIN students st ON st.id = at.student_id
       JOIN activities ac ON ac.id = at.activity_id
     `;
     const result = date
@@ -90,47 +207,40 @@ async function handle(request, env) {
       : await env.DB.prepare(query + " ORDER BY at.attendance_date DESC, st.name LIMIT 500").all();
     return json({ status: "ok", absensi: result.results });
   }
-
   if (request.method === "POST" && path === "/attendance") {
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
     const { student_id, activity_id, attendance_date, status, note = null } = body || {};
     const allowed = ["present", "absent", "permission", "sick"];
-    if (!Number.isInteger(student_id) || !Number.isInteger(activity_id) ||
-        !validDate(attendance_date) || !allowed.includes(status)) {
+    if (!Number.isInteger(student_id) || !Number.isInteger(activity_id) || !validDate(attendance_date) ||
+        !allowed.includes(status) || (note !== null && (typeof note !== "string" || note.length > 500))) {
       return json({ status: "error", pesan: "Data absensi tidak lengkap atau tidak valid." }, 400);
     }
     const student = await env.DB.prepare("SELECT id FROM students WHERE id = ? AND active = 1").bind(student_id).first();
     const activity = await env.DB.prepare("SELECT id FROM activities WHERE id = ? AND active = 1").bind(activity_id).first();
     if (!student || !activity) return json({ status: "error", pesan: "Santri atau kegiatan tidak ditemukan/aktif." }, 404);
-
     await env.DB.prepare(`
       INSERT INTO attendance (student_id, activity_id, attendance_date, status, recorded_by, note)
-      VALUES (?, ?, ?, ?, NULL, ?)
+      VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(student_id, activity_id, attendance_date)
-      DO UPDATE SET status = excluded.status, note = excluded.note
-    `).bind(student_id, activity_id, attendance_date, status, note).run();
-    await audit(env, "attendance.upsert", { student_id, activity_id, attendance_date, status, role });
+      DO UPDATE SET status = excluded.status, recorded_by = excluded.recorded_by, note = excluded.note
+    `).bind(student_id, activity_id, attendance_date, status, user.id, note).run();
+    await audit(env, user.id, "attendance.upsert", { student_id, activity_id, attendance_date, status });
     return json({ status: "ok", pesan: "Absensi berhasil disimpan." });
   }
-
   if (request.method === "GET" && path === "/points") {
     const result = await env.DB.prepare(`
-      SELECT st.id AS student_id, st.name AS santri,
-        ac.id AS activity_id, ac.name AS kegiatan,
+      SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
         SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) AS total_alpa,
         CAST(SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) / 3 AS INTEGER) AS poin,
         SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) % 3 AS sisa_alpa
-      FROM students st
-      CROSS JOIN activities ac
+      FROM students st CROSS JOIN activities ac
       LEFT JOIN attendance at ON at.student_id = st.id AND at.activity_id = ac.id
       WHERE st.active = 1 AND ac.active = 1
-      GROUP BY st.id, st.name, ac.id, ac.name
-      ORDER BY st.name, ac.name
+      GROUP BY st.id, st.name, ac.id, ac.name ORDER BY st.name, ac.name
     `).all();
     return json({ status: "ok", aturan: "3 kali alpa pada kegiatan yang sama = 1 poin; sisa dibawa ke periode berikutnya.", poin: result.results });
   }
-
   if (request.method === "GET" && path === "/reports") {
     const settings = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings").all();
     const config = Object.fromEntries(settings.results.map(x => [x.setting_key, x.setting_value]));
@@ -140,8 +250,7 @@ async function handle(request, env) {
     if (requestedEnd && !validDate(requestedEnd)) return json({ status: "error", pesan: "Format end harus YYYY-MM-DD." }, 400);
     const endDate = requestedEnd || new Date().toISOString().slice(0, 10);
     const result = await env.DB.prepare(`
-      SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id,
-        ac.name AS kegiatan,
+      SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
         SUM(CASE WHEN at.status = 'present' THEN 1 ELSE 0 END) AS hadir,
         SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) AS alpa,
         SUM(CASE WHEN at.status = 'permission' THEN 1 ELSE 0 END) AS izin,
@@ -150,25 +259,34 @@ async function handle(request, env) {
       LEFT JOIN attendance at ON at.student_id = st.id AND at.activity_id = ac.id
         AND at.attendance_date >= ? AND at.attendance_date <= ?
       WHERE st.active = 1 AND ac.active = 1
-      GROUP BY st.id, st.name, ac.id, ac.name
-      ORDER BY st.name, ac.name
+      GROUP BY st.id, st.name, ac.id, ac.name ORDER BY st.name, ac.name
     `).bind(start, endDate).all();
     return json({ status: "ok", mulai: start, sampai: endDate, durasi_hari: periodDays, laporan: result.results });
   }
-
   if (request.method === "GET" && path === "/settings") {
     const result = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings ORDER BY setting_key").all();
     return json({ status: "ok", pengaturan: Object.fromEntries(result.results.map(x => [x.setting_key, x.setting_value])) });
   }
-
+  if (request.method === "POST" && path === "/settings") {
+    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat mengubah pengaturan." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+    const allowed = ["start_date", "absence_conversion", "report_period_days", "point_calculation", "absence_carry_forward"];
+    for (const [key, value] of Object.entries(body || {})) {
+      if (!allowed.includes(key) || typeof value !== "string" || value.length > 100) {
+        return json({ status: "error", pesan: "Pengaturan tidak valid." }, 400);
+      }
+      await env.DB.prepare("INSERT INTO system_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value").bind(key, value).run();
+    }
+    await audit(env, user.id, "settings.update", { keys: Object.keys(body || {}) });
+    return json({ status: "ok", pesan: "Pengaturan berhasil disimpan." });
+  }
   return json({ status: "error", pesan: "Endpoint tidak ditemukan." }, 404);
 }
-
 export default {
   async fetch(request, env) {
-    try {
-      return await handle(request, env);
-    } catch (error) {
+    try { return await handle(request, env); }
+    catch (error) {
       console.error("MATAN PUTRA API error:", error);
       return json({ status: "error", pesan: "Terjadi kesalahan pada server/database." }, 500);
     }
