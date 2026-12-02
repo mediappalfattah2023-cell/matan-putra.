@@ -87,7 +87,7 @@ td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:10px}
 .login-card input:focus{border-color:var(--g)}
 .login-card button{width:100%;margin-top:14px;padding:12px}
 .login-error{color:#b33b32;font-size:10px;margin-top:10px;min-height:14px}
-.login-foot{text-align:center;font-size:9px;color:var(--muted);margin-top:20px}
+.login-foot{text-align:center;font-size:9px;color:var(--muted);margin-top:20px}\n#loginScreen{display:grid}\n.login-foot button{margin-top:8px;width:auto}\n
 footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
 @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
 @media(max-width:700px){
@@ -110,6 +110,29 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
 </style>
 </head>
 <body>
+
+<div id="loginScreen" class="login-screen">
+  <div class="login-card">
+    <div class="login-logo">MP</div>
+    <h1 id="authTitle">Masuk MATAN PUTRA</h1>
+    <p id="authDescription">Gunakan akun pribadi untuk mengakses sistem kedisiplinan santri.</p>
+    <form id="loginForm">
+      <label>Username</label><input id="loginUsername" autocomplete="username" required>
+      <label>Kata sandi</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">Masuk</button>
+    </form>
+    <form id="setupForm" style="display:none">
+      <label>Kode setup rahasia</label><input id="bootstrapSecret" type="password" required>
+      <label>Nama Admin</label><input id="setupName" required>
+      <label>Username Admin</label><input id="setupUsername" required>
+      <label>Kata sandi Admin (minimal 10 karakter)</label><input id="setupPassword" type="password" minlength="10" required>
+      <button class="primary" type="submit">Buat akun Admin pertama</button>
+    </form>
+    <div class="login-error" id="authError"></div>
+    <div class="login-foot"><button class="secondary" type="button" id="toggleSetup">Setup akun Admin pertama</button></div>
+  </div>
+</div>
+<div id="appRoot" style="display:none">
 
 <div class="sidebar" id="sidebar">
   <div class="brand">
@@ -139,7 +162,7 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
     </div>
     <div class="top-right">
       <span class="date" id="today"></span>
-      <div class="user-chip"><span class="avatar">A</span><span>Administrator</span></div>
+      <div class="user-chip"><span class="avatar" id="userAvatar">U</span><span id="userLabel">Pengguna</span></div><button class="secondary" onclick="logout()">Keluar</button>
     </div>
   </header>
 
@@ -219,9 +242,68 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
     <footer>MATAN PUTRA · Sistem Kedisiplinan Santri · 2026</footer>
   </main>
 </div>
+</div>
 
 <script>
 const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
+let authToken=sessionStorage.getItem("matan_token")||"";
+let currentUser=null;
+async function api(path,options={}){
+ const headers={"Content-Type":"application/json",...(options.headers||{})};
+ if(authToken)headers.Authorization="Bearer "+authToken;
+ const response=await fetch(API+path,{...options,headers});
+ const data=await response.json().catch(()=>({status:"error",pesan:"Respons server tidak valid."}));
+ if(!response.ok)throw new Error(data.pesan||"Permintaan gagal.");
+ return data;
+}
+function showAuthError(message){document.getElementById("authError").textContent=message||"";}
+function setAuthenticated(user){
+ currentUser=user;
+ document.getElementById("loginScreen").style.display="none";
+ document.getElementById("appRoot").style.display="block";
+ document.getElementById("userLabel").textContent=user.display_name+" · "+(user.role==="admin"?"Admin":"Pengurus");
+ document.getElementById("userAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
+ if(user.role!=="admin"){
+  document.querySelectorAll('.nav button').forEach((b)=>{const t=b.textContent.trim();if(!["Dashboard","Absensi","Laporan"].includes(t))b.style.display="none";});
+ }
+ loadSchedule();
+ loadStudents();
+}
+async function restoreSession(){
+ if(!authToken)return;
+ try{const d=await api("/me");setAuthenticated(d.user);}catch{sessionStorage.removeItem("matan_token");authToken="";}
+}
+function logout(){
+ sessionStorage.removeItem("matan_token");authToken="";currentUser=null;
+ document.getElementById("appRoot").style.display="none";
+ document.getElementById("loginScreen").style.display="grid";
+ document.getElementById("loginForm").reset();showAuthError("");
+}
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();showAuthError("");
+ try{
+  const d=await api("/login",{method:"POST",body:JSON.stringify({username:document.getElementById("loginUsername").value,password:document.getElementById("loginPassword").value})});
+  authToken=d.token;sessionStorage.setItem("matan_token",authToken);setAuthenticated(d.user);
+ }catch(err){showAuthError(err.message);}
+});
+document.getElementById("toggleSetup").addEventListener("click",()=>{
+ const setup=document.getElementById("setupForm"),login=document.getElementById("loginForm");
+ const opening=setup.style.display==="none";
+ setup.style.display=opening?"block":"none";login.style.display=opening?"none":"block";
+ document.getElementById("authTitle").textContent=opening?"Setup Admin Pertama":"Masuk MATAN PUTRA";
+ document.getElementById("authDescription").textContent=opening?"Buat akun Admin pertama. Kode setup hanya digunakan sekali.":"Gunakan akun pribadi untuk mengakses sistem kedisiplinan santri.";
+ document.getElementById("toggleSetup").textContent=opening?"Kembali ke halaman masuk":"Setup akun Admin pertama";showAuthError("");
+});
+document.getElementById("setupForm").addEventListener("submit",async e=>{
+ e.preventDefault();showAuthError("");
+ try{
+  const d=await fetch(API+"/setup",{method:"POST",headers:{"Content-Type":"application/json","X-Bootstrap-Secret":document.getElementById("bootstrapSecret").value},body:JSON.stringify({display_name:document.getElementById("setupName").value,username:document.getElementById("setupUsername").value,password:document.getElementById("setupPassword").value})});
+  const result=await d.json();if(!d.ok)throw new Error(result.pesan||"Setup gagal.");
+  document.getElementById("setupForm").reset();document.getElementById("toggleSetup").click();
+  document.getElementById("loginUsername").value=document.getElementById("setupUsername").value;
+  showAuthError("Akun Admin berhasil dibuat. Silakan masuk.");
+ }catch(err){showAuthError(err.message);}
+});
 const students=["Alfi","Dhanis","Rofiq","Shulton","Tsani","Wakhid","Afghan","Kamil","Mu,ammar","Idris","Aan","Wawan","Ni'am","Shihab","Zaki","Bima","Nashrul","Rohmat"];
 
 function showPage(id,button){
@@ -251,9 +333,7 @@ function renderSchedule(items){
 }
 async function loadSchedule(){
  try{
-  const response=await fetch(API+"/activities");
-  if(!response.ok)throw new Error("API terlindungi");
-  const data=await response.json();
+  const data=await api("/activities");
   if(data.status==="ok")renderSchedule(data.jadwal);
   else throw new Error("Tidak dapat membaca jadwal");
  }catch(e){
@@ -262,7 +342,14 @@ async function loadSchedule(){
   document.getElementById("allSchedule").innerHTML=msg;
  }
 }
-loadSchedule();
+async function loadStudents(){
+ try{
+  const d=await api("/students");
+  document.getElementById("studentRows").innerHTML=d.santri.map((s,i)=>`<tr><td>${i+1}</td><td><b>${s.nama}</b></td><td>${s.aktif?"Aktif":"Nonaktif"}</td></tr>`).join("");
+  document.getElementById("totalSantri").textContent=d.santri.filter(s=>s.aktif).length;
+ }catch(e){document.getElementById("studentRows").innerHTML='<tr><td colspan="3" class="empty">Data santri tidak dapat dimuat.</td></tr>';}
+}
+restoreSession();
 </script>
 </body>
 </html>
