@@ -401,7 +401,7 @@ async function handle(request, env) {
       "Keluaran WAJIB berupa satu objek JSON valid dengan tepat dua kunci: reply (string untuk pengguna) dan action (objek atau null). Jangan gunakan markdown fence dan jangan menambahkan teks di luar JSON.",
       "Untuk menambahkan santri, action berisi operation=create_student dan student_name. Status awal selalu aktif. Jangan membuat action jika nama belum disebutkan dengan jelas.",
       "Untuk pencatatan atau koreksi absensi satu santri, action berisi operation=upsert, student_name, activity_name, attendance_date, status, note. Untuk penghapusan absensi yang diminta jelas, action berisi operation=delete, student_name, activity_name, attendance_date.",
-      "Untuk pencatatan absensi kegiatan secara lisan/teks: jika pengguna menyebut satu atau beberapa nama santri yang tidak ikut/tidak hadir pada suatu kegiatan (misalnya: \"Adit tidak ikut Dhuha\"), gunakan action operation=batch_attendance dengan absent_student_names berisi nama yang disebut tidak hadir, activity_name, dan attendance_date opsional. Ini adalah rekap untuk SEMUA santri aktif: nama yang disebut tidak hadir menjadi absent, dan SEMUA santri aktif lain yang tidak disebut otomatis menjadi present. Jangan hanya mencatat satu santri dengan operation=upsert untuk laporan ketidakhadiran seperti ini. Jika pengguna menyatakan semua hadir, gunakan batch_attendance dengan absent_student_names array kosong. Untuk pertanyaan yang hanya menanyakan informasi/riwayat tanpa meminta pencatatan, action null. Jika pengguna secara jelas meminta koreksi satu catatan santri tertentu, gunakan operation=upsert.",
+      "      "Untuk pencatatan absensi lewat percakapan: jika pengguna menyebut satu atau beberapa nama santri yang tidak ikut/tidak hadir pada kegiatan (misalnya: \"Adit tidak ikut Dhuha\"), gunakan action operation=batch_attendance_partial dengan absent_student_names hanya berisi nama yang secara eksplisit disebut tidak hadir, activity_name, dan attendance_date opsional. Operasi ini hanya mencatat santri yang disebut tidak hadir; JANGAN menganggap santri lain hadir dan JANGAN mengubah catatan santri lain. Gunakan operation=batch_attendance (rekap seluruh santri aktif) HANYA jika pengguna secara jelas meminta rekap lengkap/seluruh santri atau menyatakan status semua santri. Untuk koreksi satu catatan yang jelas gunakan operation=upsert. Pertanyaan informasi/riwayat tanpa permintaan pencatatan wajib action null.",
       "Jangan pernah menyimpan atau menghapus sendiri; semua action hanya usulan untuk dikonfirmasi pengguna. Penghapusan wajib menyebut santri, kegiatan, dan tanggal. Rekap batch wajib menampilkan seluruh hitungan dan daftar nama tidak hadir untuk dikonfirmasi sebelum disimpan.",
       "Cocokkan semua nama santri dan kegiatan persis dengan daftar; jika ada nama tidak cocok/ambigu, activity tidak jelas, atau daftar tidak dapat dipastikan, action null dan tanyakan. Status hanya present, absent, permission, sick. Ungkapan tidak ikut/tidak mengikuti berarti absent. Tanggal default hari ini.",
       "Untuk pertanyaan biasa, action wajib null. Jika pengguna meminta mengaktifkan kembali santri nonaktif, action operation=activate_student dan student_name.\\nUntuk pertanyaan agama, jangan menebak waktu ibadah; Sholat Dhuha dilakukan setelah matahari terbit ketika waktu Dhuha masuk hingga menjelang Zuhur, bukan sebelum Subuh."
@@ -482,6 +482,24 @@ async function handle(request, env) {
             if (duplicate) parsed.reply = duplicate.active === 1 ? "Santri dengan nama " + duplicate.name + " sudah terdaftar dan berstatus aktif." : "Nama " + duplicate.name + " sudah terdaftar tetapi nonaktif.";
             else { pending = { operation:"create_student", student_name:sn, active:1 }; parsed.reply = "Periksa nama santri pada konfirmasi sebelum menyimpan."; }
           }
+        } else if (operation === "batch_attendance_partial") {
+          const names = Array.isArray(a.absent_student_names) ? [...new Set(a.absent_student_names.map(x=>String(x||"").trim()).filter(Boolean))] : [];
+          const an = String(a.activity_name || "").trim();
+          const date = validDate(a.attendance_date) ? a.attendance_date : today;
+          const [students, activities] = await Promise.all([
+            env.DB.prepare("SELECT id,name FROM students WHERE active=1 ORDER BY name").all(),
+            env.DB.prepare("SELECT id,name FROM activities WHERE active=1 AND lower(name)=lower(?)").bind(an).all()
+          ]);
+          const byName = new Map(students.results.map(x=>[x.name.toLocaleLowerCase("id-ID"),x]));
+          const missing = names.filter(n=>!byName.has(n.toLocaleLowerCase("id-ID")));
+          if (!names.length) parsed.reply = "Sebutkan nama santri yang benar-benar tidak hadir terlebih dahulu.";
+          else if (!an || activities.results.length !== 1) parsed.reply = "Nama kegiatan belum cocok atau masih ambigu. Sebutkan nama kegiatan persis seperti di Jadwal Kegiatan.";
+          else if (missing.length) parsed.reply = "Nama berikut belum cocok dengan daftar santri aktif: "+missing.join(", ")+". Periksa ejaan atau nama lengkapnya.";
+          else {
+            const entries = names.map(n=>{const st=byName.get(n.toLocaleLowerCase("id-ID"));return {student_id:st.id,student_name:st.name,status:"absent",note:null};});
+            pending = {operation:"batch_attendance_partial",activity_id:activities.results[0].id,activity_name:activities.results[0].name,attendance_date:date,entries};
+            parsed.reply = "Saya menyiapkan pencatatan tidak hadir untuk "+entries.length+" santri. Santri lain tidak akan diubah. Periksa konfirmasi sebelum menyimpan.";
+          }
         } else if (operation === "batch_attendance") {
           const names = Array.isArray(a.absent_student_names) ? [...new Set(a.absent_student_names.map(x=>String(x||"").trim()).filter(Boolean))] : [];
           const an = String(a.activity_name || "").trim();
@@ -561,6 +579,29 @@ async function handle(request, env) {
       await env.DB.prepare("UPDATE students SET active=0 WHERE id=? AND active=1").bind(student.id).run();
       try { await audit(env,user.id,"student.ai_deactivated",{student_id:student.id,name:student.name}); } catch (error) { console.error("Audit student.ai_deactivated gagal:",error); }
       return json({status:"ok",pesan:"Santri berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.",santri:student.name,status_santri:"Nonaktif"});
+    }
+    if (operation === "batch_attendance_partial") {
+      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin mencatat absensi."},403);
+      const entries = Array.isArray(body.entries) ? body.entries : [];
+      const batchActivityId = Number(body.activity_id);
+      const batchDate = body.attendance_date;
+      if (!Number.isSafeInteger(batchActivityId) || batchActivityId < 1 || !validDate(batchDate) || entries.length < 1 || entries.length > 500) return json({status:"error",pesan:"Rincian absensi tidak valid."},400);
+      const [activity, activeStudents] = await Promise.all([
+        env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(batchActivityId).first(),
+        env.DB.prepare("SELECT id,name FROM students WHERE active=1").all()
+      ]);
+      if (!activity) return json({status:"error",pesan:"Kegiatan tidak ditemukan atau sudah nonaktif."},404);
+      const byId = new Map(activeStudents.results.map(st=>[st.id,st]));
+      const seen = new Set();
+      for (const entry of entries) {
+        const id = Number(entry?.student_id);
+        if (!Number.isSafeInteger(id) || seen.has(id) || !byId.has(id) || entry.status !== "absent" || String(entry.student_name||"").trim() !== byId.get(id).name) return json({status:"error",pesan:"Daftar santri berubah atau rincian absensi tidak cocok. Tidak ada data yang disimpan."},409);
+        seen.add(id);
+      }
+      const statements = entries.map(entry=>env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,NULL) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status='absent',recorded_by=excluded.recorded_by,note=NULL").bind(Number(entry.student_id),batchActivityId,batchDate,user.id));
+      await env.DB.batch(statements);
+      try { await audit(env,user.id,"attendance.ai_partial_absent_confirmed",{activity_id:batchActivityId,attendance_date:batchDate,student_ids:[...seen]}); } catch(error) { console.error("Audit absensi parsial gagal:",error); }
+      return json({status:"ok",pesan:"Catatan tidak hadir berhasil disimpan. Catatan santri lain tidak diubah.",total_tidak_hadir:entries.length,kegiatan:activity.name,tanggal:batchDate});
     }
     if (operation === "batch_attendance") {
       if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin membuat rekap absensi."},403);
