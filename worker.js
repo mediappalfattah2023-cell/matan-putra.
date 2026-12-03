@@ -400,6 +400,7 @@ async function handle(request, env) {
       "Untuk data MATAN PUTRA, gunakan hanya konteks database yang diberikan. Jangan mengarang nama, jumlah, jadwal, atau catatan.",
       "Keluaran WAJIB berupa satu objek JSON valid dengan tepat dua kunci: reply (string untuk pengguna) dan action (objek atau null). Jangan gunakan markdown fence dan jangan menambahkan teks di luar JSON.",
       "Untuk menambahkan santri, action berisi operation=create_student dan student_name. Status awal selalu aktif. Jangan membuat action jika nama belum disebutkan dengan jelas.",
+      "Untuk mengubah nama santri, action berisi operation=update_student, student_name (nama saat ini), dan new_student_name (nama baru). Jangan membuat action jika kedua nama tidak jelas.",
       "Untuk pencatatan atau koreksi absensi satu santri, action berisi operation=upsert, student_name, activity_name, attendance_date, status, note. Untuk penghapusan absensi yang diminta jelas, action berisi operation=delete, student_name, activity_name, attendance_date.",
       "Untuk pencatatan absensi lewat percakapan: jika pengguna menyebut satu atau beberapa nama santri yang tidak ikut/tidak hadir pada kegiatan (misalnya: \"Adit tidak ikut Dhuha\"), gunakan action operation=batch_attendance_partial dengan absent_student_names hanya berisi nama yang secara eksplisit disebut tidak hadir, activity_name, dan attendance_date opsional. Operasi ini hanya mencatat santri yang disebut tidak hadir; JANGAN menganggap santri lain hadir dan JANGAN mengubah catatan santri lain. Gunakan operation=batch_attendance (rekap seluruh santri aktif) HANYA jika pengguna secara jelas meminta rekap lengkap/seluruh santri atau menyatakan status semua santri. Untuk koreksi satu catatan yang jelas gunakan operation=upsert. Pertanyaan informasi/riwayat tanpa permintaan pencatatan wajib action null.",
       "Jangan pernah menyimpan atau menghapus sendiri; semua action hanya usulan untuk dikonfirmasi pengguna. Penghapusan wajib menyebut santri, kegiatan, dan tanggal. Rekap batch wajib menampilkan seluruh hitungan dan daftar nama tidak hadir untuk dikonfirmasi sebelum disimpan.",
@@ -470,6 +471,17 @@ async function handle(request, env) {
             parsed.reply = "Periksa nama santri pada konfirmasi sebelum menonaktifkan.";
           } else {
             parsed.reply = matches.results.length === 0 ? "Nama santri belum ditemukan dalam daftar aktif. Periksa ejaannya." : "Ada lebih dari satu santri dengan nama tersebut. Mohon perjelas.";
+          }
+        } else if (operation === "update_student") {
+          const newName = String(a.new_student_name || "").trim();
+          if (!sn || !newName || newName.length > 100) parsed.reply = "Sebutkan nama santri saat ini dan nama barunya dengan jelas.";
+          else {
+            const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).all();
+            const duplicate = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(newName).first();
+            if (matches.results.length !== 1) parsed.reply = matches.results.length ? "Nama santri masih ambigu. Mohon perjelas." : "Nama santri saat ini tidak ditemukan.";
+            else if (duplicate && duplicate.id !== matches.results[0].id) parsed.reply = "Nama baru sudah dipakai santri lain.";
+            else if (matches.results[0].name === newName) parsed.reply = "Nama santri sudah sama; tidak ada perubahan yang diperlukan.";
+            else { pending = {operation:"update_student",student_id:matches.results[0].id,student_name:matches.results[0].name,new_student_name:newName}; parsed.reply = "Periksa konfirmasi perubahan nama santri sebelum menyimpan."; }
           }
         } else if (operation === "create_student") {
           if (!sn || sn.length > 100) parsed.reply = "Sebutkan nama santri yang ingin ditambahkan terlebih dahulu.";
@@ -551,6 +563,34 @@ async function handle(request, env) {
       const inserted = await env.DB.prepare("INSERT INTO students (name,active) VALUES (?,1)").bind(name).run();
       try { await audit(env,user.id,"student.ai_created",{student_id:inserted.meta.last_row_id,name}); } catch (error) { console.error("Audit student.ai_created gagal:",error); }
       return json({status:"ok",pesan:"Santri berhasil ditambahkan.",santri:name,status_santri:"Aktif"},201);
+    }
+    if (operation === "activate_student") {
+      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin mengaktifkan santri."},403);
+      if (!Number.isSafeInteger(studentId) || studentId < 1) return json({status:"error",pesan:"ID santri tidak valid."},400);
+      const student = await env.DB.prepare("SELECT id,name,active FROM students WHERE id=?").bind(studentId).first();
+      if (!student || student.active !== 0) return json({status:"error",pesan:"Santri tidak ditemukan atau sudah aktif."},404);
+      if (body.student_name && String(body.student_name).trim().toLocaleLowerCase("id-ID") !== student.name.trim().toLocaleLowerCase("id-ID")) return json({status:"error",pesan:"Nama santri tidak cocok dengan konfirmasi."},409);
+      await env.DB.prepare("UPDATE students SET active=1 WHERE id=? AND active=0").bind(student.id).run();
+      const verify = await env.DB.prepare("SELECT active FROM students WHERE id=?").bind(student.id).first();
+      if (verify?.active !== 1) return json({status:"error",pesan:"Aktivasi belum terverifikasi."},500);
+      try { await audit(env,user.id,"student.ai_activated",{student_id:student.id,name:student.name}); } catch(error) { console.error("Audit aktivasi gagal:",error); }
+      return json({status:"ok",pesan:"Santri berhasil diaktifkan kembali.",santri:student.name,status_santri:"Aktif"});
+    }
+    if (operation === "update_student") {
+      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin mengubah data santri."},403);
+      if (!Number.isSafeInteger(studentId) || studentId < 1) return json({status:"error",pesan:"ID santri tidak valid."},400);
+      const newName = String(body.new_student_name || "").trim();
+      if (!newName || newName.length > 100) return json({status:"error",pesan:"Nama baru tidak valid."},400);
+      const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=?").bind(studentId).first();
+      if (!student) return json({status:"error",pesan:"Data santri tidak ditemukan."},404);
+      if (body.student_name && String(body.student_name).trim().toLocaleLowerCase("id-ID") !== student.name.trim().toLocaleLowerCase("id-ID")) return json({status:"error",pesan:"Nama santri tidak cocok dengan konfirmasi."},409);
+      const duplicate = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?)) AND id<>?").bind(newName,student.id).first();
+      if (duplicate) return json({status:"error",pesan:"Nama baru sudah digunakan oleh santri lain: "+duplicate.name+"."},409);
+      await env.DB.prepare("UPDATE students SET name=? WHERE id=?").bind(newName,student.id).run();
+      const verify = await env.DB.prepare("SELECT name FROM students WHERE id=?").bind(student.id).first();
+      if (verify?.name !== newName) return json({status:"error",pesan:"Perubahan nama belum terverifikasi."},500);
+      try { await audit(env,user.id,"student.ai_renamed",{student_id:student.id,old_name:student.name,new_name:newName}); } catch(error) { console.error("Audit perubahan nama gagal:",error); }
+      return json({status:"ok",pesan:"Nama santri berhasil diperbarui.",santri_lama:student.name,santri:verify.name});
     }
     if (operation === "delete_student") {
       if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menghapus data santri."},403);
