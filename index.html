@@ -120,6 +120,10 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
   <form id="loginForm"><label for="loginUsername">Username</label><input id="loginUsername" autocomplete="username" required><label for="loginPassword">Kata sandi</label><input id="loginPassword" type="password" autocomplete="current-password" required><button class="primary" type="submit">Masuk</button></form>
   <form id="setupForm" style="display:none"><label for="bootstrapSecret">Kode setup rahasia</label><input id="bootstrapSecret" type="password" required><label for="setupName">Nama Admin</label><input id="setupName" required><label for="setupUsername">Username Admin</label><input id="setupUsername" required><label for="setupPassword">Kata sandi Admin (minimal 10 karakter)</label><input id="setupPassword" type="password" minlength="10" required><button class="primary" type="submit">Buat akun Admin pertama</button></form>
   <div class="login-error" id="authError" role="alert"></div>
+  <div id="appDownloadArea" style="margin-top:18px">
+   <a id="appDownloadButton" class="primary" href="https://github.com/mediappalfattah2023-cell/matan-putra./releases/latest/download/MATAN-PUTRA.apk" style="display:block;text-align:center;text-decoration:none;padding:13px 16px">⬇ Unduh Aplikasi MATAN PUTRA</a>
+   <small style="display:block;text-align:center;color:var(--muted);font-size:11px;margin-top:8px">Untuk Android · Unduh dan pasang aplikasi resmi MATAN PUTRA</small>
+  </div>
   <div class="login-foot"><button class="secondary" type="button" id="toggleSetup">Setup akun Admin pertama</button></div>
  </div>
 </div>
@@ -293,6 +297,12 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 </div>
 
 <script>
+// Sembunyikan tombol unduh saat halaman berjalan di dalam aplikasi Android Capacitor.
+(function(){
+ const inInstalledApp=!!(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform());
+ const area=document.getElementById("appDownloadArea");
+ if(area&&inInstalledApp)area.hidden=true;
+})();
 const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
 let authToken=localStorage.getItem("matan_token")||"",currentUser=null,studentCache=[],histCache=[],dashboardScheduleCache=[];
 const $=id=>document.getElementById(id);
