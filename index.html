@@ -177,12 +177,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
    <div class="stat" role="button" tabindex="0" onclick="showPage('jadwal')" onkeydown="kbd(event,'jadwal')"><div class="stat-label">Jadwal Kegiatan Inti</div><div class="stat-value" id="totalActivities">4</div><div class="stat-note">Lihat seluruh jadwal</div></div>
    <div class="stat" role="button" tabindex="0" onclick="showPage('poin')" onkeydown="kbd(event,'poin')"><div class="stat-label">Persentase kehadiran</div><div class="stat-value" id="dPct">-</div><div class="stat-note" id="dPoints">Poin kedisiplinan: -</div></div>
   </div>
-  <div class="section-head"><div><h2>Aktivitas</h2><p>Dihitung dari data absensi hari ini</p></div></div>
-  <div class="columns">
-   <div class="panel"><div class="ptitle"><h3>Statistik kehadiran</h3><span id="dTotalRec"></span></div><div class="bars" id="dBars"><div class="empty">Memuat...</div></div></div>
-   <div class="panel" id="dSchedulePanel"><div class="ptitle"><h3>Kegiatan hari ini</h3><span id="dNext"></span></div><div class="list" id="dSchedule"><div class="empty">Memuat...</div></div></div>
-  </div>
-  <div class="panel" style="margin-top:14px"><div class="ptitle"><h3>Absensi terbaru</h3><span>Hari ini</span></div><div class="list" id="dRecent"><div class="empty">Memuat...</div></div></div>
   <div class="section-head"><div><h2>Akses cepat</h2></div></div>
   <div class="quick-grid">
    <button class="quick" onclick="showPage('absensi')"><span class="qicon">☑</span><b>Input absensi</b><small>Catat kehadiran santri</small></button>
@@ -493,17 +487,17 @@ async function loadDashboard(){
   const [students,jadwal,att,pts]=await Promise.all([loadStudents(),loadSchedule(),api("/attendance?date="+encodeURIComponent(jakartaDate())),api("/points").catch(()=>null)]);
   const rows=att.absensi||[],c={present:0,absent:0,permission:0,sick:0};rows.forEach(x=>{if(x.status in c)c[x.status]++});
   const total=rows.length;
-  $("dPresent").textContent=c.present;$("dPct").textContent=total?Math.round(c.present/total*100)+"%":"–";
-  $("dToday").textContent=total?total+" catatan absensi tercatat hari ini":"Belum ada absensi tercatat hari ini";$("dTotalRec").textContent=total+" catatan";
+  if($("dPresent"))$("dPresent").textContent=c.present;if($("dPct"))$("dPct").textContent=total?Math.round(c.present/total*100)+"%":"–";
+  if($("dToday"))$("dToday").textContent=total?total+" catatan absensi tercatat hari ini":"Belum ada absensi tercatat hari ini";
   const col={present:"var(--ac)",absent:"var(--danger)",permission:"var(--gold)",sick:"#6fb3ff"};
-  $("dBars").innerHTML=Object.keys(c).map(k=>'<div class="bar-row"><span>'+STATUS[k]+'</span><div class="bar"><i style="width:'+(total?c[k]/total*100:0)+'%;background:'+col[k]+'"></i></div><b>'+c[k]+'</b></div>').join("");
-  $("dPoints").textContent="Poin kedisiplinan: -";
-  $("dRecent").innerHTML=rows.length?rows.slice(-5).reverse().map(x=>'<div class="item" style="grid-template-columns:1fr auto"><div class="info"><strong>'+esc(x.santri)+'</strong><small>'+esc(x.kegiatan)+'</small></div><span class="day-tag" style="grid-column:auto">'+esc(STATUS[x.status]||x.status)+'</span></div>').join(""):'<div class="empty">Belum ada absensi hari ini. Mulai dari menu Absensi.</div>';
+  if($("dBars"))$("dBars").innerHTML=Object.keys(c).map(k=>'<div class="bar-row"><span>'+STATUS[k]+'</span><div class="bar"><i style="width:'+(total?c[k]/total*100:0)+'%;background:'+col[k]+'"></i></div><b>'+c[k]+'</b></div>').join("");
+  if($("dPoints"))$("dPoints").textContent="Poin kedisiplinan: -";
+  if($("dRecent"))$("dRecent").innerHTML=rows.length?rows.slice(-5).reverse().map(x=>'<div class="item" style="grid-template-columns:1fr auto"><div class="info"><strong>'+esc(x.santri)+'</strong><small>'+esc(x.kegiatan)+'</small></div><span class="day-tag" style="grid-column:auto">'+esc(STATUS[x.status]||x.status)+'</span></div>').join(""):'<div class="empty">Belum ada absensi hari ini. Mulai dari menu Absensi.</div>';
   const day=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(new Date()).toLowerCase().slice(0,3);
   const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
   const todays=jadwal.filter(x=>String(x.hari||"").toLowerCase().slice(0,3)===day).sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai)));
-  const nxt=todays.find(x=>String(x.mulai)>=hm),lastEnd=todays.reduce((m,x)=>String(x.selesai||"")>m?String(x.selesai||""):m,"");$("dNext").textContent=nxt?"Berikutnya: "+nxt.kegiatan:"";const scheduleFinished=!!lastEnd&&hm>=lastEnd;$("dSchedulePanel").hidden=scheduleFinished;$("dSchedule").innerHTML=!scheduleFinished&&todays.length?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar||"")+'</small></div></div>').join(""):'<div class="empty">Tidak ada kegiatan terjadwal hari ini.</div>';
- }catch(e){$("dToday").textContent="Sebagian data gagal dimuat: "+e.message}
+  const nxt=todays.find(x=>String(x.mulai)>=hm),lastEnd=todays.reduce((m,x)=>String(x.selesai||"")>m?String(x.selesai||""):m,"");if($("dNext"))$("dNext").textContent=nxt?"Berikutnya: "+nxt.kegiatan:"";const scheduleFinished=!!lastEnd&&hm>=lastEnd;if($("dSchedulePanel"))$("dSchedulePanel").hidden=scheduleFinished;if($("dSchedule"))$("dSchedule").innerHTML=!scheduleFinished&&todays.length?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar||"")+'</small></div></div>').join(""):'<div class="empty">Tidak ada kegiatan terjadwal hari ini.</div>';
+ }catch(e){if($("dToday"))$("dToday").textContent="Sebagian data gagal dimuat: "+e.message}
 }
 
 /* ===== Poin ===== */
