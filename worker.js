@@ -374,30 +374,14 @@ async function handle(request, env) {
         const operation = String(a.operation || "");
         const sn = String(a.student_name || "").trim();
         if (operation === "deactivate_student") {
-      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menonaktifkan santri."},403);
-      const student = await env.DB.prepare("SELECT id,name,active FROM students WHERE id=? AND active=1").bind(body.student_id).first();
-      if (!student) return json({status:"error",pesan:"Santri tidak ditemukan atau sudah nonaktif."},404);
-      await env.DB.prepare("UPDATE students SET active=0 WHERE id=? AND active=1").bind(student.id).run();
-      try { await audit(env,user.id,"student.ai_deactivated",{student_id:student.id,name:student.name}); } catch (error) { console.error("Audit student.ai_deactivated gagal:",error); }
-      return json({status:"ok",pesan:"Santri berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.",santri:student.name,status_santri:"Nonaktif"});
-    }
-    if (operation === "batch_attendance") {
-      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin mencatat absensi."},403);
-      const entries = Array.isArray(body.entries) ? body.entries : [];
-      if (!Number.isSafeInteger(activityId) || activityId < 1 || !validDate(attendanceDate) || !entries.length || entries.length > 500) return json({status:"error",pesan:"Data rekap tidak valid."},400);
-      const activity = await env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activityId).first();
-      if (!activity) return json({status:"error",pesan:"Kegiatan tidak ditemukan atau sudah nonaktif."},404);
-      const active = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 ORDER BY id").all();
-      if (active.results.length !== entries.length) return json({status:"error",pesan:"Daftar santri aktif berubah sejak rekap dibuat. Muat ulang dan siapkan rekap kembali."},409);
-      const byId = new Map(entries.map(x=>[Number(x.student_id),x]));
-      if (byId.size !== active.results.length || active.results.some(st=>!byId.has(st.id) || byId.get(st.id).student_name !== st.name || !["present","absent"].includes(byId.get(st.id).status))) return json({status:"error",pesan:"Rincian rekap tidak cocok dengan daftar santri aktif. Silakan buat ulang rekap."},409);
-      const statements = active.results.map(st=>env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,?) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status=excluded.status,recorded_by=excluded.recorded_by,note=excluded.note").bind(st.id,activity.id,attendanceDate,byId.get(st.id).status,user.id,null));
-      await env.DB.batch(statements);
-      const absentNames = active.results.filter(st=>byId.get(st.id).status==="absent").map(st=>st.name);
-      try { await audit(env,user.id,"attendance.batch_confirmed",{activity_id:activity.id,attendance_date:attendanceDate,total_santri:active.results.length,total_hadir:active.results.length-absentNames.length,total_absent:absentNames.length,absent_names:absentNames}); } catch (error) { console.error("Audit attendance.batch_confirmed gagal:",error); }
-      return json({status:"ok",pesan:"Rekap absensi berhasil disimpan.",kegiatan:activity.name,tanggal:attendanceDate,total_santri:active.results.length,total_hadir:active.results.length-absentNames.length,total_tidak_hadir:absentNames.length,nama_tidak_hadir:absentNames});
-    }
-    if (operation === "create_student") {
+          const matches = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(sn).all();
+          if (matches.results.length === 1) {
+            pending = { operation:"deactivate_student", student_id:matches.results[0].id, student_name:matches.results[0].name };
+            parsed.reply = "Periksa nama santri pada konfirmasi sebelum menonaktifkan.";
+          } else {
+            parsed.reply = matches.results.length === 0 ? "Nama santri belum ditemukan dalam daftar aktif. Periksa ejaannya." : "Ada lebih dari satu santri dengan nama tersebut. Mohon perjelas.";
+          }
+        } else if (operation === "create_student") {
           if (!sn || sn.length > 100) parsed.reply = "Sebutkan nama santri yang ingin ditambahkan terlebih dahulu.";
           else {
             const duplicate = await env.DB.prepare("SELECT id,name,active FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).first();
