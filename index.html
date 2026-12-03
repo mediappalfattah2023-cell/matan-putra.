@@ -333,6 +333,12 @@ function showPage(id,button){
  document.getElementById("pageTitle").textContent=
  ({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",pengaturan:"Pengaturan"})[id];
  document.getElementById("sidebar").classList.remove("open");
+ if(id==="absensi"){
+  const dateInput=document.getElementById("attendanceDate");
+  if(dateInput&&!dateInput.value)dateInput.value=jakartaDate();
+  loadAttendanceOptions();
+  loadAttendanceHistory();
+ }
 }
 function toggleMenu(){document.getElementById("sidebar").classList.toggle("open")}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
