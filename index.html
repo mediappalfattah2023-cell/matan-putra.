@@ -237,12 +237,75 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
  <section class="page" id="info">
   <div class="section-head"><div><h2>Info Aplikasi</h2><p>Panduan penggunaan Matan Putra</p></div></div>
   <div class="panel info-content">
-   <h3>Mengenal Matan Putra</h3><p>Aplikasi untuk mengelola data santri, kehadiran kegiatan, kedisiplinan, jadwal, dan laporan.</p>
-   <h3>Beranda</h3><p>Menampilkan ringkasan santri, statistik absensi hari ini, kegiatan hari ini, dan absensi terbaru. Semua angka berasal dari data sistem.</p>
-   <h3>Data santri dan absensi</h3><p>Lihat dan cari santri di Data Santri. Di Absensi atau Monitoring, pilih santri, kegiatan, tanggal, dan status, lalu simpan setelah memeriksa ringkasan konfirmasi.</p>
-   <h3>Jadwal, poin, dan laporan</h3><p>Setiap 3 kali alpa pada kegiatan yang sama dihitung 1 poin; sisa dibawa ke berikutnya. Laporan disusun per 14 hari mulai 1 Desember 2026. Menghapus arsip tidak menghapus data absensi.</p>
-   <h3>Asisten AI</h3><p>Ketuk tombol ✦ untuk bertanya atau meminta pencatatan, misalnya “Adit tidak mengikuti Sholat Dhuha hari ini”. AI menampilkan rincian dan baru mengubah data setelah Anda menekan konfirmasi.</p>
-   <h3>Keamanan</h3><p>Jangan membagikan kata sandi. Gunakan akun masing-masing dan keluar setelah memakai perangkat bersama. Jika ada data keliru, periksa tanggal, kegiatan, dan nama santri; jangan membuat catatan ganda.</p>
+   <h3>1. Mengenal MATAN PUTRA</h3>
+   <p>MATAN PUTRA adalah sistem pengelolaan kegiatan dan kedisiplinan santri. Aplikasi ini menyatukan data santri, pencatatan kehadiran, jadwal kegiatan, pemantauan alpa, perhitungan poin, serta penyusunan laporan dalam satu tempat. Data yang ditampilkan berasal dari database aplikasi sehingga pengurus dapat memeriksa catatan yang sudah tersimpan.</p>
+   <p>Gunakan akun masing-masing. Hak akses mengikuti peran akun yang diberikan oleh Admin. Perubahan data penting dilakukan melalui proses pemeriksaan dan konfirmasi agar kesalahan pencatatan dapat dikurangi.</p>
+
+   <h3>2. Beranda</h3>
+   <p>Beranda merupakan halaman ringkasan kondisi sistem. Bagian atas menampilkan salam, tanggal, dan identitas aplikasi. Bagian Ringkasan hari ini menampilkan jumlah santri aktif, jumlah catatan hadir, jumlah catatan tidak hadir, serta persentase kehadiran berdasarkan catatan pada tanggal berjalan.</p>
+   <p>Bagian Aktivitas menyajikan statistik kehadiran dan daftar kegiatan yang berlangsung hari itu. Bagian Absensi terbaru menampilkan catatan yang baru masuk sehingga pengurus dapat melakukan pemeriksaan cepat. Angka ringkasan mengikuti data yang tersimpan; apabila ada perubahan absensi, gunakan tombol Muat ulang untuk mengambil data terbaru.</p>
+   <p>Beranda juga menyediakan akses cepat menuju Input absensi, Data santri, Jadwal kegiatan, dan Unduh laporan. Jadwal lengkap tetap dapat dibuka dari menu Jadwal Kegiatan.</p>
+
+   <h3>3. Data Santri</h3>
+   <p>Halaman Data Santri berisi daftar santri yang tercatat dalam sistem. Gunakan kolom pencarian untuk menemukan nama tertentu. Periksa ejaan nama sebelum melakukan pencatatan karena nama yang mirip dapat menyebabkan salah pilih.</p>
+   <p>Status aktif menunjukkan santri yang masuk dalam daftar aktif. Riwayat absensi santri yang dinonaktifkan tetap disimpan sebagai arsip data dan tidak otomatis dihapus. Penambahan atau penonaktifan santri melalui Asisten AI akan menampilkan konfirmasi terlebih dahulu.</p>
+
+   <h3>4. Absensi Santri</h3>
+   <p>Halaman Absensi digunakan untuk mencatat kehadiran berdasarkan santri, kegiatan, tanggal, dan status. Status yang tersedia adalah Hadir, Alpa, Izin, dan Sakit. Pastikan kegiatan serta tanggal yang dipilih benar sebelum menyimpan.</p>
+   <p>Setelah mengisi data, periksa ringkasan konfirmasi. Simpan hanya jika nama santri, kegiatan, tanggal, dan status sudah sesuai. Riwayat absensi pada halaman ini membantu memeriksa catatan yang telah tersimpan pada tanggal yang dipilih.</p>
+   <p>Jika catatan untuk santri, kegiatan, dan tanggal yang sama sudah ada, pencatatan ulang dapat memperbarui status catatan tersebut, bukan membuat catatan ganda. Karena itu, periksa riwayat terlebih dahulu sebelum mengulang penyimpanan.</p>
+
+   <h3>5. Rekap Absensi Sekaligus</h3>
+   <p>Pengurus dapat meminta Asisten AI membuat rekap satu kegiatan dengan cukup menyebutkan nama-nama santri yang tidak hadir. Dalam mode rekap ini, semua santri aktif yang tidak disebutkan dalam daftar ketidakhadiran akan dicatat sebagai Hadir untuk kegiatan dan tanggal tersebut.</p>
+   <p>Contoh: “Rekap Sholat Dhuha hari ini, yang tidak hadir Adit dan Budi.” Sistem akan menyiapkan Adit dan Budi sebagai Alpa, sedangkan santri aktif lainnya sebagai Hadir. Sebutkan Izin atau Sakit secara khusus jika statusnya bukan Alpa; jangan masukkan nama tersebut ke daftar Alpa.</p>
+   <p>Sebelum disimpan, AI harus menampilkan kegiatan, tanggal, jumlah santri yang akan ditandai Hadir, dan daftar nama yang tidak hadir. Periksa seluruh rincian. Rekap baru ditulis ke database setelah tombol konfirmasi ditekan. Jika ada nama yang tidak cocok atau kegiatan belum jelas, lengkapi informasinya terlebih dahulu.</p>
+
+   <h3>6. Monitoring</h3>
+   <p>Monitoring membantu pengurus memantau kedisiplinan dan menyediakan formulir input absensi. Pilih santri, kegiatan, tanggal, serta status dengan teliti. Halaman ini juga menyediakan jalan cepat menuju Poin Kedisiplinan dan Laporan.</p>
+   <p>Monitoring bukan pengganti pemeriksaan riwayat. Setelah pencatatan, periksa kembali halaman Absensi atau Beranda untuk memastikan data yang dimaksud sudah tercatat.</p>
+
+   <h3>7. Jadwal Kegiatan</h3>
+   <p>Halaman Jadwal Kegiatan menampilkan agenda rutin berdasarkan jam, nama kegiatan, pengajar jika tersedia, dan hari pelaksanaan. Jadwal digunakan sebagai acuan saat memilih kegiatan pada formulir absensi maupun saat memberi perintah kepada Asisten AI.</p>
+   <p>Pastikan nama kegiatan yang disebutkan sesuai dengan nama pada daftar jadwal. Jika ada lebih dari satu kegiatan yang mirip, sebutkan nama lengkap agar sistem tidak salah memilih.</p>
+
+   <h3>8. Poin Kedisiplinan</h3>
+   <p>Perhitungan poin dilakukan secara terpisah untuk setiap santri pada setiap kegiatan. Setiap 3 kali Alpa pada kegiatan yang sama dihitung menjadi 1 poin. Sisa Alpa yang belum mencapai 3 tidak hilang dan akan dibawa ke perhitungan berikutnya.</p>
+   <p>Contoh: 2 kali Alpa pada Ngaji Pagi menghasilkan 0 poin dengan sisa 2 Alpa. Jika kemudian tercatat 1 Alpa lagi pada Ngaji Pagi, jumlahnya menjadi 3 Alpa dan dihitung 1 poin. Alpa pada kegiatan lain tidak digabungkan dengan kegiatan tersebut. Status Izin dan Sakit tidak dihitung sebagai Alpa.</p>
+   <p>Tabel Poin Kedisiplinan menampilkan nama santri, kegiatan, jumlah Alpa, poin, dan sisa Alpa agar pengurus dapat memeriksa dasar perhitungannya.</p>
+
+   <h3>9. Laporan dan Arsip</h3>
+   <p>Laporan disusun dalam periode 14 hari, dimulai dari 1 Desember 2026. Setiap periode merangkum catatan absensi sesuai rentang tanggalnya. Periode laporan akan tersedia setelah rentang 14 hari tersebut selesai.</p>
+   <p>Laporan dapat diunduh dalam format Word atau PDF sesuai pilihan yang tersedia. Untuk PDF, aplikasi menyiapkan dokumen untuk dicetak atau disimpan sebagai PDF melalui perangkat. Periksa kembali periode laporan sebelum mengunduh.</p>
+   <p>Menghapus arsip dari daftar laporan hanya menghapus catatan arsip/daftar tersebut. Tindakan itu tidak menghapus data absensi santri yang menjadi sumber laporan.</p>
+
+   <h3>10. Profil Saya</h3>
+   <p>Halaman Profil Saya menampilkan identitas akun dan menyediakan pengaturan nama tampilan, keterangan jabatan, serta foto profil. Jabatan yang ditulis di profil hanya keterangan tampilan; hak akses tetap ditentukan oleh peran akun di sistem.</p>
+   <p>Foto profil, nama tampilan, dan jabatan pada versi ini disimpan di browser/perangkat yang digunakan. Perubahan tersebut belum otomatis tersinkron ke perangkat lain. Gunakan foto yang sesuai dan jangan memakai perangkat bersama untuk menyimpan informasi pribadi.</p>
+
+   <h3>11. Notifikasi</h3>
+   <p>Halaman Notifikasi menampilkan pemberitahuan aktivitas aplikasi dan informasi laporan. Pengurus dapat menandai pemberitahuan sebagai telah dibaca. Pada versi ini, notifikasi tersimpan di browser/perangkat yang digunakan.</p>
+   <p>Notifikasi belum dikirim melalui WhatsApp, SMS, atau push notification ke perangkat lain. Pemberitahuan laporan berkaitan dengan selesainya periode laporan 14 hari.</p>
+
+   <h3>12. Pengaturan dan Akun</h3>
+   <p>Pengaturan menampilkan ketentuan dasar sistem, yaitu tanggal mulai pencatatan 1 Desember 2026, konversi 3 Alpa menjadi 1 poin, periode laporan 14 hari, dan perhitungan poin yang dipisahkan menurut kegiatan.</p>
+   <p>Admin utama dapat membuat akun Pengurus dengan nama, username, dan kata sandi sementara. Bagikan akun hanya kepada orang yang berwenang. Jangan menggunakan satu akun secara bersama-sama karena riwayat tindakan akan tercatat berdasarkan akun yang sedang masuk.</p>
+
+   <h3>13. Navigasi Aplikasi</h3>
+   <p>Navigasi bawah menyediakan Beranda, Profil Saya, Monitoring, dan Pengaturan. Untuk membuka halaman lain, gunakan tombol menu ☰ di bagian atas. Menu tersebut memuat Data Santri, Absensi, Jadwal Kegiatan, Poin Kedisiplinan, Laporan, Notifikasi, Info Aplikasi, Profil Saya, serta Keluar.</p>
+   <p>Pilih Keluar setelah selesai menggunakan aplikasi, terutama jika perangkat dipakai bersama. Jika sesi berakhir, masuk kembali menggunakan username dan kata sandi akun sendiri.</p>
+
+   <h3>14. Asisten AI MATAN PUTRA</h3>
+   <p>Ketuk tombol ✦ untuk membuka Asisten AI. Anda dapat bertanya tentang penggunaan aplikasi, meminta daftar santri yang tidak hadir, menanyakan jadwal, melihat rekap, memeriksa poin, atau menyiapkan pencatatan. Untuk pertanyaan umum, AI juga dapat membantu menjelaskan pelajaran, bahasa, sejarah, sains, dan topik lain.</p>
+   <p>Contoh perintah: “Siapa yang tidak mengikuti Sholat Dhuha hari ini?”, “Tampilkan rekap absensi Ngaji Pagi”, “Adit tidak mengikuti Sholat Dhuha hari ini”, atau “Rekap Ngaji Pagi hari ini, yang tidak hadir Adit dan Budi”. Untuk rekap sekaligus, nama yang tidak disebutkan dianggap Hadir setelah daftar santri aktif dan rincian rekap ditampilkan untuk diperiksa.</p>
+   <p>AI tidak boleh langsung mengubah database. Setiap usulan pencatatan, koreksi, penambahan, penonaktifan, atau penghapusan akan menampilkan rincian dan meminta persetujuan. Tekan konfirmasi hanya jika semua data benar; tekan Batalkan jika ada kesalahan.</p>
+
+   <h3>15. Jika Terjadi Kesalahan</h3>
+   <p>Jika nama santri tidak ditemukan, periksa ejaan dan pastikan santri masih aktif. Jika kegiatan tidak cocok, gunakan nama kegiatan yang tercantum pada Jadwal Kegiatan. Jika tanggal keliru, ulangi permintaan dengan tanggal yang jelas.</p>
+   <p>Jika sesi tidak valid atau telah berakhir, masuk kembali. Jika data belum terlihat setelah disimpan, muat ulang halaman dan periksa riwayat absensi sebelum mengulang pencatatan. Jangan mengirim perintah simpan berkali-kali tanpa memeriksa apakah catatan sebelumnya sudah masuk.</p>
+
+   <h3>16. Keamanan dan Ketelitian Data</h3>
+   <p>Jangan membagikan kata sandi, kode setup, atau kunci akses kepada siapa pun. Gunakan akun masing-masing, kunci perangkat, dan keluar setelah menggunakan perangkat bersama. Berikan akses hanya kepada pengurus yang memang bertugas.</p>
+   <p>Sebelum mengonfirmasi rekap sekaligus, pastikan kegiatan dan tanggal benar karena semua santri aktif yang tidak disebutkan akan ditandai Hadir. Pastikan daftar nama yang tidak hadir lengkap. Jika ada santri yang Izin atau Sakit, nyatakan status tersebut secara khusus. Periksa riwayat setelah penyimpanan agar data tetap akurat.</p>
   </div>
  </section>
 
@@ -488,16 +551,19 @@ function aiToggle(open){$("aiPanel").hidden=!open;$("aiFab").hidden=open;if(open
 $("aiFab").addEventListener("click",()=>aiToggle(true));$("aiClose").addEventListener("click",()=>aiToggle(false));
 const aiStatus=s=>({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[s]||s;
 function aiShowConfirmation(pending){
- aiPending=pending;const op=pending.operation,del=op==="delete",cs=op==="create_student",ds=op==="deactivate_student",card=document.createElement("div");card.className="ai-confirm";
+ aiPending=pending;const op=pending.operation,del=op==="delete",cs=op==="create_student",ds=op==="deactivate_student",batch=op==="batch_attendance",card=document.createElement("div");card.className="ai-confirm";
  const mk=(tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;return el};
- card.append(mk("strong",cs?"Konfirmasi penambahan santri":ds?"Konfirmasi penonaktifan santri":del?"Konfirmasi penghapusan absensi":"Konfirmasi pencatatan / perubahan absensi"),
-  mk("p",cs?pending.student_name+" · Aktif":ds?pending.student_name+" · Akan menjadi Nonaktif":pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(del?"":" · "+aiStatus(pending.status))),
-  mk("p",cs?"Santri akan ditambahkan dengan status Aktif.":ds?"Santri dikeluarkan dari daftar aktif. Riwayat absensi tetap tersimpan.":del?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui."));
+ const absent=batch?(pending.entries||[]).filter(x=>x.status==="absent"):[];
+ const present=batch?(pending.entries||[]).filter(x=>x.status==="present"):[];
+ const summary=batch?("Kegiatan: "+pending.activity_name+" · Tanggal: "+pending.attendance_date+"\nHadir: "+present.length+" santri\nTidak hadir/Alpa: "+absent.length+" santri\nNama tidak hadir: "+absent.map(x=>x.student_name).join(", ")):null;
+ card.append(mk("strong",batch?"Konfirmasi rekap absensi seluruh santri":cs?"Konfirmasi penambahan santri":ds?"Konfirmasi penonaktifan santri":del?"Konfirmasi penghapusan absensi":"Konfirmasi pencatatan / perubahan absensi"),
+  mk("p",batch?summary:cs?pending.student_name+" · Aktif":ds?pending.student_name+" · Akan menjadi Nonaktif":pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(del?"":" · "+aiStatus(pending.status))),
+  mk("p",batch?"Semua santri aktif yang tidak tercantum dalam daftar tidak hadir akan dicatat Hadir. Data lama pada kegiatan dan tanggal yang sama dapat diperbarui. Belum ada data yang disimpan.":cs?"Santri akan ditambahkan dengan status Aktif.":ds?"Santri dikeluarkan dari daftar aktif. Riwayat absensi tetap tersimpan.":del?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui."));
  const act=document.createElement("div");act.className="ai-confirm-actions";
  const yes=mk("button",cs?"Ya, tambahkan santri":ds?"Ya, nonaktifkan santri":del?"Ya, hapus catatan":"Ya, simpan perubahan"),no=mk("button","Batalkan");yes.className=del?"danger":"primary";no.className="secondary";yes.type=no.type="button";
  yes.addEventListener("click",async()=>{yes.disabled=no.disabled=true;
   try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});
-   aiBubble("assistant",cs?"Santri "+d.santri+" berhasil ditambahkan dengan status Aktif.":ds?"Santri "+d.santri+" berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.":del?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatus(d.status_absensi)+") tanggal "+d.tanggal+".");
+   aiBubble("assistant",batch?"Rekap absensi berhasil disimpan untuk "+d.total_santri+" santri pada "+d.kegiatan+" tanggal "+d.tanggal+".":cs?"Santri "+d.santri+" berhasil ditambahkan dengan status Aktif.":"Santri "+d.santri+" berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.":del?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatus(d.status_absensi)+") tanggal "+d.tanggal+".");
    aiHistory.push({role:"assistant",content:d.pesan||"Perubahan berhasil."});aiPending=null;card.remove();loadDashboard()}
   catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=no.disabled=false}});
  no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, perubahan dibatalkan.")});
