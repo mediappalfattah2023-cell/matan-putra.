@@ -114,6 +114,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 @media(max-width:700px){.topbar{padding-left:12px;padding-right:12px}.date,.user-chip span:last-child{display:none}.top-right{gap:7px}.content{padding:16px 14px calc(110px + env(safe-area-inset-bottom,0px))}.hero{padding:22px 18px;flex-direction:column;align-items:flex-start}.form-grid{grid-template-columns:1fr}.more-menu{width:min(270px,calc(100vw - 24px));right:-2px}.item{grid-template-columns:minmax(0,1fr)}.day-tag{grid-column:1}.time{justify-self:start}.ai-panel{right:10px;left:10px;width:auto}.stat-value{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
+
+/* Pastikan hanya satu halaman aplikasi yang tampil */
+#appRoot .page{display:none!important}
+#appRoot .page.active{display:block!important}
 /* Perbaikan akses cepat pada layar ponsel */
 @media(max-width:700px){
  .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:26px}
@@ -422,7 +426,7 @@ const TITLES={dashboard:"Beranda",santri:"Data Santri",absensi:"Absensi",jadwal:
 function showPage(id,_b,fromHistory=false){
  if(!$(id)||!TITLES[id])return;
  if(!fromHistory){try{history.pushState({matanPage:id},"","#"+id)}catch{}}
- document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
+ document.querySelectorAll("#appRoot .page").forEach(p=>{const selected=p.id===id;p.classList.toggle("active",selected);p.style.display=selected?"block":"none"});
  $("pageTitle").textContent=TITLES[id];
  document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
  closeMoreMenu();scrollTo({top:0});
