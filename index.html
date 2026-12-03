@@ -473,7 +473,7 @@ $("profilePhotoInput").addEventListener("change",e=>{const f=e.target.files?.[0]
 /* ===== Laporan & notifikasi ===== */
 const REPORT_START="2026-12-01",REPORT_DAYS=14,HIDDEN_KEY="matan_hidden_reports_v1";
 const shiftIso=(iso,n)=>{const d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
-function reportPeriods(){const today=jakartaDate(),out=[];let s=REPORT_START,i=1;while(s<=today&&i<1000){const e=shiftIso(s,REPORT_DAYS-1);if(e>today)break;out.push({id:s+"_"+e,start:s,end:e,index:i});s=shiftIso(e,1);i++}return out.reverse()}
+function reportPeriods(){const today=jakartaDate(),out=[];let cursor=REPORT_START,i=1;while(cursor<=today&&i<1000){const monthStart=cursor.slice(0,8)+"01";const y=Number(cursor.slice(0,4)),m=Number(cursor.slice(5,7));const monthEnd=y+"-"+String(m).padStart(2,"0")+"-"+String(new Date(Date.UTC(y,m,0)).getUTCDate()).padStart(2,"0");const midEnd=monthStart.slice(0,8)+"14";const firstEnd=midEnd<monthEnd?midEnd:monthEnd;const secondStart=shiftIso(firstEnd,1);for(const pair of [[monthStart,firstEnd],[secondStart,monthEnd]]){const [a,b]=pair;if(a<=today&&b<=today&&a<=b){out.push({id:a+"_"+b,start:a,end:b,index:i++})}}cursor=shiftIso(monthEnd,1)}return out.reverse()}
 const hiddenReports=()=>{try{return JSON.parse(localStorage.getItem(HIDDEN_KEY)||"[]")}catch{return[]}};
 const fmtDate=iso=>new Date(iso+"T00:00:00Z").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
 function loadReports(){const host=$("reportList"),ps=reportPeriods().filter(p=>!hiddenReports().includes(p.id));
