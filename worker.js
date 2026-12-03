@@ -112,7 +112,7 @@ async function handle(request, env) {
   // GPT Actions endpoints: authenticate with the dedicated ADMIN_API_KEY binding.
   // Configure this same key as the GPT Action's Bearer API key; never put it in the frontend.
   if (path.startsWith("/gpt/")) {
-    const supplied = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    const supplied = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     if (!env.ADMIN_API_KEY || !constantTimeEqual(supplied, env.ADMIN_API_KEY)) {
       return json({ status: "error", pesan: "API key GPT tidak valid." }, 401);
     }
