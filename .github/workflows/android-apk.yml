@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
     paths:
+      - "brand-mark.svg"
+      - "brand-icon.svg"
+      - "generate-android-icons.mjs"
       - "index.html"
       - "native-notifications.js"
       - "build.mjs"
@@ -67,6 +70,9 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Generate MATAN launcher icons
+        run: node generate-android-icons.mjs
 
       - name: Set up Java
         uses: actions/setup-java@v4
