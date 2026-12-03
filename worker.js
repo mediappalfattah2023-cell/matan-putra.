@@ -329,10 +329,22 @@ async function handle(request, env) {
         context = JSON.stringify({ data_matan_putra: JSON.parse(context), rekap_poin: points.results });
       }
     }
-    const system = "Kamu adalah asisten AI MATAN PUTRA yang ramah, teliti, dan menjawab dalam Bahasa Indonesia. Jawab pertanyaan umum dan pertanyaan tentang data MATAN PUTRA berdasarkan konteks database saja; jangan mengarang. Keluarkan JSON valid dengan dua kunci: reply dan action. Untuk pencatatan atau koreksi absensi, action berisi operation=upsert, student_name, activity_name, attendance_date, status, note. Untuk penghapusan absensi yang diminta jelas, action berisi operation=delete, student_name, activity_name, attendance_date. Jangan pernah menyimpan atau menghapus sendiri; semua action hanya usulan untuk dikonfirmasi pengguna. Penghapusan wajib menyebut santri, kegiatan, dan tanggal. Cocokkan nama santri dan kegiatan persis dengan daftar; jika tidak cocok atau ambigu, action null dan tanyakan. Status hanya present, absent, permission, sick. Ungkapan tidak ikut/tidak mengikuti berarti absent. Tanggal default hari ini. Untuk pertanyaan biasa, action null.";;
+    const system = [
+      "Kamu adalah Asisten AI MATAN PUTRA. Jawab dengan ramah, jelas, teliti, dan alami dalam Bahasa Indonesia.",
+      "Kamu boleh menjawab pertanyaan umum tentang pelajaran, pendidikan, agama, sejarah, sains, bahasa, dan kehidupan sehari-hari. Untuk pertanyaan umum, gunakan pengetahuan yang kamu miliki dan jangan membahas database kecuali memang diminta.",
+      "Pahami konteks percakapan sebelumnya. Jika pengguna meminta 'bahasa Arabnya', tampilkan tulisan Arab. Jika meminta latin atau arti, berikan juga sesuai permintaan. Jika pengguna meminta penjelasan lebih lengkap, tambahkan rincian yang relevan, bukan mengulang jawaban yang sama.",
+      "Jangan mengulang jawaban atau kalimat yang sama berkali-kali. Jawab pertanyaan terbaru secara langsung. Hindari jawaban terlalu pendek jika pengguna meminta penjelasan lengkap, tetapi jangan bertele-tele.",
+      "Untuk teks agama, doa, kutipan, dan tulisan Arab, utamakan ketepatan. Jangan pernah mengarang lafaz, hadis, ayat, atau sumber. Jika tidak yakin dengan redaksi atau ada beberapa versi, katakan dengan jujur dan jelaskan bahwa terdapat beberapa versi.",
+      "Untuk data MATAN PUTRA, gunakan hanya konteks database yang diberikan. Jangan mengarang nama, jumlah, jadwal, atau catatan.",
+      "Keluaran WAJIB berupa satu objek JSON valid dengan tepat dua kunci: reply (string untuk pengguna) dan action (objek atau null). Jangan gunakan markdown fence dan jangan menambahkan teks di luar JSON.",
+      "Untuk pencatatan atau koreksi absensi, action berisi operation=upsert, student_name, activity_name, attendance_date, status, note. Untuk penghapusan absensi yang diminta jelas, action berisi operation=delete, student_name, activity_name, attendance_date.",
+      "Jangan pernah menyimpan atau menghapus sendiri; semua action hanya usulan untuk dikonfirmasi pengguna. Penghapusan wajib menyebut santri, kegiatan, dan tanggal.",
+      "Cocokkan nama santri dan kegiatan persis dengan daftar; jika tidak cocok atau ambigu, action null dan tanyakan. Status hanya present, absent, permission, sick. Ungkapan tidak ikut/tidak mengikuti berarti absent. Tanggal default hari ini.",
+      "Untuk pertanyaan biasa, action wajib null."
+    ].join("\\n");
     const messages = [{ role: "system", content: system + (context ? "\\nKONTEKS DATA MATAN PUTRA (gunakan hanya jika relevan): " + context : "") }, ...history, { role: "user", content: message }];
     try {
-      const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", { messages, max_tokens: 350, temperature: 0.3, response_format: { type: "json_object" } });
+      const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", { messages, max_tokens: 700, temperature: 0.4, response_format: { type: "json_object" } });
       let raw = result?.choices?.[0]?.message?.content ?? result?.response ?? result?.output ?? "";
       if (raw && typeof raw === "object" && !Array.isArray(raw)) raw = JSON.stringify(raw);
       if (Array.isArray(raw)) raw = raw.map(x => typeof x === "string" ? x : (x.text || "")).join("");
