@@ -566,6 +566,31 @@ async function handle(request, env) {
     return json({ status: "ok", users: result.results });
   }
 
+  if (request.method === "POST" && path === "/students") {
+    if (!["admin", "pengurus"].includes(role)) return json({ status: "error", pesan: "Tidak memiliki izin mengelola data santri." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+    const name = String(body.nama || "").trim().replace(/\\s+/g, " ");
+    if (!name || name.length > 100) return json({ status: "error", pesan: "Nama santri wajib diisi dan maksimal 100 karakter." }, 400);
+    const duplicate = await env.DB.prepare("SELECT id FROM students WHERE lower(name)=lower(?) AND active=1").bind(name).first();
+    if (duplicate) return json({ status: "error", pesan: "Santri dengan nama tersebut sudah terdaftar aktif." }, 409);
+    const inserted = await env.DB.prepare("INSERT INTO students (name, active) VALUES (?, 1)").bind(name).run();
+    try { await audit(env, user.id, "student.create", { student_id: inserted.meta?.last_row_id, name }); } catch (error) { console.error("Audit student.create gagal:", error); }
+    return json({ status: "ok", pesan: "Data santri berhasil ditambahkan.", id: inserted.meta?.last_row_id, nama: name }, 201);
+  }
+  if (request.method === "POST" && path.startsWith("/students/") && path.endsWith("/status")) {
+    if (!["admin", "pengurus"].includes(role)) return json({ status: "error", pesan: "Tidak memiliki izin mengelola data santri." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+    if (body.active !== false) return json({ status: "error", pesan: "Operasi status santri tidak valid." }, 400);
+    const studentId = Number(path.split("/")[2]);
+    if (!Number.isSafeInteger(studentId) || studentId < 1) return json({ status: "error", pesan: "ID santri tidak valid." }, 400);
+    const student = await env.DB.prepare("SELECT id, name FROM students WHERE id=? AND active=1").bind(studentId).first();
+    if (!student) return json({ status: "error", pesan: "Santri aktif tidak ditemukan." }, 404);
+    await env.DB.prepare("UPDATE students SET active=0 WHERE id=?").bind(studentId).run();
+    try { await audit(env, user.id, "student.deactivate", { student_id: studentId, name: student.name }); } catch (error) { console.error("Audit student.deactivate gagal:", error); }
+    return json({ status: "ok", pesan: "Santri dinonaktifkan. Riwayat absensi tetap disimpan." });
+  }
   if (request.method === "GET" && path === "/students") {
     const result = await env.DB.prepare("SELECT id, name AS nama, active AS aktif FROM students ORDER BY name").all();
     return json({ status: "ok", santri: result.results });
