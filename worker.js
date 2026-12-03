@@ -361,6 +361,20 @@ async function handle(request, env) {
         return json({ status:"ok", reply: plain.slice(0,3000) || "Maaf, jawaban AI kosong. Silakan coba lagi.", pending:null });
       }
       let pending = null;
+      // Perintah hapus permanen santri harus dikonfirmasi sebelum data diubah.
+      const deleteMatch = message.match(/(?:hapus(?:\\s+permanen)?\\s+(?:data\\s+)?santri(?:\\s+bernama)?|hapus(?:\\s+permanen)?\\s+)(.+?)(?:\\s+dari\\s+(?:data\\s+)?santri)?[.?!]*$/i);
+      if (deleteMatch && /\\b(hapus|hapus permanen)\\b/i.test(message)) {
+        const requestedName = deleteMatch[1].trim().replace(/[.?!]+$/, "");
+        const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(requestedName).all();
+        if (matches.results.length === 1) {
+          const st = matches.results[0];
+          const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE student_id=?").bind(st.id).first();
+          pending = { operation:"delete_student", student_id:st.id, student_name:st.name, attendance_count:Number(count?.total||0) };
+          parsed.reply = "Saya menemukan data santri. Periksa konfirmasi: penghapusan permanen juga menghapus seluruh riwayat absensinya.";
+        } else {
+          parsed.reply = matches.results.length === 0 ? "Nama santri " + requestedName + " tidak ditemukan. Periksa ejaan namanya." : "Ada lebih dari satu santri dengan nama tersebut. Mohon perjelas.";
+        }
+      }
       // Perintah menonaktifkan santri dikenali langsung agar tidak keliru dianggap absensi.
       const deactivateMatch = message.match(/(?:h?apus|nonaktifkan|keluarkan)\s+(?:nama\s+)?(.+?)\s+dari\s+(?:(?:data\s+)?santri(?:\s+aktif)?|daftar\s+santri)/i);
       if (deactivateMatch) {
@@ -377,7 +391,15 @@ async function handle(request, env) {
       if (!pending && a && typeof a === "object") {
         const operation = String(a.operation || "");
         const sn = String(a.student_name || "").trim();
-        if (operation === "deactivate_student") {
+        if (operation === "delete_student") {
+          const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).all();
+          if (matches.results.length === 1) {
+            const st = matches.results[0];
+            const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE student_id=?").bind(st.id).first();
+            pending = { operation:"delete_student", student_id:st.id, student_name:st.name, attendance_count:Number(count?.total||0) };
+            parsed.reply = "Periksa konfirmasi penghapusan permanen. Riwayat absensi juga akan dihapus.";
+          } else parsed.reply = matches.results.length === 0 ? "Nama santri tidak ditemukan." : "Nama santri masih ambigu. Mohon perjelas.";
+        } else if (operation === "deactivate_student") {
           const matches = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(sn).all();
           if (matches.results.length === 1) {
             pending = { operation:"deactivate_student", student_id:matches.results[0].id, student_name:matches.results[0].name };
@@ -448,6 +470,20 @@ async function handle(request, env) {
       const inserted = await env.DB.prepare("INSERT INTO students (name,active) VALUES (?,1)").bind(name).run();
       try { await audit(env,user.id,"student.ai_created",{student_id:inserted.meta.last_row_id,name}); } catch (error) { console.error("Audit student.ai_created gagal:",error); }
       return json({status:"ok",pesan:"Santri berhasil ditambahkan.",santri:name,status_santri:"Aktif"},201);
+    }
+    if (operation === "delete_student") {
+      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menghapus data santri."},403);
+      if (!Number.isSafeInteger(studentId) || studentId < 1) return json({status:"error",pesan:"ID santri tidak valid."},400);
+      const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=?").bind(studentId).first();
+      if (!student) return json({status:"error",pesan:"Data santri tidak ditemukan."},404);
+      if (body.student_name && String(body.student_name).trim().toLocaleLowerCase("id-ID") !== student.name.trim().toLocaleLowerCase("id-ID")) return json({status:"error",pesan:"Nama santri tidak cocok dengan ID yang dikonfirmasi."},409);
+      const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE student_id=?").bind(student.id).first();
+      await env.DB.batch([
+        env.DB.prepare("DELETE FROM attendance WHERE student_id=?").bind(student.id),
+        env.DB.prepare("DELETE FROM students WHERE id=?").bind(student.id)
+      ]);
+      try { await audit(env,user.id,"student.ai_deleted",{student_id:student.id,name:student.name,deleted_attendance:Number(count?.total||0)}); } catch (error) { console.error("Audit student.ai_deleted gagal:",error); }
+      return json({status:"ok",pesan:"Data santri dan riwayat absensinya berhasil dihapus permanen.",santri:student.name,deleted_attendance:Number(count?.total||0)});
     }
     if (operation === "deactivate_student") {
       if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menonaktifkan santri."},403);
