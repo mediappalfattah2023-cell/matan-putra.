@@ -92,7 +92,7 @@ td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:10px}
 .login-foot button{margin-top:8px;width:auto}
 
 footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
-@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
+.attendance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.attendance-grid label{display:flex;flex-direction:column;gap:7px;font-size:10px;font-weight:700;color:var(--text)}.attendance-grid input,.attendance-grid select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font:inherit}.attendance-note{grid-column:1/-1}@media(max-width:700px){.attendance-grid{grid-template-columns:1fr}.attendance-note{grid-column:auto}}\n@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
 @media(max-width:700px){
 .sidebar{transform:translateX(-100%);box-shadow:10px 0 30px #0002}
 .sidebar.open{transform:translateX(0)}
@@ -213,8 +213,21 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
     </section>
 
     <section class="page" id="absensi">
-      <div class="section-head"><div><h2>Absensi Santri</h2><p>Modul pencatatan kehadiran</p></div></div>
-      <div class="panel"><div class="empty">Modul absensi belum diaktifkan. Sistem keamanan dan hak akses harus diselesaikan terlebih dahulu.</div></div>
+      <div class="section-head"><div><h2>Absensi Santri</h2><p>Catat kehadiran langsung ke database MATAN PUTRA</p></div></div>
+      <div class="panel">
+        <form id="attendanceForm">
+          <div class="attendance-grid">
+            <label>Nama santri<select id="attendanceStudent" required><option value="">Memuat santri...</option></select></label>
+            <label>Kegiatan<select id="attendanceActivity" required><option value="">Memuat kegiatan...</option></select></label>
+            <label>Tanggal<input id="attendanceDate" type="date" required></label>
+            <label>Status<select id="attendanceStatus" required><option value="present">Hadir</option><option value="absent">Tidak hadir / Alpa</option><option value="permission">Izin</option><option value="sick">Sakit</option></select></label>
+            <label class="attendance-note">Catatan (opsional)<input id="attendanceNote" maxlength="500" placeholder="Keterangan tambahan"></label>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:16px"><button class="primary" id="attendanceSubmit" type="submit">Simpan Absensi</button><span id="attendanceMessage" role="status" style="font-size:11px"></span></div>
+        </form>
+      </div>
+      <div class="section-head"><div><h2>Riwayat Absensi Hari Ini</h2><p>Data yang sudah tersimpan</p></div><button class="secondary" type="button" onclick="loadAttendanceHistory()">Muat ulang</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>SANTRI</th><th>KEGIATAN</th><th>STATUS</th><th>CATATAN</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="4" class="empty">Memuat data...</td></tr></tbody></table></div></div>
     </section>
 
     <section class="page" id="jadwal">
@@ -319,6 +332,42 @@ function showPage(id,button){
  document.getElementById("sidebar").classList.remove("open");
 }
 function toggleMenu(){document.getElementById("sidebar").classList.toggle("open")}
+function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function jakartaDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+async function loadAttendanceOptions(){
+ const studentSelect=document.getElementById("attendanceStudent"),activitySelect=document.getElementById("attendanceActivity");
+ try{
+  const [sd,ad]=await Promise.all([api("/students"),api("/activities")]);
+  studentSelect.innerHTML='<option value="">Pilih santri</option>'+sd.santri.filter(x=>x.aktif).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nama)+'</option>').join("");
+  const unique=[...new Map(ad.jadwal.map(x=>[x.id,x])).values()];
+  activitySelect.innerHTML='<option value="">Pilih kegiatan</option>'+unique.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.kegiatan)+'</option>').join("");
+ }catch(e){document.getElementById("attendanceMessage").textContent=e.message;}
+}
+async function loadAttendanceHistory(){
+ const body=document.getElementById("attendanceRows");if(!body)return;
+ body.innerHTML='<tr><td colspan="4" class="empty">Memuat data...</td></tr>';
+ try{
+  const d=await api("/attendance?date="+encodeURIComponent(jakartaDate()));
+  const labels={present:"Hadir",absent:"Alpa",permission:"Izin",sick:"Sakit"};
+  body.innerHTML=d.absensi.length?d.absensi.map(x=>'<tr><td><b>'+escapeHtml(x.santri)+'</b></td><td>'+escapeHtml(x.kegiatan)+'</td><td>'+labels[x.status]+'</td><td>'+escapeHtml(x.catatan||"—")+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Belum ada absensi hari ini.</td></tr>';
+ }catch(e){body.innerHTML='<tr><td colspan="4" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
+}
+document.getElementById("attendanceForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=document.getElementById("attendanceSubmit"),message=document.getElementById("attendanceMessage");
+ const student=document.getElementById("attendanceStudent"),activity=document.getElementById("attendanceActivity");
+ const studentName=student.options[student.selectedIndex]?.text||"santri";
+ const activityName=activity.options[activity.selectedIndex]?.text||"kegiatan";
+ const status=document.getElementById("attendanceStatus").value;
+ const statusLabel={present:"Hadir",absent:"Alpa",permission:"Izin",sick:"Sakit"}[status];
+ if(!confirm("Simpan absensi "+studentName+" — "+activityName+" ("+statusLabel+") pada "+document.getElementById("attendanceDate").value+"?"))return;
+ button.disabled=true;message.textContent="Menyimpan...";
+ try{
+  await api("/attendance",{method:"POST",body:JSON.stringify({student_id:Number(student.value),activity_id:Number(activity.value),attendance_date:document.getElementById("attendanceDate").value,status,note:document.getElementById("attendanceNote").value.trim()||null})});
+  message.textContent="Berhasil disimpan.";document.getElementById("attendanceNote").value="";await loadAttendanceHistory();
+ }catch(err){message.textContent=err.message;}
+ finally{button.disabled=false;}
+});
 const now=new Date();
 document.getElementById("today").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 document.getElementById("dayNumber").textContent=now.toLocaleDateString("id-ID",{day:"2-digit"});
