@@ -179,7 +179,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
   <div class="section-head"><div><h2>Aktivitas</h2><p>Dihitung dari data absensi hari ini</p></div></div>
   <div class="columns">
    <div class="panel"><div class="ptitle"><h3>Statistik kehadiran</h3><span id="dTotalRec"></span></div><div class="bars" id="dBars"><div class="empty">Memuat...</div></div></div>
-   <div class="panel"><div class="ptitle"><h3>Kegiatan hari ini</h3><span id="dNext"></span></div><div class="list" id="dSchedule"><div class="empty">Memuat...</div></div></div>
+   <div class="panel" id="dSchedulePanel"><div class="ptitle"><h3>Kegiatan hari ini</h3><span id="dNext"></span></div><div class="list" id="dSchedule"><div class="empty">Memuat...</div></div></div>
   </div>
   <div class="panel" style="margin-top:14px"><div class="ptitle"><h3>Absensi terbaru</h3><span>Hari ini</span></div><div class="list" id="dRecent"><div class="empty">Memuat...</div></div></div>
   <div class="section-head"><div><h2>Akses cepat</h2></div></div>
@@ -469,21 +469,19 @@ $("histSearch").addEventListener("input",renderHistory);
 
 /* ===== Santri & jadwal ===== */
 function renderStudents(){const q=$("studentSearch").value.trim().toLowerCase(),rows=studentCache.filter(s=>!q||String(s.nama).toLowerCase().includes(q));
- $("studentRows").innerHTML=rows.map((s,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(s.nama)+'</b></td><td>'+(s.aktif?"Aktif":"Nonaktif")+'</td></tr>').join("")||'<tr><td colspan="3" class="empty">'+(studentCache.length?"Tidak ada hasil.":"Belum ada santri.")+'</td></tr>'}
+ $("studentRows").innerHTML=rows.map((s,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(s.nama)+'</b></td><td>'+(s.aktif?"Aktif":"Nonaktif")+'</td><td>'+(s.aktif?'<button class="danger" type="button" onclick="removeStudent('+Number(s.id)+')">Hapus</button>':'—')+'</td></tr>').join("")||'<tr><td colspan="4" class="empty">'+(studentCache.length?"Tidak ada hasil.":"Belum ada santri.")+'</td></tr>'}
 $("studentSearch").addEventListener("input",renderStudents);
-async function loadStudents(){try{const d=await api("/students");studentCache=d.santri||[];renderStudents();$("totalSantri").textContent=studentCache.filter(s=>s.aktif).length}catch{$("studentRows").innerHTML='<tr><td colspan="3" class="empty">Data santri tidak dapat dimuat.</td></tr>'}return studentCache}
+async function loadStudents(){try{const d=await api("/students");studentCache=d.santri||[];renderStudents();$("totalSantri").textContent=studentCache.filter(s=>s.aktif).length}catch{$("studentRows").innerHTML='<tr><td colspan="4" class="empty">Data santri tidak dapat dimuat.</td></tr>'}return studentCache}
+async function addStudent(){const nama=prompt("Masukkan nama lengkap santri baru:");if(nama===null)return;const clean=nama.trim();if(!clean){alert("Nama santri tidak boleh kosong.");return}if(!confirm("Tambahkan santri bernama "+clean+" ke database?"))return;try{await api("/students",{method:"POST",body:JSON.stringify({nama:clean})});await loadStudents();alert("Data santri berhasil ditambahkan.")}catch(e){alert("Gagal menambahkan santri: "+e.message)}}
+async function removeStudent(id){const s=studentCache.find(x=>Number(x.id)===Number(id));if(!s||!s.aktif)return;if(!confirm("Nonaktifkan data santri "+s.nama+"? Riwayat absensinya tetap disimpan."))return;try{await api("/students/"+id+"/status",{method:"POST",body:JSON.stringify({active:false})});await loadStudents();alert("Santri berhasil dihapus dari daftar aktif. Riwayat lama tetap tersimpan.")}catch(e){alert("Gagal menghapus santri: "+e.message)}}
 function renderSchedule(items){
- const dayNames={1:"Senin",2:"Selasa",3:"Rabu",4:"Kamis",5:"Jumat",6:"Sabtu",7:"Minggu"};
- const rows=(items||[]).filter(x=>x.hari_nomor||x.hari).slice().sort((a,b)=>{
-  const da=Number(a.hari_nomor)||0,db=Number(b.hari_nomor)||0;
-  return da-db||String(a.mulai||"").localeCompare(String(b.mulai||""))||String(a.kegiatan||"").localeCompare(String(b.kegiatan||""));
- });
- const html=rows.map(x=>{
-  const day=dayNames[Number(x.hari_nomor)]||x.hari||"—";
-  const time=(x.mulai||"—")+" – "+(x.selesai||"—");
-  return '<div class="schedule-item"><div class="schedule-time">'+esc(time)+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(x.pengajar||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+esc(day)+'</span></div>';
- }).join("");
- $("allSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal kegiatan yang terdaftar.</div>';
+ const days=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"],groups=new Map();
+ (items||[]).forEach(x=>{if(!x.hari_nomor&&!x.hari)return;const id=Number(x.id)||String(x.kegiatan);if(!groups.has(id))groups.set(id,{...x,days:[],teachers:[]});const g=groups.get(id);const day=days[Number(x.hari_nomor)]||x.hari;if(day&&!g.days.includes(day))g.days.push(day);if(x.pengajar&&!g.teachers.includes(x.pengajar))g.teachers.push(x.pengajar)});
+ const order=["Ngaji Pagi","Sholat Dhuha","Ngaji Amm","Belajar/Musyawarah"];
+ const rows=[...groups.values()].sort((a,b)=>{const ia=order.indexOf(a.kegiatan),ib=order.indexOf(b.kegiatan);return (ia<0?99:ia)-(ib<0?99:ib)});
+ $("totalActivities").textContent=rows.length;
+ const out=rows.map(x=>'<div class="schedule-item"><div class="schedule-time">'+esc((x.mulai||"—")+" – "+(x.selesai||"—"))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(x.teachers.join(", ")||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+esc(x.days.join(", "))+'</span></div>').join("");
+ $("allSchedule").innerHTML=out||'<div class="empty">Belum ada jadwal kegiatan yang terdaftar.</div>';
 }
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
 
@@ -503,8 +501,7 @@ async function loadDashboard(){
   const day=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(new Date()).toLowerCase().slice(0,3);
   const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
   const todays=jadwal.filter(x=>String(x.hari||"").toLowerCase().slice(0,3)===day).sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai)));
-  const nxt=todays.find(x=>String(x.mulai)>=hm);$("dNext").textContent=nxt?"Berikutnya: "+nxt.kegiatan:"";
-  $("dSchedule").innerHTML=todays.length?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar||"Pengajar belum ditentukan")+'</small></div></div>').join(""):'<div class="empty">Tidak ada kegiatan terjadwal hari ini.</div>';
+  const nxt=todays.find(x=>String(x.mulai)>=hm),lastEnd=todays.reduce((m,x)=>String(x.selesai||"")>m?String(x.selesai||""):m,"");$("dNext").textContent=nxt?"Berikutnya: "+nxt.kegiatan:"";const scheduleFinished=!!lastEnd&&hm>=lastEnd;$("dSchedulePanel").hidden=scheduleFinished;$("dSchedule").innerHTML=!scheduleFinished&&todays.length?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar||"Pengajar belum ditentukan")+'</small></div></div>').join(""):'<div class="empty">Tidak ada kegiatan terjadwal hari ini.</div>';
  }catch(e){$("dToday").textContent="Sebagian data gagal dimuat: "+e.message}
 }
 
