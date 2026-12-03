@@ -492,8 +492,8 @@ async function loadDashboard(){
  try{
   const [students,jadwal,att,pts]=await Promise.all([loadStudents(),loadSchedule(),api("/attendance?date="+encodeURIComponent(jakartaDate())),api("/points").catch(()=>null)]);
   const rows=att.absensi||[],c={present:0,absent:0,permission:0,sick:0};rows.forEach(x=>{if(x.status in c)c[x.status]++});
-  const total=rows.length,off=c.absent+c.permission+c.sick;
-  $("dPresent").textContent=c.present;$("dAbsent").textContent=off;$("dPct").textContent=total?Math.round(c.present/total*100)+"%":"–";
+  const total=rows.length;
+  $("dPresent").textContent=c.present;$("dPct").textContent=total?Math.round(c.present/total*100)+"%":"–";
   $("dToday").textContent=total?total+" catatan absensi tercatat hari ini":"Belum ada absensi tercatat hari ini";$("dTotalRec").textContent=total+" catatan";
   const col={present:"var(--ac)",absent:"var(--danger)",permission:"var(--gold)",sick:"#6fb3ff"};
   $("dBars").innerHTML=Object.keys(c).map(k=>'<div class="bar-row"><span>'+STATUS[k]+'</span><div class="bar"><i style="width:'+(total?c[k]/total*100:0)+'%;background:'+col[k]+'"></i></div><b>'+c[k]+'</b></div>').join("");
