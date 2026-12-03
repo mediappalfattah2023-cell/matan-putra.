@@ -1,0 +1,125 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MATAN PUTRA Attendance API",
+    "version": "1.0.0",
+    "description": "API untuk membaca daftar santri dan kegiatan serta mencatat absensi MATAN PUTRA."
+  },
+  "servers": [
+    {
+      "url": "https://matan-putra-api.mediappalfattah2023.workers.dev"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "API key"
+      }
+    },
+    "schemas": {
+      "AttendanceRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "student_name",
+          "activity_name"
+        ],
+        "properties": {
+          "student_name": {
+            "type": "string",
+            "description": "Nama santri sesuai daftar."
+          },
+          "activity_name": {
+            "type": "string",
+            "description": "Nama kegiatan sesuai daftar."
+          },
+          "attendance_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Tanggal YYYY-MM-DD; jika kosong memakai tanggal Indonesia."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "permission",
+              "sick"
+            ],
+            "default": "absent"
+          },
+          "note": {
+            "type": "string",
+            "description": "Catatan opsional."
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "paths": {
+    "/gpt/students": {
+      "get": {
+        "operationId": "getStudents",
+        "summary": "Lihat daftar santri aktif",
+        "responses": {
+          "200": {
+            "description": "Daftar santri aktif."
+          },
+          "401": {
+            "description": "API key tidak valid."
+          }
+        }
+      }
+    },
+    "/gpt/activities": {
+      "get": {
+        "operationId": "getActivities",
+        "summary": "Lihat daftar kegiatan aktif",
+        "responses": {
+          "200": {
+            "description": "Daftar kegiatan aktif."
+          },
+          "401": {
+            "description": "API key tidak valid."
+          }
+        }
+      }
+    },
+    "/gpt/attendance": {
+      "post": {
+        "operationId": "recordAttendance",
+        "summary": "Catat absensi santri",
+        "description": "Panggil hanya setelah pengguna menyebut nama santri dan kegiatan dengan jelas. Minta konfirmasi pengguna sebelum menyimpan catatan.",
+        "x-openai-isConsequential": true,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Absensi berhasil disimpan atau diperbarui."
+          },
+          "400": {
+            "description": "Nama santri, kegiatan, tanggal, atau status tidak valid."
+          },
+          "401": {
+            "description": "API key tidak valid."
+          }
+        }
+      }
+    }
+  }
+}
