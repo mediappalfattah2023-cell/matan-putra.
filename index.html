@@ -493,7 +493,31 @@ async function downloadReport(id){const p=reportPeriods().find(x=>x.id===id);if(
 const notifKey=()=>"matan_notifications_v1:"+pid();
 const notifSoundKey=()=>"matan_notification_sound_v1:"+pid();
 let notificationAudioContext=null;
-async function playNotificationSound(force=false){if(!force&&localStorage.getItem(notifSoundKey())!=="on")return false;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error("Browser tidak mendukung audio");notificationAudioContext=notificationAudioContext||new C();const ctx=notificationAudioContext;if(ctx.state!=="running")await ctx.resume();if(ctx.state!=="running")throw new Error("Audio belum diizinkan browser");const start=ctx.currentTime+0.03;[0,0.16,0.42].forEach((delay,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="square";osc.frequency.value=[1040,780,1180][i];gain.gain.setValueAtTime(0.0001,start+delay);gain.gain.exponentialRampToValueAtTime(0.12,start+delay+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+0.085);osc.connect(gain);gain.connect(ctx.destination);osc.start(start+delay);osc.stop(start+delay+0.09)});return true}catch(e){console.warn("Suara notifikasi:",e);return false}}
+async function playNotificationSound(force=false){
+ if(!force&&localStorage.getItem(notifSoundKey())!=="on")return false;
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C)throw new Error("Browser tidak mendukung audio");
+  notificationAudioContext=notificationAudioContext||new C();
+  const ctx=notificationAudioContext;
+  if(ctx.state!=="running")await ctx.resume();
+  if(ctx.state!=="running")throw new Error("Audio belum diizinkan browser");
+  // Nada khas MATAN: tiga bunyi digital yang tegas, lalu satu penutup.
+  const start=ctx.currentTime+0.04;
+  const notes=[{t:0,f:880,d:.12},{t:.17,f:1320,d:.12},{t:.34,f:1760,d:.18},{t:.68,f:1320,d:.22}];
+  for(const n of notes){
+   const osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type="square";osc.frequency.setValueAtTime(n.f,start+n.t);
+   gain.gain.setValueAtTime(.0001,start+n.t);
+   gain.gain.exponentialRampToValueAtTime(.16,start+n.t+.012);
+   gain.gain.setValueAtTime(.16,start+n.t+n.d*.55);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+n.t+n.d);
+   osc.connect(gain);gain.connect(ctx.destination);
+   osc.start(start+n.t);osc.stop(start+n.t+n.d+.01);
+  }
+  return true;
+ }catch(e){console.warn("Suara notifikasi:",e);return false}
+}
 async function toggleNotificationSound(){const on=localStorage.getItem(notifSoundKey())==="on";if(on){localStorage.setItem(notifSoundKey(),"off");updateNotificationSoundUI();return}localStorage.setItem(notifSoundKey(),"on");const ok=await playNotificationSound(true);updateNotificationSoundUI();const st=$("notificationSoundStatus");if(st&&!ok)st.textContent="Suara gagal diputar. Pastikan volume media aktif dan izinkan suara di browser."}
 async function testNotificationSound(){localStorage.setItem(notifSoundKey(),"on");const st=$("notificationSoundStatus");if(st)st.textContent="Mencoba memutar suara...";const ok=await playNotificationSound(true);updateNotificationSoundUI();if(st)st.textContent=ok?"Tes suara berhasil. Jika belum terdengar, periksa volume media perangkat.":"Suara gagal diputar. Coba buka aplikasi di Chrome dan izinkan suara."}function updateNotificationSoundUI(){const on=localStorage.getItem(notifSoundKey())==="on",b=$("notificationSoundToggle"),s=$("notificationSoundStatus");if(b)b.textContent=on?"Matikan suara":"Aktifkan suara";if(s)s.textContent=on?"Suara notifikasi aktif di perangkat ini.":"Suara notifikasi sedang nonaktif."}
 function pushNotification(title,message,id){const items=getNotifs();if(items.some(n=>n.id===id))return;items.unshift({id,title,message,date:new Date().toISOString(),read:false});saveNotifs(items.slice(0,50));renderNotifications();playNotificationSound()}
