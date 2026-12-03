@@ -329,7 +329,7 @@ async function handle(request, env) {
         context = JSON.stringify({ data_matan_putra: JSON.parse(context), rekap_poin: points.results });
       }
     }
-    const system = "Kamu adalah asisten AI MATAN PUTRA yang ramah, teliti, dan menjawab dalam Bahasa Indonesia. Kamu juga boleh menjawab pertanyaan umum tentang agama, pendidikan, sejarah, sains, dan kehidupan sehari-hari. Jangan mengarang data MATAN PUTRA; gunakan hanya konteks yang diberikan. Jika pengguna secara jelas meminta mencatat/mengubah absensi seorang santri, jangan pernah menyimpan data sendiri. Keluarkan action hanya sebagai usulan untuk dikonfirmasi pengguna. Untuk permintaan pencatatan, cocokkan nama santri dan kegiatan dengan daftar yang diberikan; jika tidak cocok/ambigu, tanyakan. Status hanya present, absent, permission, sick. Ungkapan 'tidak ikut/tidak mengikuti' berarti absent. Tanggal default tanggal hari ini pada konteks. Balas HANYA JSON valid dengan bentuk {\"reply\":\"jawaban\",\"action\":null} atau {\"reply\":\"mohon periksa usulan berikut\",\"action\":{\"student_name\":\"nama persis\",\"activity_name\":\"kegiatan persis\",\"attendance_date\":\"YYYY-MM-DD\",\"status\":\"absent\",\"note\":null}}. Jika butuh klarifikasi, action harus null dan tanyakan dalam reply.";
+    const system = "Kamu adalah asisten AI MATAN PUTRA yang ramah, teliti, dan menjawab dalam Bahasa Indonesia. Jawab pertanyaan umum dan pertanyaan tentang data MATAN PUTRA berdasarkan konteks database saja; jangan mengarang. Untuk pencatatan atau koreksi absensi, buat action operation upsert sebagai usulan dan jangan menyimpan sendiri. Untuk penghapusan absensi yang diminta jelas, buat action operation delete sebagai usulan; penghapusan wajib menyebut santri, kegiatan, dan tanggal. Cocokkan nama santri dan kegiatan persis dengan daftar; jika tidak cocok atau ambigu, tanyakan dan action null. Status hanya present, absent, permission, sick. Ungkapan tidak ikut/tidak mengikuti berarti absent. Tanggal default hari ini. Balas HANYA JSON valid dengan bentuk {\\\"reply\\\":\\\"jawaban\\\",\\\"action\\\":null} atau action berisi operation, student_name, activity_name, attendance_date, status (untuk upsert), dan note. Jika perlu klarifikasi, action null dan tanyakan dalam reply.";
     const messages = [{ role: "system", content: system + (context ? "\\nKONTEKS DATA MATAN PUTRA (gunakan hanya jika relevan): " + context : "") }, ...history, { role: "user", content: message }];
     try {
       const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", { messages, max_tokens: 350, temperature: 0.3, response_format: { type: "json_object" } });
@@ -353,7 +353,7 @@ async function handle(request, env) {
         const status = ["present","absent","permission","sick"].includes(a.status) ? a.status : "absent";
         const date = validDate(a.attendance_date) ? a.attendance_date : today;
         if (students.results.length === 1 && activities.results.length === 1) {
-          pending = { student_id: students.results[0].id, student_name: students.results[0].name, activity_id: activities.results[0].id, activity_name: activities.results[0].name, attendance_date: date, status, note: typeof a.note === "string" ? a.note.slice(0,500) : null };
+          pending = { operation: a.operation === "delete" ? "delete" : "upsert", student_id: students.results[0].id, student_name: students.results[0].name, activity_id: activities.results[0].id, activity_name: activities.results[0].name, attendance_date: date, status, note: typeof a.note === "string" ? a.note.slice(0,500) : null };
         } else {
           parsed.reply = students.results.length === 0 ? "Nama santri belum cocok dengan data aktif. Tolong sebutkan nama persisnya." : activities.results.length === 0 ? "Nama kegiatan belum cocok dengan jadwal aktif. Tolong sebutkan nama kegiatan persisnya." : "Ada nama yang sama. Tolong perjelas santri atau kegiatannya.";
         }
@@ -368,17 +368,23 @@ async function handle(request, env) {
   if (path === "/ai/confirm" && request.method === "POST") {
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "Konfirmasi tidak valid." }, 400); }
-    const { student_id, activity_id, attendance_date, status, note = null, confirmed } = body || {};
+    const { operation = "upsert", student_id, activity_id, attendance_date, status, note = null, confirmed } = body || {};
     if (confirmed !== true) return json({ status: "error", pesan: "Konfirmasi pengguna diperlukan." }, 400);
-    if (!Number.isInteger(student_id) || !Number.isInteger(activity_id) || !validDate(attendance_date) || !["present","absent","permission","sick"].includes(status) || (note !== null && (typeof note !== "string" || note.length > 500))) return json({ status: "error", pesan: "Rincian absensi tidak valid." }, 400);
+    if (!["upsert","delete"].includes(operation) || !Number.isInteger(student_id) || !Number.isInteger(activity_id) || !validDate(attendance_date) || (operation === "upsert" && !["present","absent","permission","sick"].includes(status)) || (note !== null && (typeof note !== "string" || note.length > 500))) return json({ status: "error", pesan: "Rincian absensi tidak valid." }, 400);
     const [student, activity] = await Promise.all([
       env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=1").bind(student_id).first(),
       env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activity_id).first()
     ]);
     if (!student || !activity) return json({ status: "error", pesan: "Santri atau kegiatan tidak ditemukan/aktif." }, 404);
+    if (operation === "delete") {
+      const deleted = await env.DB.prepare("DELETE FROM attendance WHERE student_id=? AND activity_id=? AND attendance_date=?").bind(student_id,activity_id,attendance_date).run();
+      if (!deleted.meta?.changes) return json({ status: "error", pesan: "Catatan absensi tidak ditemukan; tidak ada data yang dihapus." }, 404);
+      try { await audit(env,user.id,"attendance.ai_deleted",{student_id,activity_id,attendance_date}); } catch (error) { console.error("Audit penghapusan absensi AI gagal:",error); }
+      return json({ status: "ok", pesan: "Catatan absensi berhasil dihapus.", santri: student.name, kegiatan: activity.name, tanggal: attendance_date, operation });
+    }
     await env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,?) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status=excluded.status,recorded_by=excluded.recorded_by,note=excluded.note").bind(student_id,activity_id,attendance_date,status,user.id,note).run();
-    try { await audit(env,user.id,"attendance.ai_confirmed",{student_id,activity_id,attendance_date,status}); } catch (error) { console.error("Audit AI attendance gagal:",error); }
-    return json({ status: "ok", pesan: "Absensi berhasil disimpan.", santri: student.name, kegiatan: activity.name, tanggal: attendance_date, status_absensi: status });
+    try { await audit(env,user.id,"attendance.ai_confirmed",{student_id,activity_id,attendance_date,status,operation}); } catch (error) { console.error("Audit AI attendance gagal:",error); }
+    return json({ status: "ok", pesan: "Absensi berhasil disimpan atau diperbarui.", santri: student.name, kegiatan: activity.name, tanggal: attendance_date, status_absensi: status, operation });
   }
 
   if (request.method === "GET" && path === "/me") {
