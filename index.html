@@ -490,8 +490,6 @@ function renderSchedule(items){
   const da=Number(a.hari_nomor)||days.indexOf(a.hari),db=Number(b.hari_nomor)||days.indexOf(b.hari);
   return da-db||String(a.mulai||"").localeCompare(String(b.mulai||""))||String(a.kegiatan||"").localeCompare(String(b.kegiatan||""));
  });
- const total=new Set(rows.map(x=>x.kegiatan)).size;
- $("totalActivities").textContent=total;
  const out=rows.map(x=>{
   const day=days[Number(x.hari_nomor)]||x.hari||"";
   const teacher=x.pengajar||(x.kegiatan==="Belajar/Musyawarah"?"Semua santri Matan Putra":"");
