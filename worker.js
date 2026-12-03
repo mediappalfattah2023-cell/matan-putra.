@@ -373,9 +373,12 @@ async function handle(request, env) {
     const config = Object.fromEntries(settings.results.map(x => [x.setting_key, x.setting_value]));
     const start = config.start_date || "2026-12-01";
     const periodDays = Number(config.report_period_days || 14);
+    const requestedStart = url.searchParams.get("start");
     const requestedEnd = url.searchParams.get("end");
-    if (requestedEnd && !validDate(requestedEnd)) return json({ status: "error", pesan: "Format end harus YYYY-MM-DD." }, 400);
-    const endDate = requestedEnd || new Date().toISOString().slice(0, 10);
+    if ((requestedStart && !validDate(requestedStart)) || (requestedEnd && !validDate(requestedEnd))) return json({ status: "error", pesan: "Format tanggal harus YYYY-MM-DD." }, 400);
+    const startDate = requestedStart || config.start_date || "2026-12-01";
+    const endDate = requestedEnd || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    if (startDate > endDate || startDate < (config.start_date || "2026-12-01")) return json({ status: "error", pesan: "Rentang laporan tidak valid." }, 400);
     const result = await env.DB.prepare(`
       SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
         SUM(CASE WHEN at.status = 'present' THEN 1 ELSE 0 END) AS hadir,
@@ -387,8 +390,8 @@ async function handle(request, env) {
         AND at.attendance_date >= ? AND at.attendance_date <= ?
       WHERE st.active = 1 AND ac.active = 1
       GROUP BY st.id, st.name, ac.id, ac.name ORDER BY st.name, ac.name
-    `).bind(start, endDate).all();
-    return json({ status: "ok", mulai: start, sampai: endDate, durasi_hari: periodDays, laporan: result.results });
+    `).bind(startDate, endDate).all();
+    return json({ status: "ok", mulai: startDate, sampai: endDate, durasi_hari: periodDays, laporan: result.results });
   }
   if (request.method === "GET" && path === "/settings") {
     if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat melihat pengaturan." }, 403);
