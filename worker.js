@@ -362,9 +362,9 @@ async function handle(request, env) {
       }
       let pending = null;
       // Perintah hapus permanen santri harus dikonfirmasi sebelum data diubah.
-      const deleteMatch = message.match(/(?:hapus(?:\\s+permanen)?\\s+(?:data\\s+)?santri(?:\\s+bernama)?|hapus(?:\\s+permanen)?\\s+)(.+?)(?:\\s+dari\\s+(?:data\\s+)?santri)?[.?!]*$/i);
+      const deleteMatch = message.match(/(?:hapus(?:\\s+permanen)?\\s+(?:data\\s+)?santri(?:\\s+bernama)?\\s+(.+?)|hapus(?:\\s+permanen)?\\s+(.+?)\\s+dari\\s+(?:data\\s+)?santri)[.?!]*$/i);
       if (deleteMatch && /\\b(hapus|hapus permanen)\\b/i.test(message)) {
-        const requestedName = deleteMatch[1].trim().replace(/[.?!]+$/, "");
+        const requestedName = String(deleteMatch[1] || deleteMatch[2] || "").trim().replace(/[.?!]+$/, "");
         const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(requestedName).all();
         if (matches.results.length === 1) {
           const st = matches.results[0];
