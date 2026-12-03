@@ -87,6 +87,73 @@ async function audit(env, userId, action, details) {
     "INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)"
   ).bind(userId, action, JSON.stringify(details)).run();
 }
+
+async function handleMcp(request, env) {
+  const headers = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
+  const reply = (id, result) => new Response(JSON.stringify({ jsonrpc: "2.0", id, result }), { headers });
+  const fail = (id, code, message) => new Response(JSON.stringify({ jsonrpc: "2.0", id, error: { code, message } }), { status: 200, headers });
+  if (request.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: { Allow: "POST" } });
+  const supplied = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!env.ADMIN_API_KEY || !constantTimeEqual(supplied, env.ADMIN_API_KEY)) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers });
+  }
+  let msg;
+  try { msg = await request.json(); } catch { return fail(null, -32700, "Parse error"); }
+  if (!msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return fail(msg?.id ?? null, -32600, "Invalid Request");
+  if (msg.id === undefined) return new Response(null, { status: 202 });
+  if (msg.method === "initialize") {
+    return reply(msg.id, {
+      protocolVersion: msg.params?.protocolVersion || "2025-03-26",
+      capabilities: { tools: { listChanged: false } },
+      serverInfo: { name: "matan-putra", version: "1.0.0" }
+    });
+  }
+  if (msg.method === "ping") return reply(msg.id, {});
+  if (msg.method === "tools/list") {
+    return reply(msg.id, { tools: [
+      { name: "list_students", description: "Menampilkan daftar santri aktif MATAN PUTRA beserta ID dan nama.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } },
+      { name: "list_activities", description: "Menampilkan daftar kegiatan aktif MATAN PUTRA beserta ID dan nama kegiatan.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } },
+      { name: "record_attendance", description: "Mencatat atau memperbarui absensi satu santri untuk satu kegiatan. Gunakan hanya setelah pengguna secara jelas meminta pencatatan. Pastikan nama santri dan kegiatan cocok dengan daftar; jika ambigu, tanyakan dahulu. Status: present (hadir), absent (alpa/tidak hadir), permission (izin), sick (sakit). Tanggal default hari ini menurut Asia/Jakarta.", inputSchema: { type: "object", properties: { student_name: { type: "string", minLength: 1, maxLength: 100 }, activity_name: { type: "string", minLength: 1, maxLength: 100 }, attendance_date: { type: "string", description: "Tanggal YYYY-MM-DD; opsional, default tanggal Asia/Jakarta." }, status: { type: "string", enum: ["present", "absent", "permission", "sick"], default: "absent" }, note: { type: "string", maxLength: 500 } }, required: ["student_name", "activity_name"], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }
+    ]});
+  }
+  if (msg.method !== "tools/call") return fail(msg.id, -32601, "Method not found");
+  const name = msg.params?.name;
+  const args = msg.params?.arguments || {};
+  try {
+    if (!env.DB) throw new Error("Database MATAN PUTRA belum tersedia.");
+    if (name === "list_students") {
+      const rows = await env.DB.prepare("SELECT id, name AS nama FROM students WHERE active = 1 ORDER BY name").all();
+      return reply(msg.id, { content: [{ type: "text", text: JSON.stringify(rows.results) }], structuredContent: { santri: rows.results } });
+    }
+    if (name === "list_activities") {
+      const rows = await env.DB.prepare("SELECT id, name AS kegiatan FROM activities WHERE active = 1 ORDER BY name").all();
+      return reply(msg.id, { content: [{ type: "text", text: JSON.stringify(rows.results) }], structuredContent: { kegiatan: rows.results } });
+    }
+    if (name === "record_attendance") {
+      const studentName = String(args.student_name || "").trim();
+      const activityName = String(args.activity_name || "").trim();
+      const date = args.attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const status = args.status || "absent";
+      const note = args.note == null ? null : String(args.note);
+      if (!studentName || studentName.length > 100 || !activityName || activityName.length > 100 ||
+          !validDate(date) || !["present", "absent", "permission", "sick"].includes(status) ||
+          (note !== null && note.length > 500)) throw new Error("Nama, kegiatan, tanggal, status, atau catatan tidak valid.");
+      const students = await env.DB.prepare("SELECT id, name FROM students WHERE active = 1 AND lower(name) = lower(?)").bind(studentName).all();
+      const activities = await env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 AND lower(name) = lower(?)").bind(activityName).all();
+      if (students.results.length !== 1) throw new Error(students.results.length ? "Nama santri tidak unik; minta pengguna memilih santri yang tepat." : "Santri tidak ditemukan. Periksa daftar santri.");
+      if (activities.results.length !== 1) throw new Error(activities.results.length ? "Nama kegiatan tidak unik; minta pengguna memilih kegiatan yang tepat." : "Kegiatan tidak ditemukan. Periksa daftar kegiatan.");
+      const student = students.results[0], activity = activities.results[0];
+      await env.DB.prepare("INSERT INTO attendance (student_id, activity_id, attendance_date, status, recorded_by, note) VALUES (?, ?, ?, ?, (SELECT id FROM app_users WHERE role = 'admin' AND active = 1 ORDER BY id LIMIT 1), ?) ON CONFLICT(student_id, activity_id, attendance_date) DO UPDATE SET status = excluded.status, recorded_by = excluded.recorded_by, note = excluded.note")
+        .bind(student.id, activity.id, date, status, note).run();
+      const result = { status: "ok", pesan: "Absensi berhasil disimpan.", santri: student.name, kegiatan: activity.name, tanggal: date, status_absensi: status };
+      return reply(msg.id, { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result });
+    }
+    return fail(msg.id, -32602, "Unknown tool");
+  } catch (e) {
+    return reply(msg.id, { isError: true, content: [{ type: "text", text: e?.message || "Terjadi kesalahan." }] });
+  }
+}
+
 async function handle(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (!env.DB) return json({ status: "error", pesan: "Binding database DB belum tersedia." }, 500);
@@ -346,7 +413,7 @@ async function handle(request, env) {
 }
 export default {
   async fetch(request, env) {
-    try { return await handle(request, env); }
+    try { if (new URL(request.url).pathname.replace(/\/$/, "") === "/mcp") return await handleMcp(request, env); return await handle(request, env); }
     catch (error) {
       console.error("MATAN PUTRA API error:", error);
       return json({ status: "error", pesan: "Terjadi kesalahan pada server/database." }, 500);
