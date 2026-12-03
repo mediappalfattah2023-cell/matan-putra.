@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "native-notifications.js"
       - "package.json"
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
