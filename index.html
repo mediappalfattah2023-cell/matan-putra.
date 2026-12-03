@@ -257,7 +257,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 
    <h3>5. Rekap Absensi Sekaligus</h3>
    <p>Pengurus dapat meminta Asisten AI membuat rekap satu kegiatan dengan cukup menyebutkan nama-nama santri yang tidak hadir. Dalam mode rekap ini, semua santri aktif yang tidak disebutkan dalam daftar ketidakhadiran akan dicatat sebagai Hadir untuk kegiatan dan tanggal tersebut.</p>
-   <p>Contoh: “Rekap Sholat Dhuha hari ini, yang tidak hadir Adit dan Budi.” Sistem akan menyiapkan Adit dan Budi sebagai Alpa, sedangkan santri aktif lainnya sebagai Hadir. Sebutkan Izin atau Sakit secara khusus jika statusnya bukan Alpa; jangan masukkan nama tersebut ke daftar Alpa.</p>
+   <p>Contoh: “Rekap Sholat Dhuha hari ini, yang tidak hadir Adit dan Budi.” Sistem akan menyiapkan Adit dan Budi sebagai Alpa, sedangkan santri aktif lainnya sebagai Hadir. Untuk aturan rekap otomatis ini, sebutkan hanya nama santri yang tidak hadir; semua nama lain akan ditandai Hadir.</p>
    <p>Sebelum disimpan, AI harus menampilkan kegiatan, tanggal, jumlah santri yang akan ditandai Hadir, dan daftar nama yang tidak hadir. Periksa seluruh rincian. Rekap baru ditulis ke database setelah tombol konfirmasi ditekan. Jika ada nama yang tidak cocok atau kegiatan belum jelas, lengkapi informasinya terlebih dahulu.</p>
 
    <h3>6. Monitoring</h3>
@@ -560,10 +560,10 @@ function aiShowConfirmation(pending){
   mk("p",batch?summary:cs?pending.student_name+" · Aktif":ds?pending.student_name+" · Akan menjadi Nonaktif":pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(del?"":" · "+aiStatus(pending.status))),
   mk("p",batch?"Semua santri aktif yang tidak tercantum dalam daftar tidak hadir akan dicatat Hadir. Data lama pada kegiatan dan tanggal yang sama dapat diperbarui. Belum ada data yang disimpan.":cs?"Santri akan ditambahkan dengan status Aktif.":ds?"Santri dikeluarkan dari daftar aktif. Riwayat absensi tetap tersimpan.":del?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui."));
  const act=document.createElement("div");act.className="ai-confirm-actions";
- const yes=mk("button",cs?"Ya, tambahkan santri":ds?"Ya, nonaktifkan santri":del?"Ya, hapus catatan":"Ya, simpan perubahan"),no=mk("button","Batalkan");yes.className=del?"danger":"primary";no.className="secondary";yes.type=no.type="button";
+ const yes=mk("button",batch?"Ya, simpan rekap lengkap":cs?"Ya, tambahkan santri":ds?"Ya, nonaktifkan santri":del?"Ya, hapus catatan":"Ya, simpan perubahan"),no=mk("button","Batalkan");yes.className=del?"danger":"primary";no.className="secondary";yes.type=no.type="button";
  yes.addEventListener("click",async()=>{yes.disabled=no.disabled=true;
   try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});
-   aiBubble("assistant",batch?"Rekap absensi berhasil disimpan untuk "+d.total_santri+" santri pada "+d.kegiatan+" tanggal "+d.tanggal+".":cs?"Santri "+d.santri+" berhasil ditambahkan dengan status Aktif.":"Santri "+d.santri+" berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.":del?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatus(d.status_absensi)+") tanggal "+d.tanggal+".");
+   aiBubble("assistant",batch?"Rekap absensi berhasil disimpan untuk "+d.total_santri+" santri ("+d.total_hadir+" hadir, "+d.total_tidak_hadir+" tidak hadir) pada "+d.kegiatan+" tanggal "+d.tanggal+".":cs?"Santri "+d.santri+" berhasil ditambahkan dengan status Aktif.":ds?"Santri "+d.santri+" berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.":del?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatus(d.status_absensi)+") tanggal "+d.tanggal+".");
    aiHistory.push({role:"assistant",content:d.pesan||"Perubahan berhasil."});aiPending=null;card.remove();loadDashboard()}
   catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=no.disabled=false}});
  no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, perubahan dibatalkan.")});
