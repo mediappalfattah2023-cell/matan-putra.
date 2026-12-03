@@ -206,6 +206,27 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 .ai-confirm strong{display:block;margin-bottom:5px}.ai-confirm p{margin:4px 0;color:var(--muted)}.ai-confirm-actions{display:flex;gap:8px;margin-top:10px}.ai-confirm-actions button{flex:1}
 @media(max-width:700px){.ai-fab{right:15px;bottom:calc(15px + env(safe-area-inset-bottom,0px))}.ai-panel{right:10px;bottom:calc(82px + env(safe-area-inset-bottom,0px));width:calc(100vw - 20px);height:min(72dvh,590px)}}
 
+/* Foto profil, notifikasi, dan info aplikasi */
+.menu-btn{cursor:pointer;position:relative;z-index:2}
+.user-chip{border:0;background:transparent;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:8px}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.profile-avatar-wrap{display:flex;flex-direction:column;align-items:center;gap:9px}
+.profile-avatar{width:84px;height:84px;flex:none;border-radius:50%;object-fit:cover;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font:700 30px var(--hd)}
+.profile-avatar[hidden]{display:none}
+.upload-photo{cursor:pointer;font-size:12px;padding:8px 12px}
+.notify-btn{position:relative;width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--text);font-size:19px;cursor:pointer}
+.notification-badge{position:absolute;right:-5px;top:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#c83e4d;color:white;font:700 10px var(--body);display:grid;place-items:center}
+.notification-badge[hidden]{display:none}
+.notification-item{margin-bottom:10px;border-left:3px solid var(--line)}
+.notification-item.unread{border-left-color:var(--ac)}
+.notification-item p{margin:7px 0;color:var(--muted);font-size:13px}
+.notification-item small{color:var(--muted);font-size:11px}
+.info-content{line-height:1.75}
+.info-content h3{margin:22px 0 7px;color:var(--ac);font-size:15px}
+.info-content h3:first-child{margin-top:0}
+.info-content p{margin:0 0 12px;color:var(--text);font-size:13px}
+.info-content ol{padding-left:22px;font-size:13px}
+
 </style>
 </head>
 <body>
@@ -246,11 +267,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 
 <div class="main">
   <header class="topbar">
-    <div class="top-left"><button class="menu-btn" onclick="toggleMenu()" aria-label="Buka menu">☰</button><span class="page-title" id="pageTitle">Dashboard</span></div>
+    <div class="top-left"><button class="menu-btn" type="button" onclick="toggleMenu(event)" aria-label="Buka menu">☰</button><span class="page-title" id="pageTitle">Dashboard</span></div>
     <div class="top-right">
       <span class="date" id="today"></span>
       <button class="theme-btn" type="button" onclick="toggleTheme(event)" aria-label="Ganti tema siang atau malam">☾</button>
-      <div class="user-chip"><span class="avatar" id="userAvatar">U</span><span id="userLabel">Pengguna</span></div>
+      <button class="user-chip" type="button" onclick="showPage('profil')" aria-label="Buka profil"><span class="avatar" id="userAvatar">U</span><span id="userLabel">Pengguna</span></button>
+      <button class="notify-btn" type="button" onclick="showPage('notifikasi')" aria-label="Buka notifikasi">♧<span id="notificationBadge" class="notification-badge" hidden>0</span></button>
       <div class="more-wrap">
         <button class="more-btn" type="button" onclick="toggleMoreMenu(event)" aria-label="Buka menu navigasi" aria-expanded="false">⋮</button>
         <div class="more-menu" id="moreMenu" hidden>
@@ -264,6 +286,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
           <button type="button" onclick="navigateMenu('laporan')"><span>▥</span>Laporan</button>
           <div class="nav-label">PENGATURAN</div>
           <button type="button" onclick="navigateMenu('pengaturan')"><span>⚙</span>Pengaturan</button>
+          <button type="button" onclick="navigateMenu('notifikasi')"><span>♧</span>Notifikasi</button>
+          <button type="button" onclick="navigateMenu('info')"><span>ⓘ</span>Info Aplikasi</button>
           <div class="more-divider"></div>
           <button type="button" onclick="navigateMenu('profil')"><span>♙</span>Profil Saya</button>
           <button type="button" onclick="logout()"><span>↪</span>Keluar</button>
@@ -358,9 +382,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
     <section class="page" id="profil">
       <div class="section-head"><div><h2>Profil Saya</h2><p>Informasi akun yang sedang digunakan</p></div></div>
       <div class="panel profile-panel">
-        <div class="profile-avatar" id="profileAvatar">U</div>
-        <div><h2 id="profileName">Pengguna</h2><p id="profileRole" class="muted">Pengurus</p><p class="muted">Akun MATAN PUTRA</p></div>
+        <div class="profile-avatar-wrap"><img class="profile-avatar" id="profileAvatar" alt="Foto profil" hidden><div class="profile-avatar" id="profileAvatarFallback">U</div><label class="secondary upload-photo" for="profilePhotoInput">Ganti foto profil</label><input id="profilePhotoInput" type="file" accept="image/*" hidden></div>
+        <div><h2 id="profileName">Pengguna</h2><p id="profileRole" class="muted">Pengurus</p><p class="muted">Akun MATAN PUTRA</p><p class="muted" id="profilePhotoHint">Foto profil tersimpan di perangkat ini.</p></div>
       </div>
+      <div class="panel"><h3>Informasi akun</h3><p class="muted">Nama dan peran akun mengikuti data akun yang diberikan oleh Admin.</p></div>
     </section>
 
     <section class="page" id="monitoring">
@@ -368,6 +393,33 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
       <div class="quick-grid monitoring-links">
         <button class="quick" onclick="showPage('poin')"><span class="qicon">◇</span><b>Poin Kedisiplinan</b><small>Ringkasan poin dan alpa</small></button>
         <button class="quick" onclick="showPage('laporan')"><span class="qicon">▥</span><b>Laporan</b><small>Rekap per 14 hari</small></button>
+      </div>
+    </section>
+
+    <section class="page" id="notifikasi">
+      <div class="section-head"><div><h2>Notifikasi</h2><p>Pemberitahuan laporan dan aktivitas aplikasi</p></div><button class="secondary" type="button" onclick="markNotificationsRead()">Tandai dibaca</button></div>
+      <div id="notificationList" class="schedule-list"><div class="empty">Belum ada notifikasi.</div></div>
+      <div class="panel"><h3>Tentang notifikasi</h3><p class="muted">Notifikasi dalam aplikasi ini tersimpan pada perangkat dan akun browser yang digunakan. Pemberitahuan laporan muncul saat periode 14 hari selesai dan tersedia.</p></div>
+    </section>
+
+    <section class="page" id="info">
+      <div class="section-head"><div><h2>Info Aplikasi MATAN PUTRA</h2><p>Panduan lengkap penggunaan sistem</p></div></div>
+      <div class="panel info-content">
+        <h3>1. Mengenal MATAN PUTRA</h3>
+        <p>MATAN PUTRA adalah aplikasi pengelolaan data santri, pencatatan kehadiran kegiatan, pemantauan kedisiplinan, jadwal kegiatan, dan penyusunan laporan. Aplikasi ini membantu Admin dan Pengurus mencatat aktivitas secara lebih teratur, konsisten, dan mudah ditinjau kembali.</p>
+        <h3>2. Dashboard</h3><p>Dashboard adalah halaman beranda yang menampilkan ringkasan kondisi data. Gunakan halaman ini untuk melihat gambaran umum sebelum membuka menu yang lebih terperinci.</p>
+        <h3>3. Data Santri</h3><p>Menu Data Santri digunakan untuk melihat dan mengelola daftar santri yang tercatat. Pastikan nama ditulis dengan benar dan periksa data sebelum menyimpan perubahan agar pencatatan berikutnya terhubung ke santri yang tepat.</p>
+        <h3>4. Absensi</h3><p>Menu Absensi digunakan untuk mencatat keikutsertaan santri pada kegiatan. Pilih tanggal dan kegiatan yang sesuai, lalu catat status kehadiran dengan teliti. Periksa kembali nama dan status sebelum menyimpan. Jika menggunakan asisten AI, baca ringkasan perubahan dan berikan konfirmasi sebelum data benar-benar diubah.</p>
+        <h3>5. Jadwal Kegiatan</h3><p>Menu Jadwal Kegiatan membantu melihat agenda kegiatan santri. Gunakan jadwal sebagai acuan agar pencatatan absensi sesuai dengan kegiatan dan waktu yang benar.</p>
+        <h3>6. Poin Kedisiplinan</h3><p>Menu Poin Kedisiplinan menyajikan pemantauan poin berdasarkan aturan yang diterapkan aplikasi. Konfigurasi saat ini menggunakan konversi tiga kali absen tanpa keterangan, dihitung terpisah untuk setiap kegiatan, dan sisa akumulasi dibawa ke periode selanjutnya. Periksa catatan sumber jika ada angka yang perlu ditinjau.</p>
+        <h3>7. Laporan</h3><p>Laporan disusun per periode 14 hari. Periode yang sudah selesai akan tersedia untuk ditinjau dan diunduh. Periode pertama dimulai pada 1 Desember 2026. Menghapus arsip dari daftar laporan tidak menghapus data absensi sumber.</p>
+        <h3>8. Profil Saya</h3><p>Halaman Profil Saya menampilkan nama dan peran akun. Tekan tombol Ganti foto profil untuk memilih gambar dari perangkat. Foto profil disimpan secara lokal pada browser/perangkat ini, bukan di server; jika berganti perangkat atau menghapus data browser, foto perlu dipilih ulang.</p>
+        <h3>9. Notifikasi</h3><p>Halaman Notifikasi menampilkan pemberitahuan yang dibuat aplikasi, termasuk saat periode laporan 14 hari selesai. Notifikasi versi ini disimpan secara lokal pada browser/perangkat yang digunakan, bukan dikirim sebagai push notification ke perangkat lain.</p>
+        <h3>10. Pengaturan dan keamanan</h3><p>Pengaturan memuat ketentuan sistem dan, khusus Admin, pengelolaan akun Pengurus. Jangan membagikan kata sandi atau token. Gunakan akun masing-masing dan keluar dari aplikasi setelah selesai memakai perangkat bersama.</p>
+        <h3>11. Navigasi aplikasi</h3><p>Bar navigasi bawah berisi Beranda, Profil Saya, Monitoring, dan Pengaturan. Tombol ☰ maupun ⋮ di bagian atas membuka daftar menu utama: Dashboard, Data Santri, Absensi, Jadwal Kegiatan, Poin Kedisiplinan, Laporan, Notifikasi, dan Info Aplikasi.</p>
+        <h3>12. Alur penggunaan yang disarankan</h3><ol><li>Masuk menggunakan akun yang telah dibuat Admin.</li><li>Periksa Dashboard dan Data Santri.</li><li>Periksa Jadwal Kegiatan sebelum melakukan absensi.</li><li>Catat kehadiran dengan tanggal dan kegiatan yang benar.</li><li>Tinjau Poin Kedisiplinan secara berkala.</li><li>Buka Laporan setelah periode 14 hari selesai.</li><li>Periksa Notifikasi dan keluar setelah selesai.</li></ol>
+        <h3>13. Jika menemukan kesalahan</h3><p>Jangan membuat catatan ganda untuk mengatasi data yang keliru. Periksa tanggal, kegiatan, dan nama santri terlebih dahulu. Jika memakai perintah AI, pastikan ringkasan perubahan sesuai dan jangan menyetujui tindakan yang tidak dimaksudkan.</p>
+        <h3>14. Batasan pemberitahuan</h3><p>Notifikasi yang tersedia saat ini merupakan notifikasi dalam aplikasi. Aplikasi belum mengirim pemberitahuan otomatis melalui WhatsApp, SMS, atau push notification saat browser ditutup.</p>
       </div>
     </section>
 
@@ -466,7 +518,8 @@ function setAuthenticated(user){
  $("userAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
  $("profileName").textContent=user.display_name||"Pengguna";
  $("profileRole").textContent=user.role==="admin"?"Admin":"Pengurus";
- $("profileAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
+ $("profileAvatarFallback").textContent=(user.display_name||"U").charAt(0).toUpperCase();
+ loadProfilePhoto();renderNotifications();
  const acc=$("adminAccountManagement");if(acc)acc.style.display=user.role==="admin"?"":"none";
  if(user.role==="admin")loadUsers();
  loadSchedule();loadStudents();
@@ -515,17 +568,26 @@ function showPage(id,button,fromHistory=false){
  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
  if(button)button.classList.add("active");
  else{const nb=[...document.querySelectorAll(".nav button")].find(b=>b.getAttribute("onclick")?.includes("'"+id+"'"));if(nb)nb.classList.add("active");}
- $("pageTitle").textContent=({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",profil:"Profil Saya",monitoring:"Monitoring",pengaturan:"Pengaturan"})[id]||"MATAN PUTRA";
+ $("pageTitle").textContent=({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",profil:"Profil Saya",monitoring:"Monitoring",notifikasi:"Notifikasi",info:"Info Aplikasi",pengaturan:"Pengaturan"})[id]||"MATAN PUTRA";
  document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
  closeMoreMenu();$("sidebar").classList.remove("open");scrollTo({top:0});
  if(id==="laporan")loadReports();
  if(id==="poin")loadPoints();
  if(id==="absensi"){const di=$("attendanceDate");if(di&&!di.value)di.value=jakartaDate();loadAttendanceOptions();loadAttendanceHistory();}
 }
-function toggleMenu(){$("sidebar").classList.toggle("open");}
+function toggleMenu(event){toggleMoreMenu(event);}
 function toggleMoreMenu(event){event?.stopPropagation();const menu=$("moreMenu");menu.hidden=!menu.hidden;document.querySelector(".more-btn")?.setAttribute("aria-expanded",String(!menu.hidden));}
 function closeMoreMenu(){$("moreMenu").hidden=true;document.querySelector(".more-btn")?.setAttribute("aria-expanded","false");}
 function navigateMenu(id){showPage(id);}
+const profilePhotoKey=()=> "matan_profile_photo_v1:"+((currentUser&&(currentUser.id||currentUser.username||currentUser.display_name))||"local");
+function loadProfilePhoto(){const data=localStorage.getItem(profilePhotoKey()),img=$("profileAvatar"),fallback=$("profileAvatarFallback");if(data){img.src=data;img.hidden=false;fallback.hidden=true;$("userAvatar").innerHTML='<img alt="" src="'+data+'">';}else{img.hidden=true;fallback.hidden=false;$("userAvatar").textContent=(currentUser?.display_name||"U").charAt(0).toUpperCase();}}
+$("profilePhotoInput").addEventListener("change",event=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){alert("Pilih file gambar.");return;}if(file.size>3*1024*1024){alert("Ukuran foto maksimal 3 MB.");event.target.value="";return;}const reader=new FileReader();reader.onload=()=>{try{localStorage.setItem(profilePhotoKey(),reader.result);loadProfilePhoto();}catch{alert("Penyimpanan perangkat penuh. Coba gambar yang lebih kecil.");}};reader.readAsDataURL(file);});
+const notificationKey=()=> "matan_notifications_v1:"+((currentUser&&(currentUser.id||currentUser.username||currentUser.display_name))||"local");
+function getNotifications(){try{return JSON.parse(localStorage.getItem(notificationKey())||"[]");}catch{return [];}}
+function saveNotifications(items){localStorage.setItem(notificationKey(),JSON.stringify(items));}
+function ensureReportNotifications(){if(!currentUser)return;const items=getNotifications();const known=new Set(items.map(n=>n.id));for(const p of reportPeriods()){const id="report_"+p.id;if(!known.has(id))items.unshift({id,title:"Laporan 14 hari tersedia",message:"Periode "+formatReportDate(p.start)+" – "+formatReportDate(p.end)+" telah selesai dan dapat dibuka di menu Laporan.",date:new Date().toISOString(),read:false});}saveNotifications(items.slice(0,50));}
+function renderNotifications(){if(!currentUser)return;ensureReportNotifications();const items=getNotifications(),unread=items.filter(n=>!n.read).length,badge=$("notificationBadge"),host=$("notificationList");badge.textContent=unread>99?"99+":String(unread);badge.hidden=!unread;if(!items.length){host.innerHTML='<div class="empty">Belum ada notifikasi baru.</div>';return;}host.innerHTML=items.map(n=>'<article class="panel notification-item '+(n.read?'read':'unread')+'"><div><b>'+escapeHtml(n.title)+'</b><p>'+escapeHtml(n.message)+'</p><small>'+new Date(n.date).toLocaleString("id-ID")+'</small></div></article>').join("");}
+function markNotificationsRead(){const items=getNotifications().map(n=>({...n,read:true}));saveNotifications(items);renderNotifications();}
 document.addEventListener("click",event=>{if(!event.target.closest(".more-wrap"))closeMoreMenu();});
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMoreMenu();});
 
