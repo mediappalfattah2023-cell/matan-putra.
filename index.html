@@ -1,199 +1,202 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="dark">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#050b09">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090e0c" id="metaTheme">
 <title>MATAN PUTRA | Management System</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("matan_theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;}catch(e){}</script>
 <style>
-:root{--bg:#050b09;--bg2:#0a1511;--card:rgba(255,255,255,.04);--card2:rgba(255,255,255,.07);--line:rgba(120,255,190,.14);--line2:rgba(120,255,190,.32);--mint:#6ff2b0;--mint2:#2fd98a;--gold:#d9bb73;--gold2:#f0dba5;--text:#e8f3ed;--muted:#8aa398;--red:#ff8a80;--r:18px}
+:root{--bg:#090e0c;--card:rgba(16,27,21,.78);--deep:#17382a;--line:rgba(120,210,165,.15);--text:#e8f1ec;--muted:#8ba398;--ac:#5fe3a1;--ac-ink:#04261a;--gold:#d9b86f;--danger:#ff8d82;--side:rgba(8,14,11,.82);--shadow:0 10px 40px -18px #000;--hd:'Space Grotesk','DM Sans',sans-serif}
+[data-theme="light"]{--bg:#eef3ef;--card:rgba(255,255,255,.85);--deep:#dcece2;--line:#d3e0d8;--text:#14261e;--muted:#5d7468;--ac:#17835a;--ac-ink:#fff;--gold:#9a7a32;--danger:#b23d33;--side:rgba(255,255,255,.88);--shadow:0 10px 36px -20px #1b4a3a}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;overflow-x:hidden;color-scheme:dark}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 'DM Sans',system-ui,sans-serif;transition:background .4s,color .4s}
 button{font:inherit;cursor:pointer}
-::selection{background:var(--mint);color:#04120c}
-::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#1f3a30;border-radius:9px}
-/* ===== latar bergerak ===== */
-.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse 70% 38% at 50% -6%,rgba(47,217,138,.28),transparent 70%)}
-.bg:before{content:"";position:absolute;inset:-80px;background-image:linear-gradient(rgba(120,255,190,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(120,255,190,.05) 1px,transparent 1px);background-size:80px 80px;animation:grid 40s linear infinite;mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 72%);-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 72%)}
-.bg:after{content:"";position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='none' stroke='%236ff2b0' stroke-opacity='.07'%3E%3Crect x='24' y='24' width='48' height='48'/%3E%3Crect x='24' y='24' width='48' height='48' transform='rotate(45 48 48)'/%3E%3Ccircle cx='48' cy='48' r='9'/%3E%3C/g%3E%3C/svg%3E")}
-.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55;animation:drift 24s ease-in-out infinite alternate}
-.orb.a{width:46vmax;height:46vmax;background:rgba(47,217,138,.22);right:-14vmax;top:12vh}
-.orb.b{width:38vmax;height:38vmax;background:rgba(217,187,115,.13);left:-12vmax;bottom:-12vmax;animation-duration:30s}
-@keyframes grid{to{transform:translate(80px,80px)}}
-@keyframes drift{to{transform:translate(-5vmax,6vmax) scale(1.15)}}
-@keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(111,242,176,.35)}50%{box-shadow:0 0 0 12px rgba(111,242,176,0)}}
-@keyframes shine{to{background-position:-200% 0}}
-/* ===== login ===== */
-.login-screen{min-height:100vh;display:grid;place-items:center;padding:20px;position:relative;z-index:1;overflow:hidden}
-.khatam{position:absolute;width:min(900px,150vw);aspect-ratio:1;left:50%;top:50%;margin:calc(min(900px,150vw)/-2) 0 0 calc(min(900px,150vw)/-2);animation:spin 160s linear infinite;opacity:.55}
-.khatam.s2{animation-duration:220s;animation-direction:reverse;transform:scale(.62)}
-.login-card{position:relative;width:min(420px,100%);background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025));backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--line2);border-radius:26px;padding:34px 32px;box-shadow:0 30px 90px rgba(0,0,0,.55),0 0 60px rgba(47,217,138,.12);animation:up .9s cubic-bezier(.2,.8,.2,1) both}
-.login-card:before{content:"";position:absolute;inset:0;border-radius:26px;padding:1px;background:linear-gradient(120deg,transparent 30%,var(--mint),transparent 70%);background-size:200% 100%;animation:shine 6s linear infinite;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-.bsm{font:400 26px/1.6 'Amiri',serif;color:var(--gold2);text-align:center;direction:rtl;margin-bottom:8px;text-shadow:0 0 24px rgba(217,187,115,.35)}
-.login-logo{width:62px;height:62px;border:1px solid var(--gold);border-radius:20px;display:grid;place-items:center;color:var(--gold2);font:700 25px 'Playfair Display';margin:0 auto 18px;background:rgba(217,187,115,.07);animation:pulse 3.4s infinite}
-.login-card h1{font:700 27px 'Playfair Display';margin:0 0 8px;text-align:center}
-.login-card p{font-size:12px;color:var(--muted);line-height:1.7;text-align:center;margin:0 0 6px}
-.login-card label{display:block;font-size:10px;font-weight:700;margin:18px 0 8px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.login-card input,.attendance-grid input,.attendance-grid select,.command-box textarea{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none;color:var(--text);font:inherit;transition:.3s}
-.login-card input:focus,.attendance-grid input:focus,.attendance-grid select:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(111,242,176,.12);background:rgba(255,255,255,.08)}
-.login-card button{width:100%;margin-top:18px;padding:13px}
-.login-error{color:var(--red);font-size:11px;margin-top:10px;min-height:14px;text-align:center}
-.login-foot{text-align:center;font-size:9px;color:var(--muted);margin-top:18px}
-.login-foot button{margin-top:6px;width:auto!important;padding:9px 16px!important}
-#loginScreen{display:grid}
-/* ===== tombol ===== */
-.primary{background:linear-gradient(135deg,#9bf7c9,var(--mint2));color:#04170e;border:0;border-radius:99px;padding:11px 20px;font-size:11px;font-weight:800;letter-spacing:.02em;transition:.3s;box-shadow:0 8px 24px -8px rgba(47,217,138,.7)}
-.primary:hover{transform:translateY(-2px);box-shadow:0 14px 30px -8px rgba(47,217,138,.9)}
-.primary:disabled{opacity:.55;transform:none;cursor:wait}
-.secondary{background:var(--card);color:var(--mint);border:1px solid var(--line2);border-radius:99px;padding:10px 18px;font-size:11px;font-weight:700;transition:.3s;backdrop-filter:blur(8px)}
-.secondary:hover{background:rgba(111,242,176,.12);transform:translateY(-1px)}
-.danger{background:rgba(255,138,128,.1);color:var(--red);border:1px solid rgba(255,138,128,.3);border-radius:99px;padding:10px 16px;font-size:11px;font-weight:700;transition:.3s}
-.danger:hover{background:rgba(255,138,128,.2)}
-/* ===== sidebar ===== */
-.sidebar{width:262px;position:fixed;inset:14px auto 14px 14px;background:rgba(10,21,17,.72);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1px solid var(--line);border-radius:26px;padding:24px 16px;display:flex;flex-direction:column;z-index:20;transition:.35s;overflow-y:auto}
-.brand{display:flex;align-items:center;gap:12px;padding:0 8px 26px}
-.logo{width:46px;height:46px;border:1px solid var(--gold);border-radius:15px;display:grid;place-items:center;color:var(--gold2);font:700 20px 'Playfair Display';background:rgba(217,187,115,.07);flex:none}
-.brand h2{font-size:15px;letter-spacing:.22em;margin:0;background:linear-gradient(90deg,#fff,var(--mint),#fff);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 7s linear infinite}
-.brand small{display:block;color:var(--muted);font-size:9px;margin-top:5px;letter-spacing:.2em}
-.nav-label{color:var(--gold);font-size:9px;letter-spacing:.24em;padding:16px 12px 8px;font-weight:700}
-.nav button{width:100%;border:1px solid transparent;background:transparent;color:#a9c0b5;padding:12px 14px;border-radius:14px;text-align:left;display:flex;gap:12px;align-items:center;margin:3px 0;font-size:12px;transition:.3s}
-.nav button:hover{background:var(--card);color:#fff;transform:translateX(3px)}
-.nav button.active{background:linear-gradient(90deg,rgba(111,242,176,.16),rgba(111,242,176,.03));border-color:var(--line2);color:#fff;box-shadow:0 0 24px -6px rgba(47,217,138,.45)}
-.nav-icon{width:22px;text-align:center;font-size:16px;color:var(--mint)}
-.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:16px 9px 0;color:var(--muted);font-size:10px;line-height:1.8}
-/* ===== konten ===== */
-.main{margin-left:290px;min-height:100vh;position:relative;z-index:1}
-.topbar{height:72px;margin:14px 14px 0 0;background:rgba(10,21,17,.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:22px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:14px;z-index:15}
-.top-left{display:flex;align-items:center;gap:13px}
-.menu-btn{display:none;border:1px solid var(--line);background:var(--card);border-radius:12px;width:40px;height:40px;font-size:20px;color:var(--mint)}
-.page-title{font-weight:700;font-size:14px;letter-spacing:.04em}
-.top-right{display:flex;align-items:center;gap:14px}
-.date{font-size:11px;color:var(--muted)}
-.user-chip{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);padding:6px 14px 6px 6px;border-radius:99px;font-size:11px;font-weight:700}
-.avatar{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#9bf7c9,var(--mint2));color:#04170e;display:grid;place-items:center;font-weight:800}
-.content{max-width:1400px;margin:auto;padding:26px 14px 40px 0}
-.page{display:none}.page.active{display:block;animation:up .7s cubic-bezier(.2,.8,.2,1) both}
-/* hero */
-.welcome{position:relative;overflow:hidden;border-radius:28px;padding:40px 38px;display:flex;justify-content:space-between;align-items:center;gap:20px;background:radial-gradient(ellipse 70% 120% at 20% 120%,rgba(47,217,138,.4),transparent 62%),linear-gradient(160deg,#0c1c16,#08120f);border:1px solid var(--line2);box-shadow:0 30px 80px -30px rgba(47,217,138,.35)}
-.welcome:before{content:"MATAN PUTRA";position:absolute;left:-2%;bottom:-24px;font:800 clamp(70px,13vw,190px)/1 'DM Sans';letter-spacing:-.02em;color:transparent;-webkit-text-stroke:1px rgba(111,242,176,.2);white-space:nowrap;pointer-events:none;animation:drift 20s ease-in-out infinite alternate}
-.welcome:after{content:"م";position:absolute;right:28%;top:-70px;font:240px 'Amiri',serif;color:rgba(217,187,115,.07);pointer-events:none}
-.welcome>div{position:relative;z-index:1}
-.welcome .bsm{text-align:left;font-size:22px;margin:0 0 12px}
-.welcome small{color:var(--mint);letter-spacing:.3em;font-size:10px;font-weight:700}
-.welcome h1{font:700 clamp(28px,4.4vw,46px)/1.1 'Playfair Display';margin:12px 0 10px}
-.welcome p{color:#b9cfc4;margin:0;font-size:13px;max-width:46ch}
-.welcome-date{background:rgba(255,255,255,.06);backdrop-filter:blur(10px);border:1px solid var(--line2);border-radius:22px;padding:16px 24px;text-align:center;min-width:130px}
-.welcome-date strong{display:block;font:700 46px/1 'Playfair Display';color:var(--gold2)}
-.welcome-date span{font-size:10px;color:#b9cfc4;letter-spacing:.14em}
-.section-head{display:flex;justify-content:space-between;align-items:center;margin:34px 0 16px;gap:10px}
-.section-head h2{font:700 22px 'Playfair Display';margin:0}
-.section-head p{font-size:11px;color:var(--muted);margin:6px 0 0}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.stat,.panel,.report-card{background:var(--card);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:var(--r);transition:.4s}
-.stat{padding:20px;animation:up .7s cubic-bezier(.2,.8,.2,1) both;position:relative;overflow:hidden}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(root){z-index:1}::view-transition-new(root){z-index:2}
+
+/* ===== Latar: grid + cahaya lembut + sorotan kursor ===== */
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#bg .grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:64px 64px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 30%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse 80% 70% at 50% 30%,#000 20%,transparent 75%);opacity:.7}
+#bg .glow{position:absolute;border-radius:50%;filter:blur(90px);opacity:.28;animation:drift 22s ease-in-out infinite alternate}
+#bg .g1{width:46vw;height:46vw;left:-10vw;top:-14vw;background:radial-gradient(circle,var(--ac),transparent 68%)}
+#bg .g2{width:38vw;height:38vw;right:-8vw;bottom:-12vw;background:radial-gradient(circle,#1f7a55,transparent 68%);animation-delay:-9s}
+#bg .spot{position:absolute;inset:0;background:radial-gradient(420px circle at var(--mx,50%) var(--my,30%),color-mix(in srgb,var(--ac) 11%,transparent),transparent 70%)}
+[data-theme="light"] #bg .glow{opacity:.16}
+@keyframes drift{to{transform:translate3d(6vw,4vw,0) scale(1.12)}}
+
+/* ===== Loader ===== */
+#loader{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;transition:opacity .6s,visibility .6s}
+#loader.done{opacity:0;visibility:hidden}
+.ld{text-align:center}
+.ld .logo{width:68px;height:68px;margin:0 auto 18px;font-size:28px;animation:pulse 1.6s ease-in-out infinite}
+.ld b{font:600 15px var(--hd);letter-spacing:.4em;padding-left:.4em}
+.ld small{display:block;color:var(--muted);font-size:11px;margin-top:8px;letter-spacing:.15em}
+.ld i{display:block;width:120px;height:2px;margin:20px auto 0;background:var(--line);overflow:hidden;border-radius:2px}
+.ld i:after{content:"";display:block;height:100%;width:40%;background:var(--ac);animation:bar 1.1s ease-in-out infinite}
+@keyframes bar{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+@keyframes pulse{50%{box-shadow:0 0 0 12px transparent;border-color:var(--ac)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* ===== Elemen umum ===== */
+.logo{width:44px;height:44px;border:1px solid var(--gold);border-radius:13px;display:grid;place-items:center;color:var(--gold);font:600 20px var(--hd);background:color-mix(in srgb,var(--gold) 9%,transparent)}
+.theme-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:17px;display:grid;place-items:center;padding:0;backdrop-filter:blur(10px)}
+.theme-btn:hover{border-color:var(--ac)}
+.primary{background:var(--ac);color:var(--ac-ink);border:0;border-radius:9px;padding:11px 18px;font-size:12px;font-weight:700;transition:transform .15s,filter .2s}
+.primary:hover{filter:brightness(1.08)}.primary:active{transform:scale(.97)}.primary:disabled{opacity:.6}
+.secondary{background:transparent;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 14px;font-size:12px;font-weight:600;transition:border-color .2s}
+.secondary:hover{border-color:var(--ac)}
+.danger{background:transparent;color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 40%,transparent);border-radius:9px;padding:9px 13px;font-size:11px;font-weight:700}
+.empty{text-align:center;padding:30px 10px;color:var(--muted);font-size:12px}
+
+/* ===== Login ===== */
+.login-screen{position:relative;z-index:1;min-height:100vh;display:grid;place-items:center;padding:20px}
+.login-theme{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));right:16px;z-index:5}
+.login-card{width:min(430px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:34px;box-shadow:var(--shadow);backdrop-filter:blur(18px);animation:rise .7s .1s both}
+.login-card .logo{width:58px;height:58px;font-size:25px;margin-bottom:22px}
+.login-card h1{font:700 30px/1.15 var(--hd);margin:0 0 8px;letter-spacing:-.02em}
+.login-card p{font-size:13px;color:var(--muted);margin:0}
+.login-card label{display:block;font-size:12px;font-weight:700;margin:20px 0 8px}
+.login-card input{width:100%;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,transparent);color:var(--text);border-radius:10px;padding:13px;font:inherit;outline:none;transition:border-color .2s}
+.login-card input:focus{border-color:var(--ac)}
+.login-card button.primary{width:100%;margin-top:18px;padding:14px}
+.login-error{color:var(--danger);font-size:12px;margin-top:12px;min-height:16px}
+.login-foot{text-align:center;margin-top:16px}
+
+/* ===== Sidebar & topbar ===== */
+#appRoot{position:relative;z-index:1}
+.sidebar{width:260px;position:fixed;inset:0 auto 0 0;background:var(--side);backdrop-filter:blur(18px);border-right:1px solid var(--line);padding:26px 16px;display:flex;flex-direction:column;z-index:10;transition:transform .3s}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px 28px}
+.brand h2{font:700 15px var(--hd);letter-spacing:.18em;margin:0}
+.brand small{display:block;color:var(--muted);font-size:10px;margin-top:4px;letter-spacing:.12em}
+.nav-label{color:var(--muted);font-size:10px;letter-spacing:.14em;padding:18px 12px 8px;font-weight:700}
+.nav button{width:100%;border:0;background:transparent;color:var(--muted);padding:12px;border-radius:11px;text-align:left;display:flex;gap:12px;align-items:center;margin:2px 0;font-size:13px;font-weight:500;position:relative;transition:background .2s,color .2s}
+.nav button:hover{background:color-mix(in srgb,var(--ac) 8%,transparent);color:var(--text)}
+.nav button.active{background:color-mix(in srgb,var(--ac) 13%,transparent);color:var(--ac);font-weight:700}
+.nav button.active:before{content:"";position:absolute;left:-16px;top:20%;bottom:20%;width:3px;border-radius:0 3px 3px 0;background:var(--ac)}
+.nav-icon{width:20px;text-align:center;font-size:16px}
+.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:16px 8px 0;color:var(--muted);font-size:11px;line-height:1.8}
+.main{margin-left:260px;min-height:100vh}
+.topbar{height:72px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:5}
+.top-left,.top-right{display:flex;align-items:center;gap:13px}
+.menu-btn{display:none;border:0;background:none;font-size:22px;color:var(--text)}
+.page-title{font:600 17px var(--hd)}
+.date{font-size:12px;color:var(--muted)}
+.user-chip{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--line);padding:5px 13px 5px 6px;border-radius:30px;font-size:12px;font-weight:600}
+.avatar{width:28px;height:28px;border-radius:50%;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font-weight:700}
+.content{max-width:1400px;margin:auto;padding:30px 32px 40px}
+
+/* ===== Halaman ===== */
+.page{display:none}.page.active{display:block;animation:rise .5s both}
+.welcome{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;padding:36px 34px;display:flex;justify-content:space-between;align-items:center;gap:20px;background:linear-gradient(120deg,var(--deep),color-mix(in srgb,var(--deep) 40%,var(--bg)))}
+.welcome:before{content:"م";position:absolute;right:30px;top:-70px;font:700 300px/1 var(--hd);color:var(--ac);opacity:.06;pointer-events:none}
+.pill{display:inline-block;background:var(--ac);color:var(--ac-ink);font-size:11px;font-weight:700;padding:5px 13px;border-radius:20px}
+.welcome h1{font:700 clamp(28px,4.4vw,46px)/1.08 var(--hd);letter-spacing:-.025em;margin:18px 0 10px}
+.welcome p{color:var(--muted);margin:0;font-size:14px;max-width:46ch}
+.welcome-date{border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 40%,transparent);border-radius:16px;padding:14px 22px;text-align:center;z-index:1;flex:none}
+.welcome-date strong{display:block;font:700 36px/1.1 var(--hd);color:var(--gold)}
+.welcome-date span{font-size:11px;color:var(--muted);letter-spacing:.1em}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:30px 0 14px}
+.section-head h2{font:600 19px var(--hd);margin:0;letter-spacing:-.01em}
+.section-head p{font-size:12px;color:var(--muted);margin:4px 0 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);backdrop-filter:blur(12px);min-width:0}
+.stat{padding:20px;transition:border-color .25s,transform .25s;animation:rise .6s both}
 .stat:nth-child(2){animation-delay:.08s}.stat:nth-child(3){animation-delay:.16s}.stat:nth-child(4){animation-delay:.24s}
-.stat:hover{border-color:var(--mint);transform:translateY(-5px);box-shadow:0 18px 40px -18px rgba(47,217,138,.6)}
-.stat:before{content:"";position:absolute;width:140px;height:140px;right:-50px;top:-60px;background:radial-gradient(circle,rgba(111,242,176,.2),transparent 70%)}
+.stat:hover{border-color:var(--ac);transform:translateY(-3px)}
+.stat:first-child{border-color:var(--ac);background:linear-gradient(160deg,var(--deep),var(--card))}
 .stat-top{display:flex;justify-content:space-between;align-items:center}
-.stat-label{font-size:9px;color:var(--muted);font-weight:700;letter-spacing:.18em}
-.stat-icon{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line2);color:var(--mint);font-size:15px;background:rgba(111,242,176,.08)}
-.stat-value{font:700 36px 'Playfair Display';margin:16px 0 4px;color:#fff}
-.stat-note{font-size:10px;color:var(--muted)}
+.stat-label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.08em}
+.stat-icon{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);font-size:16px}
+.stat-value{font:700 38px/1 var(--hd);margin:18px 0 6px;letter-spacing:-.02em}
+.stat-note{font-size:12px;color:var(--muted)}
 .columns{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}
-.panel{padding:22px;min-width:0}
+.panel{padding:22px}
 .panel-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
-.panel-title h3{font-size:13px;margin:0;letter-spacing:.04em}
-.panel-title span{font-size:9px;color:var(--gold);letter-spacing:.14em;text-transform:uppercase}
+.panel-title h3{font:600 15px var(--hd);margin:0}
+.panel-title span{font-size:11px;color:var(--muted)}
 .schedule-list{display:flex;flex-direction:column;gap:10px}
-.schedule-item{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.02);transition:.3s;animation:up .6s cubic-bezier(.2,.8,.2,1) both}
-.schedule-item:nth-child(2){animation-delay:.06s}.schedule-item:nth-child(3){animation-delay:.12s}.schedule-item:nth-child(4){animation-delay:.18s}.schedule-item:nth-child(n+5){animation-delay:.24s}
-.schedule-item:hover{border-color:var(--line2);background:rgba(111,242,176,.06);transform:translateX(4px)}
-.schedule-time{background:rgba(111,242,176,.1);color:var(--mint);border:1px solid var(--line2);border-radius:99px;padding:8px 10px;font-size:10px;font-weight:700;min-width:98px;text-align:center}
+.schedule-item{display:flex;align-items:center;gap:13px;padding:12px;border:1px solid var(--line);border-radius:14px;transition:border-color .2s}
+.schedule-item:hover{border-color:var(--ac)}
+.schedule-time{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);border-radius:9px;padding:10px 8px;font-size:11px;font-weight:700;min-width:104px;text-align:center}
 .schedule-info{flex:1;min-width:0}
-.schedule-info strong{display:block;font-size:12px}
-.schedule-info small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
-.day-tag{background:rgba(217,187,115,.12);color:var(--gold2);border:1px solid rgba(217,187,115,.3);padding:5px 10px;border-radius:99px;font-size:9px;font-weight:700}
+.schedule-info strong{display:block;font-size:14px}
+.schedule-info small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.day-tag{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);padding:5px 10px;border-radius:7px;font-size:11px;font-weight:700}
 .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.quick{padding:16px 13px;background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:16px;text-align:left;color:var(--text);transition:.35s}
-.quick:hover{border-color:var(--mint);background:rgba(111,242,176,.08);transform:translateY(-4px);box-shadow:0 14px 30px -16px rgba(47,217,138,.7)}
-.quick b{display:block;font-size:12px;margin:10px 0 4px}
-.quick small{font-size:10px;color:var(--muted)}
-.qicon{font-size:20px;color:var(--mint)}
-.notice{margin-top:16px;background:rgba(217,187,115,.08);border:1px solid rgba(217,187,115,.28);border-radius:14px;padding:13px 15px;color:var(--gold2);font-size:11px;line-height:1.7}
-.report-card{padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.report-card:hover{border-color:var(--line2)}
-.report-card strong{display:block;font-size:12px}.report-card small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.quick{padding:16px 13px;background:transparent;border:1px solid var(--line);border-radius:14px;text-align:left;color:var(--text);transition:border-color .2s,background .2s}
+.quick:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 7%,transparent)}
+.quick b{display:block;font-size:13px;margin:8px 0 3px}
+.quick small{font-size:11px;color:var(--muted)}
+.qicon{font-size:20px;color:var(--ac)}
+.notice{margin-top:16px;background:color-mix(in srgb,var(--gold) 9%,transparent);border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);border-radius:12px;padding:13px 15px;color:var(--gold);font-size:12px;line-height:1.7}
+.report-card{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card)}
+.report-card strong{display:block;font-size:14px}.report-card small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
 .report-actions{display:flex;gap:8px;flex-wrap:wrap}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:480px}
-th{text-align:left;color:var(--gold);font-size:9px;letter-spacing:.18em;padding:13px 12px;border-bottom:1px solid var(--line2)}
-td{padding:14px 12px;border-bottom:1px solid var(--line);font-size:11px}
-tbody tr{transition:.25s}tbody tr:hover{background:rgba(111,242,176,.05)}
-.empty{text-align:center;padding:32px 10px;color:var(--muted);font-size:12px}
-.attendance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.attendance-grid label{display:flex;flex-direction:column;gap:8px;font-size:10px;font-weight:700;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
-.attendance-grid select option{background:#0a1511;color:var(--text)}
+th{text-align:left;color:var(--muted);font-size:11px;letter-spacing:.08em;padding:12px;border-bottom:1px solid var(--line)}
+td{padding:14px 12px;border-bottom:1px solid var(--line);font-size:13px}
+tr:last-child td{border-bottom:0}
+.attendance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.attendance-grid label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700}
+.attendance-grid input,.attendance-grid select{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--bg) 60%,transparent);color:var(--text);font:inherit}
+.attendance-grid input:focus,.attendance-grid select:focus{outline:0;border-color:var(--ac)}
 .attendance-note{grid-column:1/-1}
-.command-box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:16px}.command-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.command-help{font-size:10px;color:var(--muted);line-height:1.6;margin:7px 0 0}.command-message{font-size:11px;margin-top:10px;line-height:1.6;color:var(--mint)}
-.panel p b{color:var(--gold2)}
-footer{text-align:center;color:var(--muted);font-size:10px;padding:26px;letter-spacing:.14em}
+.command-message{font-size:12px;margin-left:10px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
+
 @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
-@media(max-width:820px){
-.sidebar{transform:translateX(-120%);inset:10px auto 10px 10px;box-shadow:20px 0 60px rgba(0,0,0,.6)}
-.sidebar.open{transform:none}
-.main{margin-left:0}
-.topbar{margin:10px 10px 0;height:62px;padding:0 14px;top:10px}
-.menu-btn{display:grid;place-items:center}
-.date{display:none}
-.content{padding:18px 10px 32px}
-.welcome{padding:26px 20px;flex-direction:column;align-items:flex-start}
-.welcome-date{padding:10px 18px}.welcome-date strong{font-size:34px}
+@media(max-width:700px){
+.sidebar{transform:translateX(-100%)}.sidebar.open{transform:none;box-shadow:12px 0 40px #0006}
+.main{margin-left:0}.topbar{height:62px;padding:0 14px}.menu-btn{display:block}.date{display:none}
+.content{padding:18px 14px 30px}.welcome{padding:24px 18px;flex-direction:column;align-items:flex-start}
+.stats{gap:10px}.stat{padding:15px}.stat-value{font-size:30px}
 .attendance-grid{grid-template-columns:1fr}.attendance-note{grid-column:auto}
-.user-chip span:last-child{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.user-chip span:last-child{display:none}.user-chip{padding:5px}
 }
-@media(max-width:560px){.stats{gap:10px}.stat{padding:15px}.stat-value{font-size:28px}.quick-grid{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="bg"><div class="orb a"></div><div class="orb b"></div></div>
+
+<div id="bg" aria-hidden="true"><div class="grid"></div><div class="glow g1"></div><div class="glow g2"></div><div class="spot"></div></div>
+
+<div id="loader" role="status" aria-label="Memuat">
+  <div class="ld"><div class="logo">MP</div><b>MATAN PUTRA</b><small>SISTEM KEDISIPLINAN SANTRI</small><i></i></div>
+</div>
 
 <div id="loginScreen" class="login-screen">
-  <svg class="khatam" viewBox="0 0 200 200" fill="none" stroke="#6ff2b0" stroke-opacity=".16" aria-hidden="true"><rect x="40" y="40" width="120" height="120"/><rect x="40" y="40" width="120" height="120" transform="rotate(45 100 100)"/><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="92"/></svg>
-  <svg class="khatam s2" viewBox="0 0 200 200" fill="none" stroke="#d9bb73" stroke-opacity=".2" aria-hidden="true"><rect x="40" y="40" width="120" height="120"/><rect x="40" y="40" width="120" height="120" transform="rotate(45 100 100)"/><circle cx="100" cy="100" r="62"/></svg>
+  <button class="theme-btn login-theme" type="button" onclick="toggleTheme(event)" aria-label="Ganti tema siang atau malam">☾</button>
   <div class="login-card">
-    <div class="bsm">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-    <div class="login-logo">MP</div>
+    <div class="logo">MP</div>
     <h1 id="authTitle">Masuk MATAN PUTRA</h1>
     <p id="authDescription">Gunakan akun pribadi untuk mengakses sistem kedisiplinan santri.</p>
     <form id="loginForm">
-      <label>Username</label><input id="loginUsername" autocomplete="username" required>
-      <label>Kata sandi</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+      <label for="loginUsername">Username</label><input id="loginUsername" autocomplete="username" required>
+      <label for="loginPassword">Kata sandi</label><input id="loginPassword" type="password" autocomplete="current-password" required>
       <button class="primary" type="submit">Masuk</button>
     </form>
     <form id="setupForm" style="display:none">
-      <label>Kode setup rahasia</label><input id="bootstrapSecret" type="password" required>
-      <label>Nama Admin</label><input id="setupName" required>
-      <label>Username Admin</label><input id="setupUsername" required>
-      <label>Kata sandi Admin (minimal 10 karakter)</label><input id="setupPassword" type="password" minlength="10" required>
+      <label for="bootstrapSecret">Kode setup rahasia</label><input id="bootstrapSecret" type="password" required>
+      <label for="setupName">Nama Admin</label><input id="setupName" required>
+      <label for="setupUsername">Username Admin</label><input id="setupUsername" required>
+      <label for="setupPassword">Kata sandi Admin (minimal 10 karakter)</label><input id="setupPassword" type="password" minlength="10" required>
       <button class="primary" type="submit">Buat akun Admin pertama</button>
     </form>
-    <div class="login-error" id="authError"></div>
+    <div class="login-error" id="authError" role="alert"></div>
     <div class="login-foot"><button class="secondary" type="button" id="toggleSetup">Setup akun Admin pertama</button></div>
   </div>
 </div>
-<div id="appRoot" style="display:none">
 
+<div id="appRoot" style="display:none">
 <div class="sidebar" id="sidebar">
-  <div class="brand">
-    <div class="logo">MP</div>
-    <div><h2>MATAN PUTRA</h2><small>STUDENT MANAGEMENT</small></div>
-  </div>
+  <div class="brand"><div class="logo">MP</div><div><h2>MATAN PUTRA</h2><small>STUDENT MANAGEMENT</small></div></div>
   <div class="nav">
     <div class="nav-label">MENU UTAMA</div>
     <button class="active" onclick="showPage('dashboard',this)"><span class="nav-icon">▦</span>Dashboard</button>
@@ -211,13 +214,12 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:26px;letter-s
 
 <div class="main">
   <header class="topbar">
-    <div class="top-left">
-      <button class="menu-btn" onclick="toggleMenu()" aria-label="Menu">☰</button>
-      <span class="page-title" id="pageTitle">Dashboard</span>
-    </div>
+    <div class="top-left"><button class="menu-btn" onclick="toggleMenu()" aria-label="Buka menu">☰</button><span class="page-title" id="pageTitle">Dashboard</span></div>
     <div class="top-right">
       <span class="date" id="today"></span>
-      <div class="user-chip"><span class="avatar" id="userAvatar">U</span><span id="userLabel">Pengguna</span></div><button class="secondary" onclick="logout()">Keluar</button>
+      <button class="theme-btn" type="button" onclick="toggleTheme(event)" aria-label="Ganti tema siang atau malam">☾</button>
+      <div class="user-chip"><span class="avatar" id="userAvatar">U</span><span id="userLabel">Pengguna</span></div>
+      <button class="secondary" onclick="logout()">Keluar</button>
     </div>
   </header>
 
@@ -225,9 +227,8 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:26px;letter-s
     <section class="page active" id="dashboard">
       <div class="welcome">
         <div>
-          <div class="bsm">السَّلَامُ عَلَيْكُمْ وَرَحْمَةُ اللَّهِ</div>
-          <small>ASSALAMU'ALAIKUM</small>
-          <h1>Dashboard MATAN PUTRA</h1>
+          <span class="pill">Assalamu'alaikum</span>
+          <h1>Dashboard<br>MATAN PUTRA</h1>
           <p>Pusat pengelolaan kedisiplinan dan aktivitas santri.</p>
         </div>
         <div class="welcome-date"><strong id="dayNumber">03</strong><span id="monthName">DESEMBER 2026</span></div>
@@ -235,7 +236,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:26px;letter-s
 
       <div class="section-head"><div><h2>Ringkasan Data</h2><p>Informasi utama sistem MATAN PUTRA</p></div></div>
       <div class="stats">
-        <div class="stat"><div class="stat-top"><span class="stat-label">TOTAL SANTRI</span><span class="stat-icon">♙</span></div><div class="stat-value" id="totalSantri">18</div><div class="stat-note">Santri terdaftar</div></div>
+        <div class="stat"><div class="stat-top"><span class="stat-label">TOTAL SANTRI</span><span class="stat-icon">♙</span></div><div class="stat-value" id="totalSantri">-</div><div class="stat-note">Santri terdaftar</div></div>
         <div class="stat"><div class="stat-top"><span class="stat-label">KEGIATAN</span><span class="stat-icon">▤</span></div><div class="stat-value">04</div><div class="stat-note">Program kegiatan aktif</div></div>
         <div class="stat"><div class="stat-top"><span class="stat-label">PERIODE LAPORAN</span><span class="stat-icon">◷</span></div><div class="stat-value">14</div><div class="stat-note">Hari per periode</div></div>
         <div class="stat"><div class="stat-top"><span class="stat-label">KONVERSI POIN</span><span class="stat-icon">◇</span></div><div class="stat-value">3×</div><div class="stat-note">Tidak hadir tanpa keterangan</div></div>
@@ -262,7 +263,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:26px;letter-s
 
     <section class="page" id="santri">
       <div class="section-head"><div><h2>Data Santri</h2><p>Daftar peserta didik MATAN PUTRA</p></div></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>NO.</th><th>NAMA SANTRI</th><th>STATUS</th></tr></thead><tbody id="studentRows"></tbody></table></div></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>NO.</th><th>NAMA SANTRI</th><th>STATUS</th></tr></thead><tbody id="studentRows"><tr><td colspan="3" class="empty">Memuat data...</td></tr></tbody></table></div></div>
     </section>
 
     <section class="page" id="absensi">
@@ -276,7 +277,7 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:26px;letter-s
             <label>Status<select id="attendanceStatus" required><option value="present">Hadir</option><option value="absent">Tidak hadir / Alpa</option><option value="permission">Izin</option><option value="sick">Sakit</option></select></label>
             <label class="attendance-note">Catatan (opsional)<input id="attendanceNote" maxlength="500" placeholder="Keterangan tambahan"></label>
           </div>
-          <div style="display:flex;gap:10px;align-items:center;margin-top:18px"><button class="primary" id="attendanceSubmit" type="submit">Simpan Absensi</button><span id="attendanceMessage" role="status" style="font-size:11px;color:var(--mint)"></span></div>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:18px"><button class="primary" id="attendanceSubmit" type="submit">Simpan Absensi</button><span id="attendanceMessage" role="status" style="font-size:12px"></span></div>
         </form>
       </div>
       <div class="section-head"><div><h2>Riwayat Absensi Hari Ini</h2><p>Data yang sudah tersimpan</p></div><button class="secondary" type="button" onclick="loadAttendanceHistory()">Muat ulang</button></div>
@@ -302,11 +303,11 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:26px;letter-s
     <section class="page" id="pengaturan">
       <div class="section-head"><div><h2>Pengaturan Sistem</h2><p>Konfigurasi dasar MATAN PUTRA</p></div></div>
       <div class="panel">
-        <p><b>Tanggal mulai pencatatan:</b> 1 Desember 2026</p>
+        <p style="margin-top:0"><b>Tanggal mulai pencatatan:</b> 1 Desember 2026</p>
         <p><b>Konversi poin:</b> 3 kali absen tanpa keterangan</p>
         <p><b>Periode laporan:</b> 14 hari</p>
         <p><b>Perhitungan:</b> Terpisah setiap kegiatan</p>
-        <p><b>Akumulasi sisa:</b> Dibawa ke periode berikutnya</p>
+        <p style="margin-bottom:0"><b>Akumulasi sisa:</b> Dibawa ke periode berikutnya</p>
       </div>
       <div id="adminAccountManagement"><div class="section-head"><div><h2>Kelola Akun Pengurus</h2><p>Buat username dan kata sandi sendiri untuk setiap pengurus.</p></div></div>
       <div class="panel">
@@ -318,10 +319,10 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:26px;letter-s
         </form>
       </div>
       <div class="section-head"><div><h2>Daftar Akun</h2><p>Hanya admin utama yang dapat mengelola akun.</p></div><button class="secondary" type="button" onclick="loadUsers()">Muat ulang</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="userRows"><tr><td colspan="5" class="empty">Memuat akun...</td></tr></tbody></table></div></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>NAMA</th><th>USERNAME</th><th>PERAN</th><th>STATUS</th><th>AKSI</th></tr></thead><tbody id="userRows"><tr><td colspan="5" class="empty">Memuat akun...</td></tr></tbody></table></div></div>
       </div>
     </section>
-    <footer>MATAN PUTRA · SISTEM KEDISIPLINAN SANTRI · 2026</footer>
+    <footer>MATAN PUTRA · Sistem Kedisiplinan Santri · 2026</footer>
   </main>
 </div>
 </div>
@@ -329,9 +330,37 @@ footer{text-align:center;color:var(--muted);font-size:10px;padding:26px;letter-s
 <script>
 const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
 let authToken=localStorage.getItem("matan_token")||"";
-let currentUser=null;
-let attendanceStudents=[];
-let attendanceActivities=[];
+let currentUser=null,attendanceStudents=[],attendanceActivities=[];
+const $=id=>document.getElementById(id);
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function jakartaDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+
+/* ===== Tema siang / malam (efek lingkaran) ===== */
+function paintTheme(t){
+ document.documentElement.dataset.theme=t;
+ try{localStorage.setItem("matan_theme",t);}catch{}
+ $("metaTheme").content=t==="dark"?"#090e0c":"#eef3ef";
+ document.querySelectorAll(".theme-btn").forEach(b=>b.textContent=t==="dark"?"☾":"☀");
+}
+function toggleTheme(e){
+ const next=document.documentElement.dataset.theme==="dark"?"light":"dark";
+ const x=e&&e.clientX?e.clientX:innerWidth/2,y=e&&e.clientY?e.clientY:0;
+ if(!document.startViewTransition||matchMedia("(prefers-reduced-motion: reduce)").matches){paintTheme(next);return;}
+ const tr=document.startViewTransition(()=>paintTheme(next));
+ tr.ready.then(()=>{
+  const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  document.documentElement.animate({clipPath:["circle(0px at "+x+"px "+y+"px)","circle("+r+"px at "+x+"px "+y+"px)"]},{duration:700,easing:"ease-in-out",pseudoElement:"::view-transition-new(root)"});
+ }).catch(()=>{});
+}
+paintTheme(document.documentElement.dataset.theme);
+
+/* ===== Sorotan kursor & loader ===== */
+addEventListener("pointermove",e=>{const s=document.querySelector("#bg .spot");s.style.setProperty("--mx",e.clientX+"px");s.style.setProperty("--my",e.clientY+"px");},{passive:true});
+function hideLoader(){$("loader").classList.add("done");}
+addEventListener("load",()=>setTimeout(hideLoader,900));
+setTimeout(hideLoader,2500);
+
+/* ===== API & login ===== */
 async function api(path,options={}){
  const headers={"Content-Type":"application/json",...(options.headers||{})};
  if(authToken)headers.Authorization="Bearer "+authToken;
@@ -340,85 +369,74 @@ async function api(path,options={}){
  if(!response.ok)throw new Error(data.pesan||"Permintaan gagal.");
  return data;
 }
-function showAuthError(message){document.getElementById("authError").textContent=message||"";}
+function showAuthError(m){$("authError").textContent=m||"";}
 function setAuthenticated(user){
  currentUser=user;
- document.getElementById("loginScreen").style.display="none";
- document.getElementById("appRoot").style.display="block";
- document.getElementById("userLabel").textContent=user.display_name+" · "+(user.role==="admin"?"Admin":"Pengurus");
- document.getElementById("userAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
- document.querySelectorAll(".nav button").forEach(b=>{b.style.display="";});
- const accountPanel=document.getElementById("adminAccountManagement");
- if(accountPanel)accountPanel.style.display=user.role==="admin"?"":"none";
+ $("loginScreen").style.display="none";$("appRoot").style.display="block";
+ $("userLabel").textContent=user.display_name+" · "+(user.role==="admin"?"Admin":"Pengurus");
+ $("userAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
+ const acc=$("adminAccountManagement");if(acc)acc.style.display=user.role==="admin"?"":"none";
  if(user.role==="admin")loadUsers();
- loadSchedule();
- loadStudents();
+ loadSchedule();loadStudents();
 }
 async function restoreSession(){
  if(!authToken)return;
  try{const d=await api("/me");setAuthenticated(d.user);}catch{localStorage.removeItem("matan_token");authToken="";}
 }
 function logout(){
- localStorage.removeItem("matan_token");sessionStorage.removeItem("matan_token");authToken="";currentUser=null;
- document.getElementById("appRoot").style.display="none";
- document.getElementById("loginScreen").style.display="grid";
- document.getElementById("loginForm").reset();showAuthError("");
+ localStorage.removeItem("matan_token");authToken="";currentUser=null;
+ $("appRoot").style.display="none";$("loginScreen").style.display="grid";
+ $("loginForm").reset();showAuthError("");
 }
-document.getElementById("loginForm").addEventListener("submit",async e=>{
+$("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();showAuthError("");
  try{
-  const d=await api("/login",{method:"POST",body:JSON.stringify({username:document.getElementById("loginUsername").value,password:document.getElementById("loginPassword").value})});
+  const d=await api("/login",{method:"POST",body:JSON.stringify({username:$("loginUsername").value,password:$("loginPassword").value})});
   authToken=d.token;localStorage.setItem("matan_token",authToken);setAuthenticated(d.user);
  }catch(err){showAuthError(err.message);}
 });
-document.getElementById("toggleSetup").addEventListener("click",()=>{
- const setup=document.getElementById("setupForm"),login=document.getElementById("loginForm");
- const opening=setup.style.display==="none";
+$("toggleSetup").addEventListener("click",()=>{
+ const setup=$("setupForm"),login=$("loginForm"),opening=setup.style.display==="none";
  setup.style.display=opening?"block":"none";login.style.display=opening?"none":"block";
- document.getElementById("authTitle").textContent=opening?"Setup Admin Pertama":"Masuk MATAN PUTRA";
- document.getElementById("authDescription").textContent=opening?"Buat akun Admin pertama. Kode setup hanya digunakan sekali.":"Gunakan akun pribadi untuk mengakses sistem kedisiplinan santri.";
- document.getElementById("toggleSetup").textContent=opening?"Kembali ke halaman masuk":"Setup akun Admin pertama";showAuthError("");
+ $("authTitle").textContent=opening?"Setup Admin Pertama":"Masuk MATAN PUTRA";
+ $("authDescription").textContent=opening?"Buat akun Admin pertama. Kode setup hanya digunakan sekali.":"Gunakan akun pribadi untuk mengakses sistem kedisiplinan santri.";
+ $("toggleSetup").textContent=opening?"Kembali ke halaman masuk":"Setup akun Admin pertama";showAuthError("");
 });
-document.getElementById("setupForm").addEventListener("submit",async e=>{
+$("setupForm").addEventListener("submit",async e=>{
  e.preventDefault();showAuthError("");
  try{
-  const d=await fetch(API+"/setup",{method:"POST",headers:{"Content-Type":"application/json","X-Bootstrap-Secret":document.getElementById("bootstrapSecret").value},body:JSON.stringify({display_name:document.getElementById("setupName").value,username:document.getElementById("setupUsername").value,password:document.getElementById("setupPassword").value})});
-  const result=await d.json();if(!d.ok)throw new Error(result.pesan||"Setup gagal.");
-  document.getElementById("setupForm").reset();document.getElementById("toggleSetup").click();
-  document.getElementById("loginUsername").value=document.getElementById("setupUsername").value;
+  const username=$("setupUsername").value;
+  const r=await fetch(API+"/setup",{method:"POST",headers:{"Content-Type":"application/json","X-Bootstrap-Secret":$("bootstrapSecret").value},body:JSON.stringify({display_name:$("setupName").value,username,password:$("setupPassword").value})});
+  const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(result.pesan||"Setup gagal.");
+  $("setupForm").reset();$("toggleSetup").click();$("loginUsername").value=username;
   showAuthError("Akun Admin berhasil dibuat. Silakan masuk.");
  }catch(err){showAuthError(err.message);}
 });
-const students=["Alfi","Dhanis","Rofiq","Shulton","Tsani","Wakhid","Afghan","Kamil","Mu,ammar","Idris","Aan","Wawan","Ni'am","Shihab","Zaki","Bima","Nashrul","Rohmat"];
 
+/* ===== Navigasi ===== */
 function showPage(id,button,fromHistory=false){
- if(!document.getElementById(id))return;
+ if(!$(id))return;
  if(!fromHistory){try{history.pushState({matanPage:id},"","#"+id);}catch{}}
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- document.getElementById(id).classList.add("active");
+ $(id).classList.add("active");
  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
  if(button)button.classList.add("active");
- else {const navButton=[...document.querySelectorAll(".nav button")].find(b=>b.getAttribute("onclick")?.includes("'"+id+"'"));if(navButton)navButton.classList.add("active");}
- document.getElementById("pageTitle").textContent=
- ({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",pengaturan:"Pengaturan"})[id];
- document.getElementById("sidebar").classList.remove("open");
- scrollTo({top:0,behavior:"smooth"});
+ else{const nb=[...document.querySelectorAll(".nav button")].find(b=>b.getAttribute("onclick")?.includes("'"+id+"'"));if(nb)nb.classList.add("active");}
+ $("pageTitle").textContent=({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",pengaturan:"Pengaturan"})[id];
+ $("sidebar").classList.remove("open");scrollTo({top:0});
  if(id==="laporan")loadReports();
- if(id==="absensi"){
-  const dateInput=document.getElementById("attendanceDate");
-  if(dateInput&&!dateInput.value)dateInput.value=jakartaDate();
-  loadAttendanceOptions();
-  loadAttendanceHistory();
- }
+ if(id==="absensi"){const di=$("attendanceDate");if(di&&!di.value)di.value=jakartaDate();loadAttendanceOptions();loadAttendanceHistory();}
 }
+function toggleMenu(){$("sidebar").classList.toggle("open");}
 
+/* ===== Laporan ===== */
 const REPORT_START="2026-12-01",REPORT_DAYS=14,REPORT_HIDDEN_KEY="matan_hidden_reports_v1";
 function shiftIsoDate(iso,days){const d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
 function reportPeriods(){const today=jakartaDate(),out=[];let start=REPORT_START,index=1;while(start<=today&&index<1000){const end=shiftIsoDate(start,REPORT_DAYS-1);if(end>today)break;out.push({id:start+"_"+end,start,end,index});start=shiftIsoDate(end,1);index++;}return out.reverse();}
 function hiddenReports(){try{return JSON.parse(localStorage.getItem(REPORT_HIDDEN_KEY)||"[]");}catch{return [];}}
 function formatReportDate(iso){return new Date(iso+"T00:00:00Z").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});}
 async function loadReports(){
- const host=document.getElementById("reportList");if(!host)return;
+ const host=$("reportList");if(!host)return;
  const periods=reportPeriods().filter(p=>!hiddenReports().includes(p.id));
  if(!periods.length){host.innerHTML='<div class="panel empty">Belum ada periode 14 hari yang selesai. Periode pertama berlangsung 1–14 Desember 2026; laporan muncul setelah tanggal 14 selesai.</div>';return;}
  host.innerHTML=periods.map(p=>'<div class="report-card"><div><strong>Laporan 2 Mingguan '+p.index+'</strong><small>'+formatReportDate(p.start)+' – '+formatReportDate(p.end)+'</small></div><div class="report-actions"><button class="primary" type="button" onclick="downloadReport(\''+p.id+'\')">Unduh PDF</button><button class="danger" type="button" onclick="hideReport(\''+p.id+'\')">Hapus arsip</button></div></div>').join("");
@@ -436,161 +454,88 @@ async function downloadReport(id){
  }catch(e){alert("Laporan gagal dibuat: "+e.message);}
 }
 
-
+/* ===== Akun pengurus ===== */
 async function loadUsers(){
- const body=document.getElementById("userRows");if(!body||!currentUser||currentUser.role!=="admin")return;
+ const body=$("userRows");if(!body||!currentUser||currentUser.role!=="admin")return;
  body.innerHTML='<tr><td colspan="5" class="empty">Memuat akun...</td></tr>';
  try{
   const d=await api("/users");
-  body.innerHTML=(d.users||[]).map(u=>'<tr><td><b>'+escapeHtml(u.display_name)+'</b></td><td>'+escapeHtml(u.username)+'</td><td>'+ (u.role==="admin"?"Admin":"Pengurus")+'</td><td>'+(u.active===1?"Aktif":"Diblokir")+'</td><td>'+(u.role==="pengurus"?'<button class="'+(u.active===1?"danger":"primary")+'" type="button" onclick="setOfficerBlocked('+u.id+','+(u.active===1?'true':'false')+')">'+(u.active===1?"Blokir":"Buka blokir")+'</button>':'—')+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">Belum ada akun.</td></tr>';
+  body.innerHTML=(d.users||[]).map(u=>'<tr><td><b>'+escapeHtml(u.display_name)+'</b></td><td>'+escapeHtml(u.username)+'</td><td>'+(u.role==="admin"?"Admin":"Pengurus")+'</td><td>'+(u.active===1?"Aktif":"Diblokir")+'</td><td>'+(u.role==="pengurus"?'<button class="'+(u.active===1?"danger":"primary")+'" type="button" onclick="setOfficerBlocked('+u.id+','+(u.active===1?'true':'false')+')">'+(u.active===1?"Blokir":"Buka blokir")+'</button>':'—')+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">Belum ada akun.</td></tr>';
  }catch(e){body.innerHTML='<tr><td colspan="5" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
 }
 async function setOfficerBlocked(id,currentlyActive){
- const action=currentlyActive?"memblokir":"membuka blokir";
- if(!confirm("Yakin ingin "+action+" akun pengurus ini?"))return;
+ if(!confirm("Yakin ingin "+(currentlyActive?"memblokir":"membuka blokir")+" akun pengurus ini?"))return;
  try{
   const d=await api("/users/"+id+"/status",{method:"POST",body:JSON.stringify({active:!currentlyActive})});
-  const message=document.getElementById("officerMessage");
-  if(message)message.textContent=d.pesan||"Status akun diperbarui.";
-  await loadUsers();
+  $("officerMessage").textContent=d.pesan||"Status akun diperbarui.";await loadUsers();
  }catch(e){alert("Status akun gagal diubah: "+e.message);}
 }
-const createOfficerForm=document.getElementById("createOfficerForm");
+const createOfficerForm=$("createOfficerForm");
 if(createOfficerForm)createOfficerForm.addEventListener("submit",async e=>{
  e.preventDefault();if(!currentUser||currentUser.role!=="admin")return;
- const button=document.getElementById("createOfficerButton"),message=document.getElementById("officerMessage");
- const username=document.getElementById("officerUsername").value.trim().toLowerCase();
- const display_name=document.getElementById("officerName").value.trim();
- const password=document.getElementById("officerPassword").value;
+ const button=$("createOfficerButton"),message=$("officerMessage");
  button.disabled=true;message.textContent="Membuat akun...";
  try{
-  const d=await api("/users",{method:"POST",body:JSON.stringify({username,display_name,password,role:"pengurus"})});
-  message.textContent=d.pesan||"Akun pengurus berhasil dibuat.";
-  createOfficerForm.reset();await loadUsers();
+  const d=await api("/users",{method:"POST",body:JSON.stringify({username:$("officerUsername").value.trim().toLowerCase(),display_name:$("officerName").value.trim(),password:$("officerPassword").value,role:"pengurus"})});
+  message.textContent=d.pesan||"Akun pengurus berhasil dibuat.";createOfficerForm.reset();await loadUsers();
  }catch(err){message.textContent="Gagal membuat akun: "+err.message;}
  finally{button.disabled=false;}
 });
 
-function toggleMenu(){document.getElementById("sidebar").classList.toggle("open")}
-function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function jakartaDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+/* ===== Absensi ===== */
 async function loadAttendanceOptions(){
- const studentSelect=document.getElementById("attendanceStudent"),activitySelect=document.getElementById("attendanceActivity");
  try{
   const [sd,ad]=await Promise.all([api("/students"),api("/activities")]);
   attendanceStudents=sd.santri.filter(x=>x.aktif);
   attendanceActivities=[...new Map(ad.jadwal.map(x=>[x.id,x])).values()];
-  studentSelect.innerHTML='<option value="">Pilih santri</option>'+attendanceStudents.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nama)+'</option>').join("");
-  activitySelect.innerHTML='<option value="">Pilih kegiatan</option>'+attendanceActivities.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.kegiatan)+'</option>').join("");
- }catch(e){document.getElementById("attendanceMessage").textContent=e.message;}
+  $("attendanceStudent").innerHTML='<option value="">Pilih santri</option>'+attendanceStudents.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nama)+'</option>').join("");
+  $("attendanceActivity").innerHTML='<option value="">Pilih kegiatan</option>'+attendanceActivities.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.kegiatan)+'</option>').join("");
+ }catch(e){$("attendanceMessage").textContent=e.message;}
 }
 async function loadAttendanceHistory(){
- const body=document.getElementById("attendanceRows");if(!body)return;
+ const body=$("attendanceRows");if(!body)return;
  body.innerHTML='<tr><td colspan="4" class="empty">Memuat data...</td></tr>';
  try{
   const d=await api("/attendance?date="+encodeURIComponent(jakartaDate()));
   const labels={present:"Hadir",absent:"Alpa",permission:"Izin",sick:"Sakit"};
-  body.innerHTML=d.absensi.length?d.absensi.map(x=>'<tr><td><b>'+escapeHtml(x.santri)+'</b></td><td>'+escapeHtml(x.kegiatan)+'</td><td>'+labels[x.status]+'</td><td>'+escapeHtml(x.catatan||"—")+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Belum ada absensi hari ini.</td></tr>';
+  body.innerHTML=d.absensi.length?d.absensi.map(x=>'<tr><td><b>'+escapeHtml(x.santri)+'</b></td><td>'+escapeHtml(x.kegiatan)+'</td><td>'+(labels[x.status]||escapeHtml(x.status))+'</td><td>'+escapeHtml(x.catatan||"—")+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Belum ada absensi hari ini.</td></tr>';
  }catch(e){body.innerHTML='<tr><td colspan="4" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
 }
-function normalizeCommand(value){
- return String(value||"").toLocaleLowerCase("id-ID").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
-}
-function parseAttendanceCommand(raw){
- const text=normalizeCommand(raw);
- if(!text)return {error:"Tulis perintah absensi terlebih dahulu."};
- const studentMatches=attendanceStudents.filter(x=>text.includes(normalizeCommand(x.nama)));
- if(studentMatches.length!==1)return {error:studentMatches.length?"Nama santri cocok dengan lebih dari satu data. Sebutkan nama lebih lengkap.":"Nama santri tidak ditemukan. Periksa penulisan nama."};
- const activityMatches=attendanceActivities.filter(x=>text.includes(normalizeCommand(x.kegiatan)));
- if(activityMatches.length!==1)return {error:activityMatches.length?"Perintah menyebut lebih dari satu kegiatan atau nama kegiatan ambigu. Sebutkan satu kegiatan saja.":"Nama kegiatan tidak ditemukan. Gunakan nama kegiatan sesuai daftar MATAN PUTRA."};
- let status=null;
- if(/\b(izin|ijin)\b/.test(text))status="permission";
- else if(/\b(sakit|kurang sehat)\b/.test(text))status="sick";
- else if(/(tidak hadir|tidak mengikuti|tidak ikut|alpa|absen|bolos)/.test(text))status="absent";
- else if(/(hadir|mengikuti|ikut kegiatan)/.test(text))status="present";
- if(!status)return {error:"Status belum jelas. Sebutkan hadir, tidak mengikuti, izin, atau sakit."};
- return {student:studentMatches[0],activity:activityMatches[0],status,date:jakartaDate()};
-}
-const processAttendanceCommand=document.getElementById("processAttendanceCommand");
-if(processAttendanceCommand)processAttendanceCommand.addEventListener("click",async()=>{
- const message=document.getElementById("commandMessage");
- const parsed=parseAttendanceCommand(document.getElementById("attendanceCommand").value);
- if(parsed.error){message.textContent=parsed.error;return;}
- const labels={present:"Hadir",absent:"Tidak hadir / Alpa",permission:"Izin",sick:"Sakit"};
- const summary=parsed.student.nama+" — "+parsed.activity.kegiatan+" — "+labels[parsed.status]+" — "+parsed.date;
- if(!confirm("Pastikan data absensi berikut benar:\n"+summary+"\n\nSimpan ke database?"))return;
- const button=document.getElementById("processAttendanceCommand");
- button.disabled=true;message.textContent="Menyimpan absensi...";
- try{
-  await api("/attendance",{method:"POST",body:JSON.stringify({student_id:parsed.student.id,activity_id:parsed.activity.id,attendance_date:parsed.date,status:parsed.status,note:null})});
-  message.textContent="Berhasil disimpan: "+summary;
-  document.getElementById("attendanceCommand").value="";
-  await loadAttendanceHistory();
- }catch(e){message.textContent="Gagal menyimpan: "+e.message;}
- finally{button.disabled=false;}
-});
-const voiceAttendanceCommand=document.getElementById("voiceAttendanceCommand");
-if(voiceAttendanceCommand)voiceAttendanceCommand.addEventListener("click",()=>{
- const message=document.getElementById("commandMessage");
- const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SpeechRecognition){message.textContent="Mikrofon suara belum didukung browser ini. Silakan ketik perintah.";return;}
- const recognition=new SpeechRecognition();
- recognition.lang="id-ID";recognition.interimResults=false;recognition.maxAlternatives=1;
- message.textContent="Silakan ucapkan perintah absensi...";
- recognition.onresult=e=>{document.getElementById("attendanceCommand").value=e.results[0][0].transcript;message.textContent="Suara berhasil diubah menjadi teks. Tekan Proses Perintah untuk memeriksa.";};
- recognition.onerror=()=>{message.textContent="Suara tidak berhasil dikenali. Periksa izin mikrofon atau ketik perintah.";};
- recognition.start();
-});
-document.getElementById("attendanceForm").addEventListener("submit",async e=>{
+$("attendanceForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const button=document.getElementById("attendanceSubmit"),message=document.getElementById("attendanceMessage");
- const student=document.getElementById("attendanceStudent"),activity=document.getElementById("attendanceActivity");
- const studentName=student.options[student.selectedIndex]?.text||"santri";
- const activityName=activity.options[activity.selectedIndex]?.text||"kegiatan";
- const status=document.getElementById("attendanceStatus").value;
- const statusLabel={present:"Hadir",absent:"Alpa",permission:"Izin",sick:"Sakit"}[status];
- if(!confirm("Simpan absensi "+studentName+" — "+activityName+" ("+statusLabel+") pada "+document.getElementById("attendanceDate").value+"?"))return;
+ const button=$("attendanceSubmit"),message=$("attendanceMessage"),student=$("attendanceStudent"),activity=$("attendanceActivity");
+ const status=$("attendanceStatus").value,statusLabel={present:"Hadir",absent:"Alpa",permission:"Izin",sick:"Sakit"}[status];
+ if(!confirm("Simpan absensi "+(student.options[student.selectedIndex]?.text||"santri")+" — "+(activity.options[activity.selectedIndex]?.text||"kegiatan")+" ("+statusLabel+") pada "+$("attendanceDate").value+"?"))return;
  button.disabled=true;message.textContent="Menyimpan...";
  try{
-  await api("/attendance",{method:"POST",body:JSON.stringify({student_id:Number(student.value),activity_id:Number(activity.value),attendance_date:document.getElementById("attendanceDate").value,status,note:document.getElementById("attendanceNote").value.trim()||null})});
-  message.textContent="Berhasil disimpan.";document.getElementById("attendanceNote").value="";await loadAttendanceHistory();
+  await api("/attendance",{method:"POST",body:JSON.stringify({student_id:Number(student.value),activity_id:Number(activity.value),attendance_date:$("attendanceDate").value,status,note:$("attendanceNote").value.trim()||null})});
+  message.textContent="Berhasil disimpan.";$("attendanceNote").value="";await loadAttendanceHistory();
  }catch(err){message.textContent=err.message;}
  finally{button.disabled=false;}
 });
+
+/* ===== Tanggal, jadwal, santri ===== */
 const now=new Date();
-document.getElementById("today").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-document.getElementById("dayNumber").textContent=now.toLocaleDateString("id-ID",{day:"2-digit"});
-document.getElementById("monthName").textContent=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}).toUpperCase();
-
-document.getElementById("studentRows").innerHTML=students.map((s,i)=>`<tr><td>${i+1}</td><td><b>${s}</b></td><td>Terdaftar</td></tr>`).join("");
-
+$("today").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+$("dayNumber").textContent=now.toLocaleDateString("id-ID",{day:"2-digit"});
+$("monthName").textContent=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}).toUpperCase();
 function renderSchedule(items){
- const html=items.map(x=>`<div class="schedule-item">
- <div class="schedule-time">${x.mulai} – ${x.selesai}</div>
- <div class="schedule-info"><strong>${x.kegiatan}</strong><small>${x.pengajar||"Pengajar belum ditentukan"}</small></div>
- <span class="day-tag">${x.hari}</span></div>`).join("");
- document.getElementById("dashboardSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
- document.getElementById("allSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
+ const html=items.map(x=>'<div class="schedule-item"><div class="schedule-time">'+escapeHtml(x.mulai)+' – '+escapeHtml(x.selesai)+'</div><div class="schedule-info"><strong>'+escapeHtml(x.kegiatan)+'</strong><small>'+escapeHtml(x.pengajar||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+escapeHtml(x.hari||"—")+'</span></div>').join("");
+ $("dashboardSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
+ $("allSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
 }
 async function loadSchedule(){
- try{
-  const data=await api("/activities");
-  if(data.status==="ok")renderSchedule(data.jadwal);
-  else throw new Error("Tidak dapat membaca jadwal");
- }catch(e){
-  const msg='<div class="empty">Jadwal tersedia melalui sistem API setelah autentikasi pengguna disiapkan.</div>';
-  document.getElementById("dashboardSchedule").innerHTML=msg;
-  document.getElementById("allSchedule").innerHTML=msg;
- }
+ try{const d=await api("/activities");if(d.status==="ok")renderSchedule(d.jadwal);else throw new Error();}
+ catch{const m='<div class="empty">Jadwal tidak dapat dimuat. Coba muat ulang halaman atau masuk kembali.</div>';$("dashboardSchedule").innerHTML=m;$("allSchedule").innerHTML=m;}
 }
 async function loadStudents(){
  try{
   const d=await api("/students");
-  document.getElementById("studentRows").innerHTML=d.santri.map((s,i)=>`<tr><td>${i+1}</td><td><b>${s.nama}</b></td><td>${s.aktif?"Aktif":"Nonaktif"}</td></tr>`).join("");
-  document.getElementById("totalSantri").textContent=d.santri.filter(s=>s.aktif).length;
- }catch(e){document.getElementById("studentRows").innerHTML='<tr><td colspan="3" class="empty">Data santri tidak dapat dimuat.</td></tr>';}
+  $("studentRows").innerHTML=d.santri.map((s,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+escapeHtml(s.nama)+'</b></td><td>'+(s.aktif?"Aktif":"Nonaktif")+'</td></tr>').join("")||'<tr><td colspan="3" class="empty">Belum ada santri.</td></tr>';
+  $("totalSantri").textContent=d.santri.filter(s=>s.aktif).length;
+ }catch{$("studentRows").innerHTML='<tr><td colspan="3" class="empty">Data santri tidak dapat dimuat.</td></tr>';}
 }
-window.addEventListener("popstate",e=>{const id=e.state?.matanPage||location.hash.slice(1)||"dashboard";showPage(id,null,true);});
+addEventListener("popstate",e=>{const id=e.state?.matanPage||location.hash.slice(1)||"dashboard";showPage(id,null,true);});
 restoreSession();
 </script>
 </body>
