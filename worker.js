@@ -287,13 +287,25 @@ async function handle(request, env) {
     const history = Array.isArray(body.history) ? body.history.slice(-8).filter(x => x && ["user","assistant"].includes(x.role) && typeof x.content === "string").map(x => ({ role: x.role, content: x.content.slice(0, 1000) })) : [];
     if (!message || message.length > 1200) return json({ status: "error", pesan: "Pesan harus 1–1.200 karakter." }, 400);
     const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    // Pertanyaan langsung tentang siapa yang tidak hadir dijawab dari D1.
-    if (/siapa|daftar|sebutkan|nama/i.test(message) && /(tidak|gak|nggak|enggak|ga)\s*(ikut|hadir|mengikuti)|tidak hadir|alpa|absen/i.test(message) && /dhuha/i.test(message)) {
-      const rows = await env.DB.prepare("SELECT st.name AS santri, ac.name AS kegiatan, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' AND lower(ac.name) LIKE '%dhuha%' ORDER BY st.name").bind(today).all();
-      const reply = rows.results.length
-        ? "Yang tercatat tidak mengikuti Sholat Dhuha hari ini (" + today + "): " + rows.results.map(x => x.santri + (x.note ? " (catatan: " + x.note + ")" : "")).join(", ") + "."
-        : "Belum ada santri yang tercatat berstatus tidak hadir pada Sholat Dhuha hari ini (" + today + ").";
-      return json({ status: "ok", reply, pending: null });
+    // Pertanyaan daftar ketidakhadiran dijawab langsung dari D1 agar tidak bergantung pada tebakan model.
+    if (/siapa|daftar|sebutkan|nama/i.test(message) && /(tidak|gak|nggak|enggak|ga)\\s*(ikut|hadir|mengikuti)|tidak hadir|alpa|absen|bolos/i.test(message)) {
+      const activitiesForMatch = await env.DB.prepare("SELECT id,name FROM activities WHERE active=1 ORDER BY name").all();
+      const normalized = message.toLocaleLowerCase("id-ID");
+      const matched = activitiesForMatch.results.filter(x => normalized.includes(String(x.name).toLocaleLowerCase("id-ID")));
+      const isDhuha = /dhuha/i.test(message);
+      const activity = matched.length === 1 ? matched[0] : null;
+      if (matched.length > 1) return json({ status:"ok", reply:"Kegiatan yang dimaksud masih ambigu. Sebutkan nama kegiatan yang lebih lengkap ya.", pending:null });
+      if (activity || isDhuha) {
+        const targetDate = /\\bkemarin\\b/i.test(message) ? new Date(Date.now() + 7*60*60*1000 - 86400000).toISOString().slice(0,10) : today;
+        const sql = "SELECT st.name AS santri, ac.name AS kegiatan, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' AND " + (activity ? "ac.id=?" : "lower(ac.name) LIKE '%dhuha%'") + " ORDER BY st.name";
+        const result = activity ? await env.DB.prepare(sql).bind(targetDate,activity.id).all() : await env.DB.prepare(sql).bind(targetDate).all();
+        const activityLabel = activity ? activity.name : "Sholat Dhuha";
+        const dateLabel = /\\bkemarin\\b/i.test(message) ? "kemarin" : "hari ini";
+        const reply = result.results.length
+          ? "Santri yang tercatat tidak mengikuti " + activityLabel + " " + dateLabel + " (" + targetDate + "): " + result.results.map(x => x.santri + (x.note ? " (catatan: " + x.note + ")" : "")).join(", ") + "."
+          : "Belum ada santri yang tercatat berstatus tidak hadir pada " + activityLabel + " " + dateLabel + " (" + targetDate + "). Ini hanya berdasarkan absensi yang sudah tersimpan.";
+        return json({ status:"ok", reply, pending:null });
+      }
     }
     const wantsData = /santri|siswa|murid|absen|absensi|hadir|alpa|izin|sakit|kegiatan|jadwal|poin|laporan|rekap|tidak ikut|tidak mengikuti/i.test(message);
     let context = "";
@@ -317,7 +329,10 @@ async function handle(request, env) {
       if (Array.isArray(raw)) raw = raw.map(x => x.text || "").join("");
       let parsed;
       try { parsed = JSON.parse(String(raw).replace(/^\u0060\u0060\u0060(?:json)?/i, "").replace(/\u0060\u0060\u0060$/,"").trim()); }
-      catch { return json({ status: "ok", reply: String(raw).slice(0, 3000) || "Maaf, saya belum bisa menyusun jawaban. Coba ulangi." }); }
+      catch {
+        const plain = String(raw || "").replace(/^\\s*\\x60{3}(?:json)?/i,"").replace(/\\x60{3}\\s*$/,"").trim();
+        return json({ status:"ok", reply: plain.slice(0,3000) || "Maaf, jawaban AI kosong. Silakan coba lagi.", pending:null });
+      }
       let pending = null;
       const a = parsed?.action;
       if (a && typeof a === "object") {
