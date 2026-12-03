@@ -636,7 +636,7 @@ async function loadReports(){
  const host=$("reportList");if(!host)return;
  const periods=reportPeriods().filter(p=>!hiddenReports().includes(p.id));
  if(!periods.length){host.innerHTML='<div class="panel empty">Belum ada periode 14 hari yang selesai. Periode pertama berlangsung 1–14 Desember 2026; laporan muncul setelah tanggal 14 selesai.</div>';return;}
- host.innerHTML=periods.map(p=>'<div class="report-card"><div><strong>Laporan 2 Mingguan '+p.index+'</strong><small>'+formatReportDate(p.start)+' – '+formatReportDate(p.end)+'</small></div><div class="report-actions"><button class="primary" type="button" onclick="downloadReport(\''+p.id+'\')">Unduh PDF</button><button class="danger" type="button" onclick="hideReport(\''+p.id+'\')">Unduh Word</button><button class="danger" type="button" onclick="hideReport(\''+p.id+'\')">Hapus arsip</button></div></div>').join("");
+ host.innerHTML=periods.map(p=>'<div class="report-card"><div><strong>Laporan 2 Mingguan '+p.index+'</strong><small>'+formatReportDate(p.start)+' – '+formatReportDate(p.end)+'</small></div><div class="report-actions"><button class="primary" type="button" onclick="downloadReport(\''+p.id+'\')">Unduh PDF</button><button class="secondary" type="button" onclick="downloadReportWord(\''+p.id+'\')">Unduh Word</button><button class="danger" type="button" onclick="hideReport(\''+p.id+'\')">Hapus arsip</button></div></div>').join("");
 }
 function downloadReportWord(id){
  const period=reportPeriods().find(p=>p.id===id);if(!period)return;
