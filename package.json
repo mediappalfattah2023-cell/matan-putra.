@@ -4,7 +4,7 @@
   "private": true,
   "description": "Android wrapper for MATAN PUTRA",
   "scripts": {
-    "build": "mkdir -p www && cp index.html www/index.html"
+    "build": "mkdir -p www && cp index.html www/index.html && npx esbuild native-notifications.js --bundle --format=iife --outfile=www/native-notifications.js"
   },
   "dependencies": {
     "@capacitor/android": "7.4.3",
@@ -12,6 +12,7 @@
     "@capacitor/local-notifications": "7.0.2"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.4.3"
+    "@capacitor/cli": "7.4.3",
+    "esbuild": "0.25.5"
   }
 }
