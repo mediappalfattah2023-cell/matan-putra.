@@ -106,6 +106,7 @@ button{font:inherit;cursor:pointer}
 .section-head p{font-size:12px;color:var(--muted);margin:4px 0 0}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);backdrop-filter:blur(12px);min-width:0}
+.stat-link{cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}.stat-link:hover{transform:translateY(-2px);border-color:var(--ac);box-shadow:0 8px 22px rgba(0,0,0,.12)}.stat-link:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 .stat{padding:20px;transition:border-color .25s,transform .25s;animation:rise .6s both}
 .stat:nth-child(2){animation-delay:.08s}.stat:nth-child(3){animation-delay:.16s}.stat:nth-child(4){animation-delay:.24s}
 .stat:hover{border-color:var(--ac);transform:translateY(-3px)}
@@ -326,10 +327,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 
       <div class="section-head"><div><h2>Ringkasan Data</h2><p>Informasi utama sistem MATAN PUTRA</p></div></div>
       <div class="stats">
-        <div class="stat"><div class="stat-top"><span class="stat-label">TOTAL SANTRI</span><span class="stat-icon">♙</span></div><div class="stat-value" id="totalSantri">-</div><div class="stat-note">Santri terdaftar</div></div>
-        <div class="stat"><div class="stat-top"><span class="stat-label">KEGIATAN</span><span class="stat-icon">▤</span></div><div class="stat-value">04</div><div class="stat-note">Program kegiatan aktif</div></div>
-        <div class="stat"><div class="stat-top"><span class="stat-label">PERIODE LAPORAN</span><span class="stat-icon">◷</span></div><div class="stat-value">14</div><div class="stat-note">Hari per periode</div></div>
-        <div class="stat"><div class="stat-top"><span class="stat-label">KONVERSI POIN</span><span class="stat-icon">◇</span></div><div class="stat-value">3×</div><div class="stat-note">Tidak hadir tanpa keterangan</div></div>
+        <div class="stat stat-link" role="button" tabindex="0" aria-label="Buka Data Santri" onclick="showPage('santri')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showPage('santri')}"><div class="stat-top"><span class="stat-label">TOTAL SANTRI</span><span class="stat-icon">♙</span></div><div class="stat-value" id="totalSantri">-</div><div class="stat-note">Santri terdaftar</div></div>
+        <div class="stat stat-link" role="button" tabindex="0" aria-label="Buka Jadwal Kegiatan" onclick="showPage('jadwal')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showPage('jadwal')}"><div class="stat-top"><span class="stat-label">KEGIATAN</span><span class="stat-icon">▤</span></div><div class="stat-value">04</div><div class="stat-note">Program kegiatan aktif</div></div>
+        <div class="stat stat-link" role="button" tabindex="0" aria-label="Buka Laporan" onclick="showPage('laporan')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showPage('laporan')}"><div class="stat-top"><span class="stat-label">PERIODE LAPORAN</span><span class="stat-icon">◷</span></div><div class="stat-value">14</div><div class="stat-note">Hari per periode</div></div>
+        <div class="stat stat-link" role="button" tabindex="0" aria-label="Buka Poin Kedisiplinan" onclick="showPage('poin')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showPage('poin')}"><div class="stat-top"><span class="stat-label">KONVERSI POIN</span><span class="stat-icon">◇</span></div><div class="stat-value">3×</div><div class="stat-note">Tidak hadir tanpa keterangan</div></div>
       </div>
 
       <div class="section-head"><div><h2>Akses Cepat</h2><p>Pilih fitur yang ingin dibuka</p></div></div>
