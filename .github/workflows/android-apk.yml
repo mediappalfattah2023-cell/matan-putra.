@@ -7,6 +7,7 @@ on:
     paths:
       - "index.html"
       - "native-notifications.js"
+      - "build.mjs"
       - "package.json"
       - "capacitor.config.json"
       - ".github/workflows/android-apk.yml"
