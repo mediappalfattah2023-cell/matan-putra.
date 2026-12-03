@@ -191,7 +191,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 .profile-avatar{width:66px;height:66px;flex:none;border-radius:22px;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font:700 27px var(--hd)}
 .monitoring-links{max-width:720px}
 @media(min-width:701px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(520px,calc(100% - 40px));border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}.content{padding-bottom:110px}}
-@media(max-width:700px){.topbar{padding:0 12px}.top-right{gap:8px}.more-menu{right:-2px;width:min(270px,calc(100vw - 24px))}.content{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}.ai-fab{bottom:calc(82px + env(safe-area-inset-bottom,0px))}.ai-panel{bottom:calc(150px + env(safe-area-inset-bottom,0px));height:min(66dvh,560px)}}
+@media(max-width:700px){.topbar{padding:0 12px}.top-right{gap:8px}.more-menu{right:-2px;width:min(270px,calc(100vw - 24px))}.content{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}.ai-fab{bottom:calc(88px + env(safe-area-inset-bottom,0px))}.ai-panel{bottom:calc(158px + env(safe-area-inset-bottom,0px));height:min(66dvh,560px)}}
 
 @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
 @media(max-width:700px){
@@ -205,7 +205,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 /* ===== Asisten AI MATAN PUTRA ===== */
-.ai-fab{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:40;width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(145deg,#68e7ac,#17835a);color:#062719;font-size:27px;font-weight:700;box-shadow:0 8px 28px #0005;display:grid;place-items:center}
+.ai-fab{position:fixed;right:22px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(145deg,#68e7ac,#17835a);color:#062719;font-size:27px;font-weight:700;box-shadow:0 8px 28px #0005;display:grid;place-items:center}
+.ai-fab:after{content:"AI MATAN PUTRA";position:absolute;right:0;top:-18px;white-space:nowrap;font:600 9px "DM Sans",sans-serif;letter-spacing:.08em;color:var(--muted)}
 .ai-fab:hover{filter:brightness(1.08);transform:translateY(-2px)}
 .ai-panel{position:fixed;right:22px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:41;width:min(390px,calc(100vw - 28px));height:min(570px,calc(100dvh - 125px));background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 60px #0007;backdrop-filter:blur(22px);display:flex;flex-direction:column;overflow:hidden}
 .ai-panel[hidden]{display:none}
@@ -339,7 +340,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
           <button class="quick" onclick="showPage('absensi')"><span class="qicon">☑</span><b>Input Absensi</b><small>Pencatatan kehadiran santri</small></button>
           <button class="quick" onclick="showPage('santri')"><span class="qicon">♙</span><b>Data Santri</b><small>Daftar santri</small></button>
           <button class="quick" onclick="showPage('jadwal')"><span class="qicon">▤</span><b>Jadwal Kegiatan</b><small>Lihat agenda kegiatan</small></button>
-          <button class="quick" onclick="showPage('laporan')"><span class="qicon">▥</span><b>Laporan</b><small>Rekap kedisiplinan</small></button>
+          <button class="quick" onclick="showPage('laporan')"><span class="qicon">⇩</span><b>Unduh Rekap Laporan</b><small>Ekspor laporan Word atau PDF</small></button>
         </div>
         <div class="notice">Gunakan menu ☰ untuk membuka seluruh fitur MATAN PUTRA.</div>
       </div>
@@ -385,7 +386,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
     </section>
 
     <section class="page" id="laporan">
-      <div class="section-head"><div><h2>Laporan Kedisiplinan</h2><p>Periode 14 hari sejak 1 Desember 2026</p></div><button class="secondary" type="button" onclick="loadReports()">Muat ulang</button></div>
+      <div class="section-head"><div><h2>Unduh Rekap Laporan</h2><p>Pilih periode, lalu unduh dalam format Word atau PDF.</p></div><button class="secondary" type="button" onclick="loadReports()">Muat ulang</button></div>
       <div class="notice" style="margin:0 0 14px">Laporan muncul setelah periode 14 hari selesai. PDF dibuat saat diunduh dan tidak disimpan di database. Menghapus arsip hanya menghapus catatan laporan dari daftar, bukan data absensi santri.</div>
       <div id="reportList" class="schedule-list"><div class="empty">Memuat periode laporan...</div></div>
     </section>
@@ -635,7 +636,16 @@ async function loadReports(){
  const host=$("reportList");if(!host)return;
  const periods=reportPeriods().filter(p=>!hiddenReports().includes(p.id));
  if(!periods.length){host.innerHTML='<div class="panel empty">Belum ada periode 14 hari yang selesai. Periode pertama berlangsung 1–14 Desember 2026; laporan muncul setelah tanggal 14 selesai.</div>';return;}
- host.innerHTML=periods.map(p=>'<div class="report-card"><div><strong>Laporan 2 Mingguan '+p.index+'</strong><small>'+formatReportDate(p.start)+' – '+formatReportDate(p.end)+'</small></div><div class="report-actions"><button class="primary" type="button" onclick="downloadReport(\''+p.id+'\')">Unduh PDF</button><button class="danger" type="button" onclick="hideReport(\''+p.id+'\')">Hapus arsip</button></div></div>').join("");
+ host.innerHTML=periods.map(p=>'<div class="report-card"><div><strong>Laporan 2 Mingguan '+p.index+'</strong><small>'+formatReportDate(p.start)+' – '+formatReportDate(p.end)+'</small></div><div class="report-actions"><button class="primary" type="button" onclick="downloadReport(\''+p.id+'\')">Unduh PDF</button><button class="danger" type="button" onclick="hideReport(\''+p.id+'\')">Unduh Word</button><button class="danger" type="button" onclick="hideReport(\''+p.id+'\')">Hapus arsip</button></div></div>').join("");
+}
+function downloadReportWord(id){
+ const period=reportPeriods().find(p=>p.id===id);if(!period)return;
+ api("/reports?start="+encodeURIComponent(period.start)+"&end="+encodeURIComponent(period.end)).then(data=>{
+  const rows=data.laporan||[],esc=v=>escapeHtml(v==null?"":v);
+  const body=rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(r.santri)+"</td><td>"+esc(r.kegiatan)+"</td><td>"+Number(r.hadir||0)+"</td><td>"+Number(r.alpa||0)+"</td><td>"+Number(r.izin||0)+"</td><td>"+Number(r.sakit||0)+"</td></tr>").join("");
+  const html="<!doctype html><html><head><meta charset=utf-8></head><body><h2>LAPORAN KEDISIPLINAN MATAN PUTRA</h2><p>Periode "+formatReportDate(period.start)+" – "+formatReportDate(period.end)+"</p><table border=1 cellpadding=6><tr><th>No</th><th>Nama Santri</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th></tr>"+body+"</table></body></html>";
+  const blob=new Blob(["\\ufeff",html],{type:"application/msword"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Rekap-MATAN-PUTRA-"+period.start+".doc";a.click();URL.revokeObjectURL(url);
+ }).catch(e=>alert("Gagal membuat Word: "+e.message));
 }
 function hideReport(id){if(!confirm("Hapus laporan ini dari daftar arsip? Data absensi asli tidak akan dihapus."))return;const items=hiddenReports();if(!items.includes(id))items.push(id);localStorage.setItem(REPORT_HIDDEN_KEY,JSON.stringify(items));loadReports();}
 async function downloadReport(id){
@@ -729,20 +739,14 @@ $("today").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numer
 $("dayNumber").textContent=now.toLocaleDateString("id-ID",{day:"2-digit"});
 $("monthName").textContent=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}).toUpperCase();
 function renderSchedule(items){
+ const priority=["Ngaji Pagi","Sholat Dhuha","Ngaji Amm","Belajar/Musyawarah"];
+ const normalize=v=>String(v||"").trim().toLocaleLowerCase("id").replace(/\\s+/g," ");
  const grouped=new Map();
- items.forEach(x=>{
-  const key=String(x.kegiatan||"").trim().toLocaleLowerCase("id");
-  if(!key)return;
-  if(!grouped.has(key))grouped.set(key,{...x,days:[],teachers:[]});
-  const item=grouped.get(key);
-  if(x.hari&&!item.days.includes(x.hari))item.days.push(x.hari);
-  const teacher=String(x.pengajar||"").trim();
-  if(teacher&&teacher!=="Pengajar belum ditentukan"&&!item.teachers.includes(teacher))item.teachers.push(teacher);
- });
- const unique=[...grouped.values()];
- const html=unique.map(x=>'<div class="schedule-item"><div class="schedule-time">'+escapeHtml(x.mulai)+' – '+escapeHtml(x.selesai)+'</div><div class="schedule-info"><strong>'+escapeHtml(x.kegiatan)+'</strong><small>'+escapeHtml(x.teachers.join(", ")||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+escapeHtml(x.days.join(", ")||"—")+'</span></div>').join("");
- const dashboardSchedule=$("dashboardSchedule");if(dashboardSchedule)dashboardSchedule.innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
- $("allSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
+ items.forEach(x=>{const key=normalize(x.kegiatan),name=priority.find(n=>normalize(n)===key);if(!name)return;if(!grouped.has(name))grouped.set(name,{...x,kegiatan:name,days:[],teachers:[],times:[]});const item=grouped.get(name);if(x.hari&&!item.days.includes(x.hari))item.days.push(x.hari);const time=String(x.mulai||"")+" – "+String(x.selesai||"");if(!item.times.includes(time))item.times.push(time);const teacher=String(x.pengajar||"").trim();if(teacher&&teacher!=="Pengajar belum ditentukan"&&!item.teachers.includes(teacher))item.teachers.push(teacher);});
+ const unique=priority.map(n=>grouped.get(n)).filter(Boolean);
+ const html=unique.map(x=>'<div class="schedule-item"><div class="schedule-time">'+escapeHtml(x.times.join(", "))+'</div><div class="schedule-info"><strong>'+escapeHtml(x.kegiatan)+'</strong><small>'+escapeHtml(x.teachers.join(", ")||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+escapeHtml(x.days.join(", ")||"—")+'</span></div>').join("");
+ const dashboardSchedule=$("dashboardSchedule");if(dashboardSchedule)dashboardSchedule.innerHTML=html||'<div class="empty">Belum ada kegiatan pokok yang terdaftar.</div>';
+ $("allSchedule").innerHTML=html||'<div class="empty">Belum ada kegiatan pokok yang terdaftar.</div>';
 }
 async function loadSchedule(){
  try{const d=await api("/activities");if(d.status==="ok")renderSchedule(d.jadwal);else throw new Error();}
