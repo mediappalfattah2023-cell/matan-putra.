@@ -296,6 +296,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
  </section>
 </div>
 
+<script src="native-notifications.js"></script>
 <script>
 // Sembunyikan tombol unduh saat halaman berjalan di dalam aplikasi Android Capacitor.
 (function(){
@@ -541,7 +542,7 @@ function renderNotifications(){if(!currentUser)return;let createdReport=false;co
  $("notificationList").innerHTML=list.length?list.map(n=>'<article class="panel notification-item '+(n.read?"read":"unread")+'"><b>'+esc(n.title)+'</b><p>'+esc(n.message)+'</p><small>'+new Date(n.date).toLocaleString("id-ID")+'</small></article>').join(""):'<div class="empty">Belum ada notifikasi.</div>'}
 function markNotificationsRead(){saveNotifs(getNotifs().map(n=>({...n,read:true})));renderNotifications()}
 const scheduleReminderKey=()=>"matan_schedule_reminders_v1:"+pid();
-const nativeLocalNotifications=()=>window.Capacitor?.isNativePlatform?.()?window.Capacitor?.Plugins?.LocalNotifications:null;
+const nativeLocalNotifications=()=>window.Capacitor?.isNativePlatform?.()?window.MatanLocalNotifications:null;
 const MATAN_CHANNEL_ID="matan_reminder_v2";
 async function prepareNativeNotificationChannel(){
  const plugin=nativeLocalNotifications();if(!plugin)return false;
