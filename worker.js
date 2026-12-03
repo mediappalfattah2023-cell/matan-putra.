@@ -287,6 +287,14 @@ async function handle(request, env) {
     const history = Array.isArray(body.history) ? body.history.slice(-8).filter(x => x && ["user","assistant"].includes(x.role) && typeof x.content === "string").map(x => ({ role: x.role, content: x.content.slice(0, 1000) })) : [];
     if (!message || message.length > 1200) return json({ status: "error", pesan: "Pesan harus 1–1.200 karakter." }, 400);
     const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    // Pertanyaan langsung tentang siapa yang tidak hadir dijawab dari D1.
+    if (/siapa|daftar|sebutkan|nama/i.test(message) && /(tidak|gak|nggak|enggak|ga)\s*(ikut|hadir|mengikuti)|tidak hadir|alpa|absen/i.test(message) && /dhuha/i.test(message)) {
+      const rows = await env.DB.prepare("SELECT st.name AS santri, ac.name AS kegiatan, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' AND lower(ac.name) LIKE '%dhuha%' ORDER BY st.name").bind(today).all();
+      const reply = rows.results.length
+        ? "Yang tercatat tidak mengikuti Sholat Dhuha hari ini (" + today + "): " + rows.results.map(x => x.santri + (x.note ? " (catatan: " + x.note + ")" : "")).join(", ") + "."
+        : "Belum ada santri yang tercatat berstatus tidak hadir pada Sholat Dhuha hari ini (" + today + ").";
+      return json({ status: "ok", reply, pending: null });
+    }
     const wantsData = /santri|siswa|murid|absen|absensi|hadir|alpa|izin|sakit|kegiatan|jadwal|poin|laporan|rekap|tidak ikut|tidak mengikuti/i.test(message);
     let context = "";
     if (wantsData) {
