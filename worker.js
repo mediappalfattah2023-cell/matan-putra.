@@ -425,6 +425,16 @@ async function handle(request, env) {
       try { await audit(env,user.id,"student.ai_created",{student_id:inserted.meta.last_row_id,name}); } catch (error) { console.error("Audit student.ai_created gagal:",error); }
       return json({status:"ok",pesan:"Santri berhasil ditambahkan.",santri:name,status_santri:"Aktif"},201);
     }
+    if (operation === "deactivate_student") {
+      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menonaktifkan santri."},403);
+      if (!Number.isSafeInteger(studentId) || studentId < 1) return json({status:"error",pesan:"ID santri tidak valid."},400);
+      const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=1").bind(studentId).first();
+      if (!student) return json({status:"error",pesan:"Santri tidak ditemukan atau sudah nonaktif."},404);
+      if (body.student_name && String(body.student_name).trim().toLocaleLowerCase("id-ID") !== student.name.trim().toLocaleLowerCase("id-ID")) return json({status:"error",pesan:"Nama santri tidak cocok dengan ID yang dikonfirmasi."},409);
+      await env.DB.prepare("UPDATE students SET active=0 WHERE id=? AND active=1").bind(student.id).run();
+      try { await audit(env,user.id,"student.ai_deactivated",{student_id:student.id,name:student.name}); } catch (error) { console.error("Audit student.ai_deactivated gagal:",error); }
+      return json({status:"ok",pesan:"Santri berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.",santri:student.name,status_santri:"Nonaktif"});
+    }
     if (!["upsert","delete"].includes(operation) || !Number.isSafeInteger(studentId) || studentId < 1 || !Number.isSafeInteger(activityId) || activityId < 1 || !validDate(attendanceDate) || (operation === "upsert" && !["present","absent","permission","sick"].includes(status)) || (note !== null && (typeof note !== "string" || note.length > 500))) return json({ status: "error", pesan: "Rincian absensi tidak valid. Periksa ID santri, kegiatan, tanggal, status, dan catatan." }, 400);
     const [student, activity] = await Promise.all([
       env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=1").bind(studentId).first(),
