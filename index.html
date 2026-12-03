@@ -113,6 +113,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 @media(min-width:701px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(520px,calc(100% - 40px));border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}}
 @media(max-width:700px){.topbar{padding-left:12px;padding-right:12px}.date,.user-chip span:last-child{display:none}.top-right{gap:7px}.content{padding:16px 14px calc(110px + env(safe-area-inset-bottom,0px))}.hero{padding:22px 18px;flex-direction:column;align-items:flex-start}.form-grid{grid-template-columns:1fr}.more-menu{width:min(270px,calc(100vw - 24px));right:-2px}.item{grid-template-columns:minmax(0,1fr)}.day-tag{grid-column:1}.time{justify-self:start}.ai-panel{right:10px;left:10px;width:auto}.stat-value{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Perbaikan akses cepat pada layar ponsel */
+@media(max-width:700px){
+ .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:26px}
+ .quick{min-width:0;min-height:112px;padding:14px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:normal}
+ .quick b{line-height:1.35;overflow-wrap:anywhere}
+ .quick small{line-height:1.45;overflow-wrap:anywhere}
+ .content{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+}
 </style>
 </head>
 <body>
