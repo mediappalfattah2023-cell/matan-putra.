@@ -301,7 +301,7 @@ async function handle(request, env) {
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "Pesan tidak valid." }, 400); }
     const message = String(body.message || "").trim();
-    const history = Array.isArray(body.history) ? body.history.slice(-16).filter(x => x && ["user","assistant"].includes(x.role) && typeof x.content === "string").map(x => ({ role: x.role, content: x.content.slice(0, 1400) })) : [];
+    const history = Array.isArray(body.history) ? body.history.slice(-8).filter(x => x && ["user","assistant"].includes(x.role) && typeof x.content === "string").map(x => ({ role: x.role, content: x.content.slice(0, 900) })) : [];
     if (!message || message.length > 1200) return json({ status: "error", pesan: "Pesan harus 1–1.200 karakter." }, 400);
     const lowerMessage = message.toLocaleLowerCase("id-ID").trim();
     // Daftar akun hanya boleh dibaca Admin; jangan pernah menyertakan hash/password.
@@ -382,20 +382,27 @@ async function handle(request, env) {
     const wantsData = /santri|siswa|murid|absen|absensi|hadir|alpa|izin|sakit|kegiatan|jadwal|poin|laporan|rekap|tidak ikut|tidak mengikuti|pengaturan|akun|statistik|monitoring|sering/i.test(message);
     let context = "";
     if (wantsData) {
+      // Ambil hanya data yang relevan dengan pertanyaan agar respons tidak menunggu query yang tidak diperlukan.
+      const asksSchedule = /jadwal|imam|pengajar|jam|waktu kegiatan|kapan kegiatan/i.test(message);
+      const asksAttendance = /absen|absensi|hadir|alpa|izin|sakit|rekap|tidak ikut|tidak mengikuti|bolos|poin|monitoring|sering/i.test(message);
+      const asksSettings = /pengaturan|konfigurasi/i.test(message);
       const since = new Date(Date.now() + 7*60*60*1000 - 30*86400000).toISOString().slice(0,10);
-      const [students, activities, schedule, attendance, settings] = await Promise.all([
+      const jobs = [
         env.DB.prepare("SELECT id, name, active FROM students ORDER BY active DESC, name").all(),
         env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 ORDER BY name").all(),
-        env.DB.prepare("SELECT a.id AS activity_id,a.name AS kegiatan,a.start_time AS mulai,a.end_time AS selesai,s.weekday AS hari_nomor,CASE s.weekday WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,s.instructor AS pengajar,s.imam AS imam FROM activities a LEFT JOIN activity_schedule s ON s.activity_id=a.id WHERE a.active=1 ORDER BY a.id,s.weekday").all(),
-        env.DB.prepare("SELECT at.attendance_date AS tanggal, st.name AS santri, ac.name AS kegiatan, at.status, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date>=? AND at.attendance_date<=? ORDER BY at.attendance_date DESC, st.name, ac.name LIMIT 700").bind(since,today).all(),
-        env.DB.prepare("SELECT setting_key,setting_value FROM system_settings").all().catch(()=>({results:[]}))
-      ]);
-      const safeSettings = Object.fromEntries(settings.results.map(x=>[x.setting_key,x.setting_value]));
-      const baseData = {tanggal_hari_ini:today,rentang_data_absensi:since+" sampai "+today,daftar_santri:students.results,daftar_kegiatan:activities.results,jadwal_kegiatan: schedule.results,absensi_30_hari_terakhir:attendance.results,pengaturan_aplikasi:safeSettings};
-      context = JSON.stringify(baseData);
+        asksSchedule ? env.DB.prepare("SELECT a.id AS activity_id,a.name AS kegiatan,a.start_time AS mulai,a.end_time AS selesai,s.weekday AS hari_nomor,CASE s.weekday WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,s.instructor AS pengajar,s.imam AS imam FROM activities a LEFT JOIN activity_schedule s ON s.activity_id=a.id WHERE a.active=1 ORDER BY a.id,s.weekday").all() : Promise.resolve({results:[]}),
+        asksAttendance ? env.DB.prepare("SELECT at.attendance_date AS tanggal, st.name AS santri, ac.name AS kegiatan, at.status, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date>=? AND at.attendance_date<=? ORDER BY at.attendance_date DESC, st.name, ac.name LIMIT 180").bind(since,today).all() : Promise.resolve({results:[]}),
+        asksSettings ? env.DB.prepare("SELECT setting_key,setting_value FROM system_settings").all().catch(()=>({results:[]})) : Promise.resolve({results:[]})
+      ];
+      const [students,activities,schedule,attendance,settings]=await Promise.all(jobs);
+      const baseData = {tanggal_hari_ini:today,daftar_santri:students.results,daftar_kegiatan:activities.results};
+      if(asksSchedule) baseData.jadwal_kegiatan=schedule.results;
+      if(asksAttendance) baseData.absensi_30_hari_terakhir=attendance.results;
+      if(asksSettings) baseData.pengaturan_aplikasi=Object.fromEntries(settings.results.map(x=>[x.setting_key,x.setting_value]));
+      context=JSON.stringify(baseData);
       if (/poin|alpa|pelanggaran|statistik|monitoring|sering/i.test(message)) {
         const points = await env.DB.prepare("SELECT st.name AS santri, ac.name AS kegiatan, SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa, CAST(SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)/3 AS INTEGER) AS poin, SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)%3 AS sisa_alpa FROM students st CROSS JOIN activities ac LEFT JOIN attendance at ON at.student_id=st.id AND at.activity_id=ac.id WHERE st.active=1 AND ac.active=1 GROUP BY st.id,st.name,ac.id,ac.name HAVING total_alpa>0 ORDER BY st.name,ac.name").all();
-        context = JSON.stringify({data_matan_putra:baseData,rekap_poin:points.results});
+        context=JSON.stringify({data_matan_putra:baseData,rekap_poin:points.results});
       }
     }
     const system = [
@@ -426,7 +433,7 @@ async function handle(request, env) {
     try {
       // GLM-4.7-Flash dapat memakai token untuk proses berpikir internal.
       // Nonaktifkan mode thinking agar jawaban akhir tidak kosong/terpotong dan respons lebih cepat.
-      const modelOptions = { messages, max_completion_tokens: 1200, temperature: 0.3, chat_template_kwargs: { enable_thinking: false }, response_format: { type: "json_object" } };
+      const modelOptions = { messages, max_completion_tokens: 800, temperature: 0.3, chat_template_kwargs: { enable_thinking: false }, response_format: { type: "json_object" } };
       const extractText = (out) => {
         let value = out?.choices?.[0]?.message?.content ?? out?.response ?? out?.output ?? out?.result?.response ?? out?.message?.content ?? out?.text ?? "";
         if (Array.isArray(value)) value = value.map(x => typeof x === "string" ? x : (x?.text || "")).join("");
@@ -443,13 +450,7 @@ async function handle(request, env) {
         return null;
       };
       let parsed = parseReply(raw);
-      // Coba sekali lagi tanpa JSON mode bila model mengembalikan konten kosong/tidak valid.
-      // Instruksi system tetap meminta JSON agar tindakan aplikasi tetap terstruktur.
-      if (!parsed || !raw) {
-        result = await env.AI.run("@cf/zai-org/glm-4.7-flash", { ...modelOptions, response_format: { type: "text" } });
-        raw = extractText(result);
-        parsed = parseReply(raw);
-      }
+      // Hindari panggilan model kedua agar satu pesan tidak menunggu inferensi berulang.
       if (!parsed) {
         const plain = raw.replace(/^\u0060\u0060\u0060(?:json)?/i, "").replace(/\u0060\u0060\u0060$/,"").trim();
         return json({ status:"ok", reply: plain.slice(0,3000) || "Maaf, layanan AI belum menghasilkan jawaban. Coba kirim ulang pertanyaanmu.", pending:null });
