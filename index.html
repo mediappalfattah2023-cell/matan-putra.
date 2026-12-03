@@ -601,20 +601,20 @@ $("aiFab").addEventListener("click",()=>aiToggle());$("aiClose").addEventListene
 function aiStatusText(status){return ({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[status]||status;}
 function aiShowConfirmation(pending){
  aiPending=pending;const host=$("aiMessages"),card=document.createElement("div");card.className="ai-confirm";
- const isDelete=pending.operation==="delete";
- const title=document.createElement("strong");title.textContent=isDelete?"Konfirmasi penghapusan absensi":"Konfirmasi pencatatan / perubahan absensi";card.appendChild(title);
- const detail=document.createElement("p");detail.textContent=pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(isDelete?"":" · "+aiStatusText(pending.status));card.appendChild(detail);
- const note=document.createElement("p");note.textContent=isDelete?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui.";card.appendChild(note);
+ const isDelete=pending.operation==="delete",isStudent=pending.operation==="create_student";
+ const title=document.createElement("strong");title.textContent=isStudent?"Konfirmasi penambahan santri":isDelete?"Konfirmasi penghapusan absensi":"Konfirmasi pencatatan / perubahan absensi";card.appendChild(title);
+ const detail=document.createElement("p");detail.textContent=isStudent?pending.student_name+" · Aktif":pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(isDelete?"":" · "+aiStatusText(pending.status));card.appendChild(detail);
+ const note=document.createElement("p");note.textContent=isStudent?"Santri akan ditambahkan ke daftar dengan status Aktif.":isDelete?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui.";card.appendChild(note);
  const actions=document.createElement("div");actions.className="ai-confirm-actions";
- const yes=document.createElement("button");yes.className=isDelete?"danger":"primary";yes.type="button";yes.textContent=isDelete?"Ya, hapus catatan":"Ya, simpan perubahan";
+ const yes=document.createElement("button");yes.className=isDelete?"danger":"primary";yes.type="button";yes.textContent=isStudent?"Ya, tambahkan santri":isDelete?"Ya, hapus catatan":"Ya, simpan perubahan";
  const no=document.createElement("button");no.className="secondary";no.type="button";no.textContent="Batalkan";
- yes.addEventListener("click",async()=>{yes.disabled=true;no.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});aiBubble("assistant",isDelete?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatusText(d.status_absensi)+") tanggal "+d.tanggal+".");aiHistory.push({role:"assistant",content:d.pesan||"Absensi diperbarui."});aiPending=null;card.remove();}catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=false;no.disabled=false;}});
- no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, absensi tidak jadi disimpan.");});
+ yes.addEventListener("click",async()=>{yes.disabled=true;no.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});aiBubble("assistant",isStudent?"Santri "+d.santri+" berhasil ditambahkan dengan status Aktif.":isDelete?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatusText(d.status_absensi)+") tanggal "+d.tanggal+".");aiHistory.push({role:"assistant",content:d.pesan||"Perubahan berhasil."});aiPending=null;card.remove();}catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=false;no.disabled=false;}});
+ no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant",isStudent?"Baik, penambahan santri dibatalkan.":"Baik, perubahan absensi dibatalkan.");});
  actions.append(yes,no);card.appendChild(actions);host.appendChild(card);host.scrollTop=host.scrollHeight;
 }
 $("aiForm").addEventListener("submit",async e=>{
  e.preventDefault();const input=$("aiInput"),button=$("aiSend"),message=input.value.trim();if(!message)return;
- if(aiPending){aiBubble("assistant","Selesaikan dulu konfirmasi absensi sebelumnya, atau batalkan.");return;}
+ if(aiPending){aiBubble("assistant","Selesaikan dulu konfirmasi sebelumnya, atau batalkan.");return;}
  aiBubble("user",message);input.value="";button.disabled=true;const wait=aiBubble("assistant","Sedang berpikir…");
  try{
   const d=await api("/ai/chat",{method:"POST",body:JSON.stringify({message,history:aiHistory.slice(-8)})});
