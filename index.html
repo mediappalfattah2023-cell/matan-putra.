@@ -241,7 +241,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
  <section class="page" id="notifikasi">
   <div class="section-head"><div><h2>Notifikasi</h2><p>Pemberitahuan laporan dan aktivitas aplikasi</p></div><button class="secondary" type="button" onclick="markNotificationsRead()">Tandai dibaca</button></div>
   <div id="notificationList" class="list"><div class="empty">Belum ada notifikasi.</div></div>
-  <div class="panel" style="margin-top:14px"><h3>Suara notifikasi</h3><p class="muted">Aktifkan suara agar perangkat berbunyi saat pemberitahuan baru muncul. Browser perlu aktivasi melalui tombol ini terlebih dahulu.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="notificationSoundToggle" type="button" onclick="toggleNotificationSound()">Aktifkan suara</button><button class="secondary" type="button" onclick="testNotificationSound()">Tes suara</button></div><small id="notificationSoundStatus" class="muted" style="display:block;margin-top:9px"></small></div><div class="panel"><h3>Tentang notifikasi</h3><p class="muted">Notifikasi tersimpan di browser/perangkat ini. Suara hanya terdengar saat aplikasi terbuka. Belum ada pengiriman lewat WhatsApp, SMS, atau push notification.</p></div>
+  <div class="panel" style="margin-top:14px"><h3>Suara notifikasi</h3><p class="muted">Aktifkan suara agar perangkat berbunyi saat pemberitahuan baru muncul. Browser perlu aktivasi melalui tombol ini terlebih dahulu.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="notificationSoundToggle" type="button" onclick="toggleNotificationSound()">Aktifkan suara</button><button class="secondary" type="button" onclick="testNotificationSound()">Tes suara</button><button class="secondary" id="scheduleNotifyToggle" type="button" onclick="enableScheduleNotifications()">Aktifkan notifikasi kegiatan</button></div><small id="notificationSoundStatus" class="muted" style="display:block;margin-top:9px"></small></div><div class="panel"><h3>Tentang notifikasi</h3><p class="muted">Notifikasi tersimpan di browser/perangkat ini. Suara hanya terdengar saat aplikasi terbuka. Belum ada pengiriman lewat WhatsApp, SMS, atau push notification.</p></div>
  </section>
 
  <section class="page" id="info">
@@ -493,7 +493,7 @@ async function downloadReport(id){const p=reportPeriods().find(x=>x.id===id);if(
 const notifKey=()=>"matan_notifications_v1:"+pid();
 const notifSoundKey=()=>"matan_notification_sound_v1:"+pid();
 let notificationAudioContext=null;
-async function playNotificationSound(force=false){if(!force&&localStorage.getItem(notifSoundKey())!=="on")return false;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error("Browser tidak mendukung audio");notificationAudioContext=notificationAudioContext||new C();const ctx=notificationAudioContext;if(ctx.state!=="running")await ctx.resume();if(ctx.state!=="running")throw new Error("Audio belum diizinkan browser");const start=ctx.currentTime+0.03;[0,0.22].forEach((delay,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=i?880:660;gain.gain.setValueAtTime(0.0001,start+delay);gain.gain.exponentialRampToValueAtTime(0.18,start+delay+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+0.19);osc.connect(gain);gain.connect(ctx.destination);osc.start(start+delay);osc.stop(start+delay+0.2)});return true}catch(e){console.warn("Suara notifikasi:",e);return false}}
+async function playNotificationSound(force=false){if(!force&&localStorage.getItem(notifSoundKey())!=="on")return false;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error("Browser tidak mendukung audio");notificationAudioContext=notificationAudioContext||new C();const ctx=notificationAudioContext;if(ctx.state!=="running")await ctx.resume();if(ctx.state!=="running")throw new Error("Audio belum diizinkan browser");const start=ctx.currentTime+0.03;[0,0.16,0.42].forEach((delay,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="square";osc.frequency.value=[1040,780,1180][i];gain.gain.setValueAtTime(0.0001,start+delay);gain.gain.exponentialRampToValueAtTime(0.12,start+delay+0.008);gain.gain.exponentialRampToValueAtTime(0.0001,start+delay+0.085);osc.connect(gain);gain.connect(ctx.destination);osc.start(start+delay);osc.stop(start+delay+0.09)});return true}catch(e){console.warn("Suara notifikasi:",e);return false}}
 async function toggleNotificationSound(){const on=localStorage.getItem(notifSoundKey())==="on";if(on){localStorage.setItem(notifSoundKey(),"off");updateNotificationSoundUI();return}localStorage.setItem(notifSoundKey(),"on");const ok=await playNotificationSound(true);updateNotificationSoundUI();const st=$("notificationSoundStatus");if(st&&!ok)st.textContent="Suara gagal diputar. Pastikan volume media aktif dan izinkan suara di browser."}
 async function testNotificationSound(){localStorage.setItem(notifSoundKey(),"on");const st=$("notificationSoundStatus");if(st)st.textContent="Mencoba memutar suara...";const ok=await playNotificationSound(true);updateNotificationSoundUI();if(st)st.textContent=ok?"Tes suara berhasil. Jika belum terdengar, periksa volume media perangkat.":"Suara gagal diputar. Coba buka aplikasi di Chrome dan izinkan suara."}function updateNotificationSoundUI(){const on=localStorage.getItem(notifSoundKey())==="on",b=$("notificationSoundToggle"),s=$("notificationSoundStatus");if(b)b.textContent=on?"Matikan suara":"Aktifkan suara";if(s)s.textContent=on?"Suara notifikasi aktif di perangkat ini.":"Suara notifikasi sedang nonaktif."}
 function pushNotification(title,message,id){const items=getNotifs();if(items.some(n=>n.id===id))return;items.unshift({id,title,message,date:new Date().toISOString(),read:false});saveNotifs(items.slice(0,50));renderNotifications();playNotificationSound()}
@@ -505,6 +505,37 @@ function renderNotifications(){if(!currentUser)return;let createdReport=false;co
  const list=items.slice(0,50);saveNotifs(list);if(createdReport)playNotificationSound();updateNotificationSoundUI();const unread=list.filter(n=>!n.read).length,b=$("notificationBadge");b.textContent=unread>99?"99+":unread;b.hidden=!unread;
  $("notificationList").innerHTML=list.length?list.map(n=>'<article class="panel notification-item '+(n.read?"read":"unread")+'"><b>'+esc(n.title)+'</b><p>'+esc(n.message)+'</p><small>'+new Date(n.date).toLocaleString("id-ID")+'</small></article>').join(""):'<div class="empty">Belum ada notifikasi.</div>'}
 function markNotificationsRead(){saveNotifs(getNotifs().map(n=>({...n,read:true})));renderNotifications()}
+const scheduleReminderKey=()=>"matan_schedule_reminders_v1:"+pid();
+async function enableScheduleNotifications(){
+ if(!("Notification" in window)){const st=$("notificationSoundStatus");if(st)st.textContent="Browser ini tidak mendukung notifikasi perangkat.";return}
+ try{const permission=await Notification.requestPermission();const st=$("notificationSoundStatus");if(st)st.textContent=permission==="granted"?"Notifikasi perangkat aktif. Pengingat berbunyi 5 menit sebelum kegiatan.": "Izin notifikasi tidak diberikan. Pengingat tetap tampil di aplikasi saat aplikasi terbuka.";updateScheduleNotifyUI()}
+ catch(e){const st=$("notificationSoundStatus");if(st)st.textContent="Izin notifikasi tidak dapat diminta di browser ini."}
+}
+function updateScheduleNotifyUI(){const b=$("scheduleNotifyToggle");if(b&&("Notification" in window)&&Notification.permission==="granted")b.textContent="Notifikasi kegiatan aktif"}
+function checkUpcomingActivities(){
+ if(!currentUser||!Array.isArray(dashboardScheduleCache)||!dashboardScheduleCache.length)return;
+ const now=new Date(),dayName=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(now).toLowerCase();
+ const dayNo=({senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7})[dayName];
+ const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
+ const today=jakartaDate(),sent=(()=>{try{return JSON.parse(localStorage.getItem(scheduleReminderKey())||"[]")}catch{return[]}})();
+ const nowMinutes=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
+ for(const item of dashboardScheduleCache){
+  if(Number(item.hari_nomor)!==dayNo||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(item.mulai||"")))continue;
+  const [h,m]=item.mulai.split(":").map(Number),delta=h*60+m-nowMinutes;
+  const id=today+"_"+item.id+"_"+item.mulai;
+  if(delta<0||delta>5||sent.includes(id))continue;
+  const title="MATAN — kegiatan segera dimulai";
+  const message=String(item.kegiatan||"Kegiatan")+" dimulai pukul "+item.mulai+".";
+  pushNotification(title,message,"schedule_"+id);
+  if("Notification" in window&&Notification.permission==="granted"){try{new Notification("MATAN",{body:message,tag:id,renotify:false})}catch{}}
+  if("speechSynthesis" in window){try{const utter=new SpeechSynthesisUtterance("Matan. "+String(item.kegiatan||"Kegiatan")+" akan segera dimulai.");utter.lang="id-ID";utter.rate=1.05;window.speechSynthesis.cancel();window.speechSynthesis.speak(utter)}catch{}}
+  sent.push(id);
+ }
+ localStorage.setItem(scheduleReminderKey(),JSON.stringify(sent.slice(-100)));
+}
+setInterval(checkUpcomingActivities,15000);
+updateScheduleNotifyUI();
+
 
 /* ===== Akun pengurus ===== */
 async function loadUsers(){const body=$("userRows");if(!currentUser||currentUser.role!=="admin")return;body.innerHTML='<tr><td colspan="5" class="empty">Memuat akun...</td></tr>';
