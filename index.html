@@ -151,6 +151,30 @@ tr:last-child td{border-bottom:0}
 .command-message{font-size:12px;margin-left:10px}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 
+/* ===== Navigasi baru MATAN PUTRA ===== */
+.sidebar{display:none!important}
+.main{margin-left:0}
+.more-wrap{position:relative}
+.more-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--text);font-size:24px;line-height:1;cursor:pointer}
+.more-menu{position:absolute;right:0;top:48px;width:260px;max-height:min(72vh,620px);overflow:auto;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0006;z-index:30}
+.more-menu[hidden]{display:none}
+.more-menu .nav-label{padding:12px 10px 6px}
+.more-menu button{width:100%;display:flex;align-items:center;gap:12px;border:0;border-radius:10px;background:transparent;color:var(--text);padding:11px 10px;text-align:left;font:500 13px var(--body);cursor:pointer}
+.more-menu button:hover{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac)}
+.more-menu button span{width:20px;text-align:center;font-size:16px}
+.more-divider{height:1px;background:var(--line);margin:8px 2px}
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--card) 94%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(18px)}
+.bottom-nav button{border:0;background:transparent;color:var(--muted);border-radius:12px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:500 11px var(--body);cursor:pointer}
+.bottom-nav button span{font-size:19px;line-height:1.1}
+.bottom-nav button.active{color:var(--ac);background:color-mix(in srgb,var(--ac) 11%,transparent);font-weight:700}
+.content{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.profile-panel{display:flex;align-items:center;gap:18px;max-width:560px}
+.profile-panel h2{margin:0 0 5px}.profile-panel p{margin:3px 0}
+.profile-avatar{width:66px;height:66px;flex:none;border-radius:22px;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font:700 27px var(--hd)}
+.monitoring-links{max-width:720px}
+@media(min-width:701px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(520px,calc(100% - 40px));border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}.content{padding-bottom:110px}}
+@media(max-width:700px){.topbar{padding:0 12px}.top-right{gap:8px}.more-menu{right:-2px;width:min(270px,calc(100vw - 24px))}.content{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}.ai-fab{bottom:calc(82px + env(safe-area-inset-bottom,0px))}.ai-panel{bottom:calc(150px + env(safe-area-inset-bottom,0px));height:min(66dvh,560px)}}
+
 @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
 @media(max-width:700px){
 .sidebar{transform:translateX(-100%)}.sidebar.open{transform:none;box-shadow:12px 0 40px #0006}
@@ -216,21 +240,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 </div>
 
 <div id="appRoot" style="display:none">
-<div class="sidebar" id="sidebar">
+<div class="sidebar" id="sidebar" aria-hidden="true">
   <div class="brand"><div class="logo">MP</div><div><h2>MATAN PUTRA</h2><small>STUDENT MANAGEMENT</small></div></div>
-  <div class="nav">
-    <div class="nav-label">MENU UTAMA</div>
-    <button class="active" onclick="showPage('dashboard',this)"><span class="nav-icon">▦</span>Dashboard</button>
-    <button onclick="showPage('santri',this)"><span class="nav-icon">♙</span>Data Santri</button>
-    <button onclick="showPage('absensi',this)"><span class="nav-icon">☑</span>Absensi</button>
-    <button onclick="showPage('jadwal',this)"><span class="nav-icon">▤</span>Jadwal Kegiatan</button>
-    <div class="nav-label">MONITORING</div>
-    <button onclick="showPage('poin',this)"><span class="nav-icon">◇</span>Poin Kedisiplinan</button>
-    <button onclick="showPage('laporan',this)"><span class="nav-icon">▥</span>Laporan</button>
-    <div class="nav-label">PENGATURAN</div>
-    <button onclick="showPage('pengaturan',this)"><span class="nav-icon">⚙</span>Pengaturan</button>
-  </div>
-  <div class="side-bottom">Sistem Kedisiplinan Santri<br>Versi 1.0 · MATAN PUTRA</div>
 </div>
 
 <div class="main">
@@ -240,7 +251,24 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
       <span class="date" id="today"></span>
       <button class="theme-btn" type="button" onclick="toggleTheme(event)" aria-label="Ganti tema siang atau malam">☾</button>
       <div class="user-chip"><span class="avatar" id="userAvatar">U</span><span id="userLabel">Pengguna</span></div>
-      <button class="secondary" onclick="logout()">Keluar</button>
+      <div class="more-wrap">
+        <button class="more-btn" type="button" onclick="toggleMoreMenu(event)" aria-label="Buka menu navigasi" aria-expanded="false">⋮</button>
+        <div class="more-menu" id="moreMenu" hidden>
+          <div class="nav-label">MENU UTAMA</div>
+          <button type="button" onclick="navigateMenu('dashboard')"><span>◈</span>Dashboard</button>
+          <button type="button" onclick="navigateMenu('santri')"><span>♙</span>Data Santri</button>
+          <button type="button" onclick="navigateMenu('absensi')"><span>☑</span>Absensi</button>
+          <button type="button" onclick="navigateMenu('jadwal')"><span>▤</span>Jadwal Kegiatan</button>
+          <div class="nav-label">MONITORING</div>
+          <button type="button" onclick="navigateMenu('poin')"><span>◇</span>Poin Kedisiplinan</button>
+          <button type="button" onclick="navigateMenu('laporan')"><span>▥</span>Laporan</button>
+          <div class="nav-label">PENGATURAN</div>
+          <button type="button" onclick="navigateMenu('pengaturan')"><span>⚙</span>Pengaturan</button>
+          <div class="more-divider"></div>
+          <button type="button" onclick="navigateMenu('profil')"><span>♙</span>Profil Saya</button>
+          <button type="button" onclick="logout()"><span>↪</span>Keluar</button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -327,6 +355,22 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
       <div id="reportList" class="schedule-list"><div class="empty">Memuat periode laporan...</div></div>
     </section>
 
+    <section class="page" id="profil">
+      <div class="section-head"><div><h2>Profil Saya</h2><p>Informasi akun yang sedang digunakan</p></div></div>
+      <div class="panel profile-panel">
+        <div class="profile-avatar" id="profileAvatar">U</div>
+        <div><h2 id="profileName">Pengguna</h2><p id="profileRole" class="muted">Pengurus</p><p class="muted">Akun MATAN PUTRA</p></div>
+      </div>
+    </section>
+
+    <section class="page" id="monitoring">
+      <div class="section-head"><div><h2>Monitoring</h2><p>Pantau kedisiplinan dan laporan santri</p></div></div>
+      <div class="quick-grid monitoring-links">
+        <button class="quick" onclick="showPage('poin')"><span class="qicon">◇</span><b>Poin Kedisiplinan</b><small>Ringkasan poin dan alpa</small></button>
+        <button class="quick" onclick="showPage('laporan')"><span class="qicon">▥</span><b>Laporan</b><small>Rekap per 14 hari</small></button>
+      </div>
+    </section>
+
     <section class="page" id="pengaturan">
       <div class="section-head"><div><h2>Pengaturan Sistem</h2><p>Konfigurasi dasar MATAN PUTRA</p></div></div>
       <div class="panel">
@@ -352,6 +396,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
     <footer>MATAN PUTRA · Sistem Kedisiplinan Santri · 2026</footer>
   </main>
 </div>
+<nav class="bottom-nav" id="bottomNav" aria-label="Navigasi bawah">
+  <button type="button" class="active" data-page="dashboard" onclick="showPage('dashboard',this)"><span>⌂</span><small>Beranda</small></button>
+  <button type="button" data-page="profil" onclick="showPage('profil',this)"><span>♙</span><small>Profil Saya</small></button>
+  <button type="button" data-page="monitoring" onclick="showPage('monitoring',this)"><span>◇</span><small>Monitoring</small></button>
+  <button type="button" data-page="pengaturan" onclick="showPage('pengaturan',this)"><span>⚙</span><small>Pengaturan</small></button>
+</nav>
 </div>
 
 
@@ -414,6 +464,9 @@ function setAuthenticated(user){
  $("loginScreen").style.display="none";$("appRoot").style.display="block";
  $("userLabel").textContent=user.display_name+" · "+(user.role==="admin"?"Admin":"Pengurus");
  $("userAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
+ $("profileName").textContent=user.display_name||"Pengguna";
+ $("profileRole").textContent=user.role==="admin"?"Admin":"Pengurus";
+ $("profileAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
  const acc=$("adminAccountManagement");if(acc)acc.style.display=user.role==="admin"?"":"none";
  if(user.role==="admin")loadUsers();
  loadSchedule();loadStudents();
@@ -462,13 +515,19 @@ function showPage(id,button,fromHistory=false){
  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
  if(button)button.classList.add("active");
  else{const nb=[...document.querySelectorAll(".nav button")].find(b=>b.getAttribute("onclick")?.includes("'"+id+"'"));if(nb)nb.classList.add("active");}
- $("pageTitle").textContent=({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",pengaturan:"Pengaturan"})[id];
- $("sidebar").classList.remove("open");scrollTo({top:0});
+ $("pageTitle").textContent=({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",profil:"Profil Saya",monitoring:"Monitoring",pengaturan:"Pengaturan"})[id]||"MATAN PUTRA";
+ document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
+ closeMoreMenu();$("sidebar").classList.remove("open");scrollTo({top:0});
  if(id==="laporan")loadReports();
  if(id==="poin")loadPoints();
  if(id==="absensi"){const di=$("attendanceDate");if(di&&!di.value)di.value=jakartaDate();loadAttendanceOptions();loadAttendanceHistory();}
 }
 function toggleMenu(){$("sidebar").classList.toggle("open");}
+function toggleMoreMenu(event){event?.stopPropagation();const menu=$("moreMenu");menu.hidden=!menu.hidden;document.querySelector(".more-btn")?.setAttribute("aria-expanded",String(!menu.hidden));}
+function closeMoreMenu(){$("moreMenu").hidden=true;document.querySelector(".more-btn")?.setAttribute("aria-expanded","false");}
+function navigateMenu(id){showPage(id);}
+document.addEventListener("click",event=>{if(!event.target.closest(".more-wrap"))closeMoreMenu();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMoreMenu();});
 
 /* ===== Laporan ===== */
 const REPORT_START="2026-12-01",REPORT_DAYS=14,REPORT_HIDDEN_KEY="matan_hidden_reports_v1";
