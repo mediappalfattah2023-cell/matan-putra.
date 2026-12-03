@@ -321,13 +321,22 @@ async function handle(request, env) {
       if (matched.length > 1) return json({ status:"ok", reply:"Kegiatan yang dimaksud masih ambigu. Sebutkan nama kegiatan yang lebih lengkap ya.", pending:null });
       if (activity || isDhuha) {
         const targetDate = /\bkemarin\b/i.test(message) ? new Date(Date.now() + 7*60*60*1000 - 86400000).toISOString().slice(0,10) : today;
-        const sql = "SELECT st.name AS santri, ac.name AS kegiatan, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' AND " + (activity ? "ac.id=?" : "lower(ac.name) LIKE '%dhuha%'") + " ORDER BY st.name";
-        const result = activity ? await env.DB.prepare(sql).bind(targetDate,activity.id).all() : await env.DB.prepare(sql).bind(targetDate).all();
+        const activityCondition = activity ? "ac.id=?" : "lower(ac.name) LIKE '%dhuha%'";
+        const bindValues = activity ? [targetDate, activity.id] : [targetDate];
+        const absentSql = "SELECT st.name AS santri, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' AND " + activityCondition + " ORDER BY st.name";
+        const absentRows = await env.DB.prepare(absentSql).bind(...bindValues).all();
+        const unrecordedSql = "SELECT st.name AS santri FROM students st WHERE st.active=1 AND NOT EXISTS (SELECT 1 FROM attendance at JOIN activities ac ON ac.id=at.activity_id WHERE at.student_id=st.id AND at.attendance_date=? AND " + activityCondition + ") ORDER BY st.name";
+        const unrecordedRows = await env.DB.prepare(unrecordedSql).bind(...bindValues).all();
         const activityLabel = activity ? activity.name : "Sholat Dhuha";
-        const dateLabel = /\bkemarin\b/i.test(message) ? "kemarin" : "hari ini";
-        const reply = result.results.length
-          ? "Santri yang tercatat tidak mengikuti " + activityLabel + " " + dateLabel + " (" + targetDate + "): " + result.results.map(x => x.santri + (x.note ? " (catatan: " + x.note + ")" : "")).join(", ") + "."
-          : "Belum ada santri yang tercatat berstatus tidak hadir pada " + activityLabel + " " + dateLabel + " (" + targetDate + "). Ini hanya berdasarkan absensi yang sudah tersimpan.";
+        const dateLabel = /\\bkemarin\\b/i.test(message) ? "kemarin" : "hari ini";
+        let reply = absentRows.results.length
+          ? "Santri yang tercatat tidak hadir pada " + activityLabel + " " + dateLabel + " (" + targetDate + "): " + absentRows.results.map(x => x.santri + (x.note ? " (catatan: " + x.note + ")" : "")).join(", ") + "."
+          : "Tidak ada santri yang tercatat berstatus tidak hadir pada " + activityLabel + " " + dateLabel + " (" + targetDate + ").";
+        if (unrecordedRows.results.length) {
+          reply += " Namun, ada " + unrecordedRows.results.length + " santri yang belum memiliki catatan absensi: " + unrecordedRows.results.map(x => x.santri).join(", ") + ". Jadi, belum bisa dipastikan mereka hadir atau tidak sampai absensinya dicatat.";
+        } else {
+          reply += " Semua santri aktif sudah memiliki catatan absensi untuk kegiatan ini.";
+        }
         return json({ status:"ok", reply, pending:null });
       }
     }
