@@ -526,6 +526,7 @@ function aiShowConfirmation(pending){
  const mk=(tag,txt)=>{const el=document.createElement(tag);el.textContent=String(txt??"");return el};
  let title="Konfirmasi absensi",details=[],warning="",yesLabel="Ya, simpan perubahan",danger=false;
  if(op==="create_student"){title="Konfirmasi penambahan santri";details=[pending.student_name,"Status: Aktif"];yesLabel="Ya, tambahkan santri"}
+ else if(op==="update_student"){title="Konfirmasi perubahan nama santri";details=["Nama saat ini: "+pending.student_name,"Nama baru: "+pending.new_student_name];yesLabel="Ya, ubah nama"}
  else if(op==="activate_student"){title="Konfirmasi aktivasi santri";details=[pending.student_name,"Status akan menjadi Aktif"];yesLabel="Ya, aktifkan"}
  else if(op==="deactivate_student"){title="Konfirmasi penonaktifan santri";details=[pending.student_name,"Status akan menjadi Nonaktif"];warning="Riwayat absensi tetap tersimpan.";yesLabel="Ya, nonaktifkan"}
  else if(op==="delete_student"){title="PENGHAPUSAN PERMANEN DATA SANTRI";details=[pending.student_name,"Riwayat absensi terkait: "+Number(pending.attendance_count||0)+" catatan"];warning="PERINGATAN: Data santri dan seluruh riwayat absensinya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.";yesLabel="Hapus permanen";danger=true}
@@ -538,6 +539,7 @@ function aiShowConfirmation(pending){
  yes.addEventListener("click",async()=>{yes.disabled=no.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});let message=d.pesan||"Perubahan berhasil diproses.";
   if(op==="create_student")message="Santri "+(d.santri||pending.student_name)+" berhasil ditambahkan.";
   else if(op==="activate_student")message="Santri "+(d.santri||pending.student_name)+" berhasil diaktifkan kembali.";
+  else if(op==="update_student")message="Nama santri berhasil diubah dari "+(d.santri_lama||pending.student_name)+" menjadi "+(d.santri||pending.new_student_name)+".";
   else if(op==="deactivate_student")message="Santri "+(d.santri||pending.student_name)+" dinonaktifkan. Riwayat absensi tetap tersimpan.";
   else if(op==="delete_student")message="Data santri "+(d.santri||pending.student_name)+" dan "+Number(d.deleted_attendance||0)+" catatan riwayat absensi berhasil dihapus permanen.";
   else if(op==="batch_attendance_partial")message="Catatan tidak hadir "+d.total_tidak_hadir+" santri pada "+d.kegiatan+" tanggal "+d.tanggal+" berhasil disimpan. Catatan santri lain tidak diubah.";
