@@ -61,7 +61,14 @@ button,input,select{font:inherit}button{cursor:pointer}
 .hero-date{text-align:center;border:1px solid var(--line);border-radius:18px;padding:14px 22px;background:color-mix(in srgb,var(--bg) 40%,transparent);z-index:1;flex:none}.hero-date strong{display:block;font-size:36px;line-height:1.1;color:var(--gold)}.hero-date span{font-size:12px;color:var(--muted)}
 .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 14px}.section-head h2{font-size:18px;margin:0}.section-head p{font-size:12px;color:var(--muted);margin:3px 0 0}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.panel,.stat{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);backdrop-filter:blur(12px);min-width:0}.panel{padding:20px;margin-bottom:14px}
+.panel,.stat{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);backdrop-filter:blur(12px);min-width:0;padding:20px;transition:border-color .25s,transform .25s}
+.stat:hover{border-color:var(--ac);transform:translateY(-3px)}
+.stat-label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.08em}
+.stat-value{font:700 38px/1 var(--hd);margin:18px 0 6px;letter-spacing:-.02em}
+.stat-note{font-size:12px;color:var(--muted)}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:30px 0 14px}
+.section-head h2{font:600 19px var(--hd);margin:0;letter-spacing:-.01em}
+.section-head p{font-size:12px;color:var(--muted);margin:4px 0 0}.panel{padding:20px;margin-bottom:14px}
 .stat{padding:18px;cursor:pointer;transition:border-color .2s,transform .2s}.stat:hover{border-color:var(--ac);transform:translateY(-2px)}
 .stat-label{font-size:12px;color:var(--muted);font-weight:600}.stat-value{font-size:34px;font-weight:800;line-height:1;margin:12px 0 5px;letter-spacing:-.02em}.stat-note{font-size:12px;color:var(--muted)}
 .columns{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}.columns .panel{margin:0}
@@ -71,7 +78,15 @@ button,input,select{font:inherit}button{cursor:pointer}
 .item{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:8px 12px;padding:13px;border:1px solid var(--line);border-radius:14px;min-width:0}.item:hover{border-color:var(--ac)}
 .time{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);border-radius:9px;padding:9px 6px;font-size:12px;font-weight:700;text-align:center;white-space:nowrap}
 .info{min-width:0;overflow-wrap:anywhere}.info strong{display:block;font-size:14px}.info small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.day-tag{grid-column:2;background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);padding:5px 10px;border-radius:8px;font-size:12px;font-weight:700;justify-self:start;max-width:100%;overflow-wrap:anywhere}
+.schedule-list{display:flex;flex-direction:column;gap:10px}
+.schedule-item{display:flex;align-items:center;gap:13px;padding:12px;border:1px solid var(--line);border-radius:14px;transition:border-color .2s;min-width:0}
+.schedule-item:hover{border-color:var(--ac)}
+.schedule-time{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);border-radius:9px;padding:10px 8px;font-size:11px;font-weight:700;min-width:104px;text-align:center;white-space:nowrap}
+.schedule-info{flex:1;min-width:0}
+.schedule-info strong{display:block;font-size:14px}
+.schedule-info small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.day-tag{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);padding:5px 10px;border-radius:7px;font-size:11px;font-weight:700;flex:0 1 auto;max-width:48%;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){.schedule-item{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px 10px}.schedule-time{grid-column:1;grid-row:1}.schedule-info{grid-column:2;grid-row:1}.day-tag{grid-column:1 / -1;max-width:100%;justify-self:start}}
 .quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .quick{padding:15px 13px;background:transparent;border:1px solid var(--line);border-radius:16px;text-align:left;color:var(--text)}.quick:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 7%,transparent)}.quick b{display:block;font-size:13px;margin:6px 0 2px}.quick small{font-size:12px;color:var(--muted)}.qicon{font-size:20px;color:var(--ac)}
 .notice{background:color-mix(in srgb,var(--gold) 9%,transparent);border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);border-radius:13px;padding:12px 14px;color:var(--gold);font-size:12px;line-height:1.7;margin:0 0 14px}
@@ -86,6 +101,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .info-content h3{margin:20px 0 6px;color:var(--ac);font-size:15px}.info-content h3:first-child{margin-top:0}.info-content p{margin:0 0 10px;font-size:13px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 .ai-fab{position:fixed;right:18px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px));z-index:40;width:54px;height:54px;border:0;border-radius:50%;background:linear-gradient(145deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#000));color:var(--ac-ink);font-size:24px;box-shadow:0 8px 28px #0006}
+.ai-fab:after{content:"Ai Matan Putra";position:absolute;right:0;top:-18px;white-space:nowrap;font:600 9px "DM Sans",sans-serif;letter-spacing:.08em;color:var(--muted)}
 .ai-panel{position:fixed;right:18px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px));z-index:41;width:min(390px,calc(100vw - 24px));height:min(560px,calc(100dvh - var(--nav) - 100px));background:var(--bg);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 60px #0008;display:flex;flex-direction:column;overflow:hidden}.ai-panel[hidden],.ai-fab[hidden]{display:none}
 .ai-head{padding:13px 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--deep)}.ai-head strong{display:block;font-size:14px}.ai-head small{color:var(--muted);font-size:12px}.ai-close{border:0;background:transparent;color:var(--muted);font-size:24px}
 .ai-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -460,7 +476,7 @@ function renderSchedule(items){
  const priority=["Ngaji Pagi","Sholat Dhuha","Ngaji Amm","Belajar/Musyawarah"],norm=v=>String(v||"").trim().toLocaleLowerCase("id").replace(/\s+/g," "),g=new Map();
  items.forEach(x=>{const name=priority.find(n=>norm(n)===norm(x.kegiatan));if(!name)return;if(!g.has(name))g.set(name,{kegiatan:name,days:[],teachers:[],times:[]});const it=g.get(name);
   if(x.hari&&!it.days.includes(x.hari))it.days.push(x.hari);const t=(x.mulai||"")+" – "+(x.selesai||"");if(!it.times.includes(t))it.times.push(t);const th=String(x.pengajar||"").trim();if(th&&th!=="Pengajar belum ditentukan"&&!it.teachers.includes(th))it.teachers.push(th)});
- const html=priority.map(n=>g.get(n)).filter(Boolean).map(x=>'<div class="item"><div class="time">'+esc(x.times.join(", "))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.teachers.join(", ")||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+esc(x.days.join(", ")||"—")+'</span></div>').join("");
+ const html=priority.map(n=>g.get(n)).filter(Boolean).map(x=>'<div class="schedule-item"><div class="schedule-time">'+esc(x.times.join(", "))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.teachers.join(", ")||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+esc(x.days.join(", ")||"—")+'</span></div>').join("");
  $("allSchedule").innerHTML=html||'<div class="empty">Belum ada kegiatan pokok yang terdaftar.</div>'}
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
 
