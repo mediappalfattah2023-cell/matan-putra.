@@ -481,7 +481,7 @@ function renderSchedule(items){
  const order=["Ngaji Pagi","Sholat Dhuha","Ngaji Amm","Belajar/Musyawarah"];
  const rows=[...groups.values()].sort((a,b)=>{const ia=order.indexOf(a.kegiatan),ib=order.indexOf(b.kegiatan);return (ia<0?99:ia)-(ib<0?99:ib)});
  $("totalActivities").textContent=rows.length;
- const out=rows.map(x=>'<div class="schedule-item"><div class="schedule-time">'+esc((x.mulai||"—")+" – "+(x.selesai||"—"))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(x.teachers.join(", ")||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+esc(x.days.join(", "))+'</span></div>').join("");
+ const out=rows.map(x=>'<div class="schedule-item"><div class="schedule-time">'+esc((x.mulai||"—")+" – "+(x.selesai||"—"))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(x.teachers.join(", "))+'</small></div><span class="day-tag">'+esc(x.days.join(", "))+'</span></div>').join("");
  $("allSchedule").innerHTML=out||'<div class="empty">Belum ada jadwal kegiatan yang terdaftar.</div>';
 }
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
@@ -502,7 +502,7 @@ async function loadDashboard(){
   const day=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(new Date()).toLowerCase().slice(0,3);
   const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
   const todays=jadwal.filter(x=>String(x.hari||"").toLowerCase().slice(0,3)===day).sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai)));
-  const nxt=todays.find(x=>String(x.mulai)>=hm),lastEnd=todays.reduce((m,x)=>String(x.selesai||"")>m?String(x.selesai||""):m,"");$("dNext").textContent=nxt?"Berikutnya: "+nxt.kegiatan:"";const scheduleFinished=!!lastEnd&&hm>=lastEnd;$("dSchedulePanel").hidden=scheduleFinished;$("dSchedule").innerHTML=!scheduleFinished&&todays.length?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar||"Pengajar belum ditentukan")+'</small></div></div>').join(""):'<div class="empty">Tidak ada kegiatan terjadwal hari ini.</div>';
+  const nxt=todays.find(x=>String(x.mulai)>=hm),lastEnd=todays.reduce((m,x)=>String(x.selesai||"")>m?String(x.selesai||""):m,"");$("dNext").textContent=nxt?"Berikutnya: "+nxt.kegiatan:"";const scheduleFinished=!!lastEnd&&hm>=lastEnd;$("dSchedulePanel").hidden=scheduleFinished;$("dSchedule").innerHTML=!scheduleFinished&&todays.length?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar||"")+'</small></div></div>').join(""):'<div class="empty">Tidak ada kegiatan terjadwal hari ini.</div>';
  }catch(e){$("dToday").textContent="Sebagian data gagal dimuat: "+e.message}
 }
 
