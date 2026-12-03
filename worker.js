@@ -291,7 +291,9 @@ async function handle(request, env) {
     } catch {
       return json({ status: "error", pesan: "Username sudah digunakan atau data akun tidak valid." }, 409);
     }
-    await audit(env, user.id, "user.create", { username, role: newRole });
+    // Akun sudah tersimpan; kegagalan audit tidak boleh membatalkan respons sukses.
+    try { await audit(env, user.id, "user.create", { username, role: newRole }); }
+    catch (error) { console.error("Audit user.create gagal:", error); }
     return json({ status: "ok", pesan: "Akun berhasil dibuat." }, 201);
   }
 
