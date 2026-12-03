@@ -601,13 +601,14 @@ $("aiFab").addEventListener("click",()=>aiToggle());$("aiClose").addEventListene
 function aiStatusText(status){return ({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[status]||status;}
 function aiShowConfirmation(pending){
  aiPending=pending;const host=$("aiMessages"),card=document.createElement("div");card.className="ai-confirm";
- const title=document.createElement("strong");title.textContent="Konfirmasi pencatatan absensi";card.appendChild(title);
- const detail=document.createElement("p");detail.textContent=pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+" · "+aiStatusText(pending.status);card.appendChild(detail);
- const note=document.createElement("p");note.textContent="Data belum disimpan. Periksa rincian sebelum menyetujui.";card.appendChild(note);
+ const isDelete=pending.operation==="delete";
+ const title=document.createElement("strong");title.textContent=isDelete?"Konfirmasi penghapusan absensi":"Konfirmasi pencatatan / perubahan absensi";card.appendChild(title);
+ const detail=document.createElement("p");detail.textContent=pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(isDelete?"":" · "+aiStatusText(pending.status));card.appendChild(detail);
+ const note=document.createElement("p");note.textContent=isDelete?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui.";card.appendChild(note);
  const actions=document.createElement("div");actions.className="ai-confirm-actions";
- const yes=document.createElement("button");yes.className="primary";yes.type="button";yes.textContent="Ya, simpan";
+ const yes=document.createElement("button");yes.className=isDelete?"danger":"primary";yes.type="button";yes.textContent=isDelete?"Ya, hapus catatan":"Ya, simpan perubahan";
  const no=document.createElement("button");no.className="secondary";no.type="button";no.textContent="Batalkan";
- yes.addEventListener("click",async()=>{yes.disabled=true;no.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});aiBubble("assistant","Berhasil dicatat: "+d.santri+" — "+d.kegiatan+" ("+aiStatusText(d.status_absensi)+") tanggal "+d.tanggal+".");aiHistory.push({role:"assistant",content:"Absensi berhasil disimpan."});aiPending=null;card.remove();}catch(e){aiBubble("assistant","Belum berhasil disimpan: "+e.message);yes.disabled=false;no.disabled=false;}});
+ yes.addEventListener("click",async()=>{yes.disabled=true;no.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});aiBubble("assistant",isDelete?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatusText(d.status_absensi)+") tanggal "+d.tanggal+".");aiHistory.push({role:"assistant",content:d.pesan||"Absensi diperbarui."});aiPending=null;card.remove();}catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=false;no.disabled=false;}});
  no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, absensi tidak jadi disimpan.");});
  actions.append(yes,no);card.appendChild(actions);host.appendChild(card);host.scrollTop=host.scrollHeight;
 }
