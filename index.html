@@ -490,19 +490,12 @@ function renderSchedule(items){
   const da=Number(a.hari_nomor)||days.indexOf(a.hari),db=Number(b.hari_nomor)||days.indexOf(b.hari);
   return da-db||String(a.mulai||"").localeCompare(String(b.mulai||""))||String(a.kegiatan||"").localeCompare(String(b.kegiatan||""));
  });
- const grouped=new Map();
- rows.forEach(x=>{
-  const key=String(x.id||x.kegiatan||"");
-  if(!grouped.has(key))grouped.set(key,{...x,days:[]});
-  const g=grouped.get(key),day=days[Number(x.hari_nomor)]||x.hari||"";
-  if(day&&!g.days.some(y=>y.day===day))g.days.push({day,teacher:x.pengajar||""});
- });
- const activities=[...grouped.values()].sort((a,b)=>String(a.mulai||"").localeCompare(String(b.mulai||""))||String(a.kegiatan||"").localeCompare(String(b.kegiatan||"")));
- $("totalActivities").textContent=activities.length;
- const out=activities.map(x=>{
-  const detail=x.days.map(y=>y.teacher?y.day+" — "+y.teacher:y.day).join(" · ")||"Jadwal belum diatur";
-  const extra=x.kegiatan==="Belajar/Musyawarah"?" · Semua santri Matan Putra":"";
-  return '<div class="schedule-item"><div class="schedule-time">'+esc((x.mulai||"—")+" – "+(x.selesai||"—"))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(detail+extra)+'</small></div><span class="day-tag">'+esc(x.days.length+" hari")+'</span></div>';
+ const total=new Set(rows.map(x=>x.kegiatan)).size;
+ $("totalActivities").textContent=total;
+ const out=rows.map(x=>{
+  const day=days[Number(x.hari_nomor)]||x.hari||"";
+  const teacher=x.pengajar||(x.kegiatan==="Belajar/Musyawarah"?"Semua santri Matan Putra":"");
+  return '<div class="schedule-item"><div class="schedule-time">'+esc((x.mulai||"—")+" – "+(x.selesai||"—"))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(teacher)+'</small></div><span class="day-tag">'+esc(day)+'</span></div>';
  }).join("");
  $("allSchedule").innerHTML=out||'<div class="empty">Belum ada jadwal kegiatan yang terdaftar.</div>';
 }
