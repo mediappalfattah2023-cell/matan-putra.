@@ -3,6 +3,8 @@ import { build } from "esbuild";
 
 await mkdir("www", { recursive: true });
 await copyFile("index.html", "www/index.html");
+await copyFile("brand-mark.svg", "www/brand-mark.svg");
+await copyFile("brand-icon.svg", "www/brand-icon.svg");
 await build({
   entryPoints: ["native-notifications.js"],
   bundle: true,
