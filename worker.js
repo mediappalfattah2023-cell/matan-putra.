@@ -807,7 +807,7 @@ async function handle(request, env) {
 async function resetMonthlyAttendance(env, now = new Date()) {
   const jakarta = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
   if (jakarta.getDate() !== 1) return { skipped: true };
-  const cutoff = jakarta.getFullYear() + "-" + String(jakarta.getMonth()).padStart(2, "0") + "-01";
+  const cutoff = jakarta.getFullYear() + "-" + String(jakarta.getMonth() + 1).padStart(2, "0") + "-01";
   const result = await env.DB.prepare("DELETE FROM attendance WHERE attendance_date < ?").bind(cutoff).run();
   console.log("MATAN PUTRA monthly attendance reset", { cutoff, deleted: result.meta?.changes || 0 });
   return { cutoff, deleted: result.meta?.changes || 0 };
