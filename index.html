@@ -428,7 +428,7 @@ const TITLES={dashboard:"Beranda",santri:"Data Santri",absensi:"Absensi",jadwal:
 function showPage(id,_b,fromHistory=false){
  if(!$(id)||!TITLES[id])return;
  if(!fromHistory){try{history.pushState({matanPage:id},"","#"+id)}catch{}}
- document.querySelectorAll("#appRoot .page").forEach(p=>{const selected=p.id===id;p.classList.toggle("active",selected);p.hidden=!selected;p.style.display=selected?"block":"none"});
+ document.querySelectorAll(".page").forEach(p=>{const selected=p.id===id;p.classList.toggle("active",selected);p.hidden=!selected;p.style.display=selected?"block":"none"});
  $("pageTitle").textContent=TITLES[id];
  document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
  closeMoreMenu();scrollTo({top:0});
