@@ -53,22 +53,15 @@ button,input,select{font:inherit}button{cursor:pointer}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--bg) 88%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(18px)}
 .bottom-nav button{border:0;background:transparent;color:var(--muted);border-radius:12px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500}.bottom-nav button span{font-size:19px;line-height:1.1}.bottom-nav button.active{color:var(--ac);background:color-mix(in srgb,var(--ac) 11%,transparent);font-weight:700}
 .content{max-width:1200px;margin:auto;padding:26px 28px calc(110px + env(safe-area-inset-bottom,0px))}
-.page{display:none}.page.active{display:block;animation:rise .35s both}.page[hidden]{display:none!important}
+.page{display:none}.page.active{display:block;animation:rise .35s both}
 .hero{border:1px solid var(--line);border-radius:24px;padding:30px;display:flex;justify-content:space-between;align-items:center;gap:18px;background:linear-gradient(120deg,var(--deep),color-mix(in srgb,var(--deep) 35%,var(--bg)));position:relative;overflow:hidden}
 .hero:after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);box-shadow:0 0 0 28px color-mix(in srgb,var(--gold) 6%,transparent),0 0 0 56px color-mix(in srgb,var(--gold) 3%,transparent);pointer-events:none}
 .pill{display:inline-block;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px}
 .hero h1{font-size:clamp(26px,4.2vw,42px);line-height:1.1;letter-spacing:-.025em;margin:14px 0 8px}.hero p{color:var(--muted);margin:0;max-width:46ch}
 .hero-date{text-align:center;border:1px solid var(--line);border-radius:18px;padding:14px 22px;background:color-mix(in srgb,var(--bg) 40%,transparent);z-index:1;flex:none}.hero-date strong{display:block;font-size:36px;line-height:1.1;color:var(--gold)}.hero-date span{font-size:12px;color:var(--muted)}
 .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 14px}.section-head h2{font-size:18px;margin:0}.section-head p{font-size:12px;color:var(--muted);margin:3px 0 0}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.panel,.stat{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);backdrop-filter:blur(12px);min-width:0;padding:20px;transition:border-color .25s,transform .25s}
-.stat:hover{border-color:var(--ac);transform:translateY(-3px)}
-.stat-label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.08em}
-.stat-value{font:700 38px/1 var(--hd);margin:18px 0 6px;letter-spacing:-.02em}
-.stat-note{font-size:12px;color:var(--muted)}
-.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:30px 0 14px}
-.section-head h2{font:600 19px var(--hd);margin:0;letter-spacing:-.01em}
-.section-head p{font-size:12px;color:var(--muted);margin:4px 0 0}.panel{padding:20px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.panel,.stat{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);backdrop-filter:blur(12px);min-width:0}.panel{padding:20px;margin-bottom:14px}
 .stat{padding:18px;cursor:pointer;transition:border-color .2s,transform .2s}.stat:hover{border-color:var(--ac);transform:translateY(-2px)}
 .stat-label{font-size:12px;color:var(--muted);font-weight:600}.stat-value{font-size:34px;font-weight:800;line-height:1;margin:12px 0 5px;letter-spacing:-.02em}.stat-note{font-size:12px;color:var(--muted)}
 .columns{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}.columns .panel{margin:0}
@@ -78,15 +71,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .item{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:8px 12px;padding:13px;border:1px solid var(--line);border-radius:14px;min-width:0}.item:hover{border-color:var(--ac)}
 .time{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);border-radius:9px;padding:9px 6px;font-size:12px;font-weight:700;text-align:center;white-space:nowrap}
 .info{min-width:0;overflow-wrap:anywhere}.info strong{display:block;font-size:14px}.info small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.schedule-list{display:flex;flex-direction:column;gap:10px}
-.schedule-item{display:flex;align-items:center;gap:13px;padding:12px;border:1px solid var(--line);border-radius:14px;transition:border-color .2s;min-width:0}
-.schedule-item:hover{border-color:var(--ac)}
-.schedule-time{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);border-radius:9px;padding:10px 8px;font-size:11px;font-weight:700;min-width:104px;text-align:center;white-space:nowrap}
-.schedule-info{flex:1;min-width:0}
-.schedule-info strong{display:block;font-size:14px}
-.schedule-info small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.day-tag{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);padding:5px 10px;border-radius:7px;font-size:11px;font-weight:700;flex:0 1 auto;max-width:48%;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
-@media(max-width:700px){.schedule-item{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px 10px}.schedule-time{grid-column:1;grid-row:1}.schedule-info{grid-column:2;grid-row:1}.day-tag{grid-column:1 / -1;max-width:100%;justify-self:start}}
+.day-tag{grid-column:2;background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);padding:5px 10px;border-radius:8px;font-size:12px;font-weight:700;justify-self:start;max-width:100%;overflow-wrap:anywhere}
 .quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .quick{padding:15px 13px;background:transparent;border:1px solid var(--line);border-radius:16px;text-align:left;color:var(--text)}.quick:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 7%,transparent)}.quick b{display:block;font-size:13px;margin:6px 0 2px}.quick small{font-size:12px;color:var(--muted)}.qicon{font-size:20px;color:var(--ac)}
 .notice{background:color-mix(in srgb,var(--gold) 9%,transparent);border:1px solid color-mix(in srgb,var(--gold) 28%,transparent);border-radius:13px;padding:12px 14px;color:var(--gold);font-size:12px;line-height:1.7;margin:0 0 14px}
@@ -101,7 +86,6 @@ button,input,select{font:inherit}button{cursor:pointer}
 .info-content h3{margin:20px 0 6px;color:var(--ac);font-size:15px}.info-content h3:first-child{margin-top:0}.info-content p{margin:0 0 10px;font-size:13px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 .ai-fab{position:fixed;right:18px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px));z-index:40;width:54px;height:54px;border:0;border-radius:50%;background:linear-gradient(145deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#000));color:var(--ac-ink);font-size:24px;box-shadow:0 8px 28px #0006}
-.ai-fab:after{content:"Ai Matan Putra";position:absolute;right:0;top:-18px;white-space:nowrap;font:600 9px "DM Sans",sans-serif;letter-spacing:.08em;color:var(--muted)}
 .ai-panel{position:fixed;right:18px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px));z-index:41;width:min(390px,calc(100vw - 24px));height:min(560px,calc(100dvh - var(--nav) - 100px));background:var(--bg);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 60px #0008;display:flex;flex-direction:column;overflow:hidden}.ai-panel[hidden],.ai-fab[hidden]{display:none}
 .ai-head{padding:13px 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:var(--deep)}.ai-head strong{display:block;font-size:14px}.ai-head small{color:var(--muted);font-size:12px}.ai-close{border:0;background:transparent;color:var(--muted);font-size:24px}
 .ai-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
@@ -114,18 +98,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 @media(max-width:700px){.topbar{padding-left:12px;padding-right:12px}.date,.user-chip span:last-child{display:none}.top-right{gap:7px}.content{padding:16px 14px calc(110px + env(safe-area-inset-bottom,0px))}.hero{padding:22px 18px;flex-direction:column;align-items:flex-start}.form-grid{grid-template-columns:1fr}.more-menu{width:min(270px,calc(100vw - 24px));right:-2px}.item{grid-template-columns:minmax(0,1fr)}.day-tag{grid-column:1}.time{justify-self:start}.ai-panel{right:10px;left:10px;width:auto}.stat-value{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
-
-/* Pastikan hanya satu halaman aplikasi yang tampil */
-#appRoot .page{display:none!important}
-#appRoot .page.active{display:block!important}
-/* Perbaikan akses cepat pada layar ponsel */
-@media(max-width:700px){
- .quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:26px}
- .quick{min-width:0;min-height:112px;padding:14px 12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;white-space:normal}
- .quick b{line-height:1.35;overflow-wrap:anywhere}
- .quick small{line-height:1.45;overflow-wrap:anywhere}
- .content{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
-}
+/* Poles desain */
+.stat{position:relative;overflow:hidden}.stat:before{content:"";position:absolute;left:0;top:0;right:0;height:2px;background:linear-gradient(90deg,var(--ac),var(--gold));opacity:.7}
+tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,var(--ac) 6%,transparent)}
+.table-wrap{scrollbar-width:thin}
+.item{background:color-mix(in srgb,var(--bg) 35%,transparent)}
+.hero h1{background:linear-gradient(120deg,var(--text) 55%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+@media(min-width:1024px){.content{padding-top:34px}.columns{gap:18px}.stats{gap:16px}}
 </style>
 </head>
 <body>
@@ -182,16 +161,20 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
    <div><span class="pill" id="greeting">Assalamu'alaikum</span><h1>Selamat datang di<br>Matan Putra</h1><p>Kelola data santri, absensi, dan kedisiplinan dalam satu tempat.</p></div>
    <div class="hero-date"><strong id="dayNumber">--</strong><span id="monthName"></span></div>
   </div>
-  <div class="section-head"><div><h2>Ringkasan hari ini</h2></div><button class="secondary" type="button" onclick="loadDashboard()">Muat ulang</button></div>
+  <div class="section-head"><div><h2>Ringkasan hari ini</h2><p id="dToday">Memuat data...</p></div><button class="secondary" type="button" onclick="loadDashboard()">Muat ulang</button></div>
   <div class="stats">
    <div class="stat" role="button" tabindex="0" onclick="showPage('santri')" onkeydown="kbd(event,'santri')"><div class="stat-label">Total santri aktif</div><div class="stat-value" id="totalSantri">-</div><div class="stat-note">Terdaftar di sistem</div></div>
-   <div class="stat" role="button" tabindex="0" onclick="showPage('jadwal')" onkeydown="kbd(event,'jadwal')"><div class="stat-label">Jadwal Kegiatan Inti</div><div class="stat-value" id="totalActivities">4</div><div class="stat-note">Lihat seluruh jadwal</div></div>
+   <div class="stat" role="button" tabindex="0" onclick="showPage('jadwal')" onkeydown="kbd(event,'jadwal')"><div class="stat-label">Kegiatan inti</div><div class="stat-value" id="dCore">-</div><div class="stat-note">Program kegiatan utama</div></div>
+   <div class="stat" role="button" tabindex="0" onclick="showPage('absensi')" onkeydown="kbd(event,'absensi')"><div class="stat-label">Catatan hadir</div><div class="stat-value" id="dPresent">-</div><div class="stat-note">Absensi hari ini</div></div>
+   <div class="stat" role="button" tabindex="0" onclick="showPage('absensi')" onkeydown="kbd(event,'absensi')"><div class="stat-label">Catatan tidak hadir</div><div class="stat-value" id="dAbsent">-</div><div class="stat-note">Alpa, izin, dan sakit</div></div>
    <div class="stat" role="button" tabindex="0" onclick="showPage('poin')" onkeydown="kbd(event,'poin')"><div class="stat-label">Persentase kehadiran</div><div class="stat-value" id="dPct">-</div><div class="stat-note" id="dPoints">Poin kedisiplinan: -</div></div>
   </div>
-  <section class="panel" id="dSchedulePanel" hidden style="margin:18px 0">
-   <div class="section-head"><div><h2>Jadwal Kegiatan Hari Ini</h2><p id="dScheduleDate">Agenda sesuai hari ini</p></div></div>
-   <div class="list" id="dSchedule"></div>
-  </section>
+  <div class="section-head"><div><h2>Aktivitas</h2><p>Dihitung dari data absensi hari ini</p></div></div>
+  <div class="columns">
+   <div class="panel"><div class="ptitle"><h3>Statistik kehadiran</h3><span id="dTotalRec"></span></div><div class="bars" id="dBars"><div class="empty">Memuat...</div></div></div>
+   <div class="panel"><div class="ptitle"><h3>Kegiatan hari ini</h3><span id="dNext"></span></div><div class="list" id="dSchedule"><div class="empty">Memuat...</div></div></div>
+  </div>
+  <div class="panel" style="margin-top:14px"><div class="ptitle"><h3>Absensi terbaru</h3><span>Hari ini</span></div><div class="list" id="dRecent"><div class="empty">Memuat...</div></div></div>
   <div class="section-head"><div><h2>Akses cepat</h2></div></div>
   <div class="quick-grid">
    <button class="quick" onclick="showPage('absensi')"><span class="qicon">☑</span><b>Input absensi</b><small>Catat kehadiran santri</small></button>
@@ -202,8 +185,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
  </section>
 
  <section class="page" id="santri">
-  <div class="section-head"><div><h2>Data Santri</h2><p>Daftar peserta didik Matan Putra</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="search" id="studentSearch" placeholder="Cari nama santri..." aria-label="Cari santri"><button class="primary" type="button" onclick="addStudent()">+ Input santri</button></div></div>
-  <div class="panel"><div class="table-wrap"><table><thead><tr><th>No.</th><th>Nama santri</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="studentRows"><tr><td colspan="4" class="empty">Memuat data...</td></tr></tbody></table></div></div>
+  <div class="section-head"><div><h2>Data Santri</h2><p>Daftar peserta didik Matan Putra</p></div><input class="search" id="studentSearch" placeholder="Cari nama santri..." aria-label="Cari santri"></div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>No.</th><th>Nama santri</th><th>Status</th></tr></thead><tbody id="studentRows"><tr><td colspan="3" class="empty">Memuat data...</td></tr></tbody></table></div></div>
  </section>
 
  <section class="page" id="absensi">
@@ -214,7 +197,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
  </section>
 
  <section class="page" id="jadwal">
-  <div class="section-head"><div><h2>Jadwal Kegiatan</h2><p>Agenda rutin Matan Putra</p></div></div>
+  <div class="section-head"><div><h2>Jadwal Kegiatan</h2><p id="jadwalCount">Agenda rutin Matan Putra</p></div></div>
   <div class="panel"><div class="list" id="allSchedule"><div class="empty">Memuat jadwal...</div></div></div>
  </section>
 
@@ -263,75 +246,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
  <section class="page" id="info">
   <div class="section-head"><div><h2>Info Aplikasi</h2><p>Panduan penggunaan Matan Putra</p></div></div>
   <div class="panel info-content">
-   <h3>1. Mengenal MATAN PUTRA</h3>
-   <p>MATAN PUTRA adalah sistem pengelolaan kegiatan dan kedisiplinan santri. Aplikasi ini menyatukan data santri, pencatatan kehadiran, jadwal kegiatan, pemantauan alpa, perhitungan poin, serta penyusunan laporan dalam satu tempat. Data yang ditampilkan berasal dari database aplikasi sehingga pengurus dapat memeriksa catatan yang sudah tersimpan.</p>
-   <p>Gunakan akun masing-masing. Hak akses mengikuti peran akun yang diberikan oleh Admin. Perubahan data penting dilakukan melalui proses pemeriksaan dan konfirmasi agar kesalahan pencatatan dapat dikurangi.</p>
-
-   <h3>2. Beranda</h3>
-   <p>Beranda merupakan halaman ringkasan kondisi sistem. Bagian atas menampilkan salam, tanggal, dan identitas aplikasi. Bagian Ringkasan hari ini menampilkan jumlah santri aktif, jumlah catatan hadir, jumlah catatan tidak hadir, serta persentase kehadiran berdasarkan catatan pada tanggal berjalan.</p>
-   <p>Bagian Aktivitas menyajikan statistik kehadiran dan daftar kegiatan yang berlangsung hari itu. Bagian Absensi terbaru menampilkan catatan yang baru masuk sehingga pengurus dapat melakukan pemeriksaan cepat. Angka ringkasan mengikuti data yang tersimpan; apabila ada perubahan absensi, gunakan tombol Muat ulang untuk mengambil data terbaru.</p>
-   <p>Beranda juga menyediakan akses cepat menuju Input absensi, Data santri, Jadwal kegiatan, dan Unduh laporan. Jadwal lengkap tetap dapat dibuka dari menu Jadwal Kegiatan.</p>
-
-   <h3>3. Data Santri</h3>
-   <p>Halaman Data Santri berisi daftar santri yang tercatat dalam sistem. Gunakan kolom pencarian untuk menemukan nama tertentu. Periksa ejaan nama sebelum melakukan pencatatan karena nama yang mirip dapat menyebabkan salah pilih.</p>
-   <p>Status aktif menunjukkan santri yang masuk dalam daftar aktif. Riwayat absensi santri yang dinonaktifkan tetap disimpan sebagai arsip data dan tidak otomatis dihapus. Penambahan atau penonaktifan santri melalui Asisten AI akan menampilkan konfirmasi terlebih dahulu.</p>
-
-   <h3>4. Absensi Santri</h3>
-   <p>Halaman Absensi digunakan untuk mencatat kehadiran berdasarkan santri, kegiatan, tanggal, dan status. Status yang tersedia adalah Hadir, Alpa, Izin, dan Sakit. Pastikan kegiatan serta tanggal yang dipilih benar sebelum menyimpan.</p>
-   <p>Setelah mengisi data, periksa ringkasan konfirmasi. Simpan hanya jika nama santri, kegiatan, tanggal, dan status sudah sesuai. Riwayat absensi pada halaman ini membantu memeriksa catatan yang telah tersimpan pada tanggal yang dipilih.</p>
-   <p>Jika catatan untuk santri, kegiatan, dan tanggal yang sama sudah ada, pencatatan ulang dapat memperbarui status catatan tersebut, bukan membuat catatan ganda. Karena itu, periksa riwayat terlebih dahulu sebelum mengulang penyimpanan.</p>
-
-   <h3>5. Rekap Absensi Sekaligus</h3>
-   <p>Pengurus dapat meminta Asisten AI membuat rekap satu kegiatan dengan cukup menyebutkan nama-nama santri yang tidak hadir. Dalam mode rekap ini, semua santri aktif yang tidak disebutkan dalam daftar ketidakhadiran akan dicatat sebagai Hadir untuk kegiatan dan tanggal tersebut.</p>
-   <p>Contoh: “Rekap Sholat Dhuha hari ini, yang tidak hadir Adit dan Budi.” Sistem akan menyiapkan Adit dan Budi sebagai Alpa, sedangkan santri aktif lainnya sebagai Hadir. Untuk aturan rekap otomatis ini, sebutkan hanya nama santri yang tidak hadir; semua nama lain akan ditandai Hadir.</p>
-   <p>Sebelum disimpan, AI harus menampilkan kegiatan, tanggal, jumlah santri yang akan ditandai Hadir, dan daftar nama yang tidak hadir. Periksa seluruh rincian. Rekap baru ditulis ke database setelah tombol konfirmasi ditekan. Jika ada nama yang tidak cocok atau kegiatan belum jelas, lengkapi informasinya terlebih dahulu.</p>
-
-   <h3>6. Monitoring</h3>
-   <p>Monitoring membantu pengurus memantau kedisiplinan dan menyediakan formulir input absensi. Pilih santri, kegiatan, tanggal, serta status dengan teliti. Halaman ini juga menyediakan jalan cepat menuju Poin Kedisiplinan dan Laporan.</p>
-   <p>Monitoring bukan pengganti pemeriksaan riwayat. Setelah pencatatan, periksa kembali halaman Absensi atau Beranda untuk memastikan data yang dimaksud sudah tercatat.</p>
-
-   <h3>7. Jadwal Kegiatan</h3>
-   <p>Halaman Jadwal Kegiatan menampilkan agenda rutin berdasarkan jam, nama kegiatan, pengajar jika tersedia, dan hari pelaksanaan. Jadwal digunakan sebagai acuan saat memilih kegiatan pada formulir absensi maupun saat memberi perintah kepada Asisten AI.</p>
-   <p>Pastikan nama kegiatan yang disebutkan sesuai dengan nama pada daftar jadwal. Jika ada lebih dari satu kegiatan yang mirip, sebutkan nama lengkap agar sistem tidak salah memilih.</p>
-
-   <h3>8. Poin Kedisiplinan</h3>
-   <p>Perhitungan poin dilakukan secara terpisah untuk setiap santri pada setiap kegiatan. Setiap 3 kali Alpa pada kegiatan yang sama dihitung menjadi 1 poin. Sisa Alpa yang belum mencapai 3 tidak hilang dan akan dibawa ke perhitungan berikutnya.</p>
-   <p>Contoh: 2 kali Alpa pada Ngaji Pagi menghasilkan 0 poin dengan sisa 2 Alpa. Jika kemudian tercatat 1 Alpa lagi pada Ngaji Pagi, jumlahnya menjadi 3 Alpa dan dihitung 1 poin. Alpa pada kegiatan lain tidak digabungkan dengan kegiatan tersebut. Status Izin dan Sakit tidak dihitung sebagai Alpa.</p>
-   <p>Tabel Poin Kedisiplinan menampilkan nama santri, kegiatan, jumlah Alpa, poin, dan sisa Alpa agar pengurus dapat memeriksa dasar perhitungannya.</p>
-
-   <h3>9. Laporan dan Arsip</h3>
-   <p>Laporan disusun dalam periode 14 hari, dimulai dari 1 Desember 2026. Setiap periode merangkum catatan absensi sesuai rentang tanggalnya. Periode laporan akan tersedia setelah rentang 14 hari tersebut selesai.</p>
-   <p>Laporan dapat diunduh dalam format Word atau PDF sesuai pilihan yang tersedia. Untuk PDF, aplikasi menyiapkan dokumen untuk dicetak atau disimpan sebagai PDF melalui perangkat. Periksa kembali periode laporan sebelum mengunduh.</p>
-   <p>Menghapus arsip dari daftar laporan hanya menghapus catatan arsip/daftar tersebut. Tindakan itu tidak menghapus data absensi santri yang menjadi sumber laporan.</p>
-
-   <h3>10. Profil Saya</h3>
-   <p>Halaman Profil Saya menampilkan identitas akun dan menyediakan pengaturan nama tampilan, keterangan jabatan, serta foto profil. Jabatan yang ditulis di profil hanya keterangan tampilan; hak akses tetap ditentukan oleh peran akun di sistem.</p>
-   <p>Foto profil, nama tampilan, dan jabatan pada versi ini disimpan di browser/perangkat yang digunakan. Perubahan tersebut belum otomatis tersinkron ke perangkat lain. Gunakan foto yang sesuai dan jangan memakai perangkat bersama untuk menyimpan informasi pribadi.</p>
-
-   <h3>11. Notifikasi</h3>
-   <p>Halaman Notifikasi menampilkan pemberitahuan aktivitas aplikasi dan informasi laporan. Pengurus dapat menandai pemberitahuan sebagai telah dibaca. Pada versi ini, notifikasi tersimpan di browser/perangkat yang digunakan.</p>
-   <p>Notifikasi belum dikirim melalui WhatsApp, SMS, atau push notification ke perangkat lain. Pemberitahuan laporan berkaitan dengan selesainya periode laporan 14 hari.</p>
-
-   <h3>12. Pengaturan dan Akun</h3>
-   <p>Pengaturan menampilkan ketentuan dasar sistem, yaitu tanggal mulai pencatatan 1 Desember 2026, konversi 3 Alpa menjadi 1 poin, periode laporan 14 hari, dan perhitungan poin yang dipisahkan menurut kegiatan.</p>
-   <p>Admin utama dapat membuat akun Pengurus dengan nama, username, dan kata sandi sementara. Bagikan akun hanya kepada orang yang berwenang. Jangan menggunakan satu akun secara bersama-sama karena riwayat tindakan akan tercatat berdasarkan akun yang sedang masuk.</p>
-
-   <h3>13. Navigasi Aplikasi</h3>
-   <p>Navigasi bawah menyediakan Beranda, Profil Saya, Monitoring, dan Pengaturan. Untuk membuka halaman lain, gunakan tombol menu ☰ di bagian atas. Menu tersebut memuat Data Santri, Absensi, Jadwal Kegiatan, Poin Kedisiplinan, Laporan, Notifikasi, Info Aplikasi, Profil Saya, serta Keluar.</p>
-   <p>Pilih Keluar setelah selesai menggunakan aplikasi, terutama jika perangkat dipakai bersama. Jika sesi berakhir, masuk kembali menggunakan username dan kata sandi akun sendiri.</p>
-
-   <h3>14. Asisten AI MATAN PUTRA</h3>
-   <p>Ketuk tombol ✦ untuk membuka Asisten AI. Anda dapat bertanya tentang penggunaan aplikasi, meminta daftar santri yang tidak hadir, menanyakan jadwal, melihat rekap, memeriksa poin, atau menyiapkan pencatatan. Untuk pertanyaan umum, AI juga dapat membantu menjelaskan pelajaran, bahasa, sejarah, sains, dan topik lain.</p>
-   <p>Contoh perintah: “Siapa yang tidak mengikuti Sholat Dhuha hari ini?”, “Tampilkan rekap absensi Ngaji Pagi”, “Adit tidak mengikuti Sholat Dhuha hari ini”, atau “Rekap Ngaji Pagi hari ini, yang tidak hadir Adit dan Budi”. Untuk rekap sekaligus, nama yang tidak disebutkan dianggap Hadir setelah daftar santri aktif dan rincian rekap ditampilkan untuk diperiksa.</p>
-   <p>AI tidak boleh langsung mengubah database. Setiap usulan pencatatan, koreksi, penambahan, penonaktifan, atau penghapusan akan menampilkan rincian dan meminta persetujuan. Tekan konfirmasi hanya jika semua data benar; tekan Batalkan jika ada kesalahan.</p>
-
-   <h3>15. Jika Terjadi Kesalahan</h3>
-   <p>Jika nama santri tidak ditemukan, periksa ejaan dan pastikan santri masih aktif. Jika kegiatan tidak cocok, gunakan nama kegiatan yang tercantum pada Jadwal Kegiatan. Jika tanggal keliru, ulangi permintaan dengan tanggal yang jelas.</p>
-   <p>Jika sesi tidak valid atau telah berakhir, masuk kembali. Jika data belum terlihat setelah disimpan, muat ulang halaman dan periksa riwayat absensi sebelum mengulang pencatatan. Jangan mengirim perintah simpan berkali-kali tanpa memeriksa apakah catatan sebelumnya sudah masuk.</p>
-
-   <h3>16. Keamanan dan Ketelitian Data</h3>
-   <p>Jangan membagikan kata sandi, kode setup, atau kunci akses kepada siapa pun. Gunakan akun masing-masing, kunci perangkat, dan keluar setelah menggunakan perangkat bersama. Berikan akses hanya kepada pengurus yang memang bertugas.</p>
-   <p>Sebelum mengonfirmasi rekap sekaligus, pastikan kegiatan dan tanggal benar karena semua santri aktif yang tidak disebutkan akan ditandai Hadir. Pastikan daftar nama yang tidak hadir lengkap. Jika ada santri yang Izin atau Sakit, nyatakan status tersebut secara khusus. Periksa riwayat setelah penyimpanan agar data tetap akurat.</p>
+   <h3>Mengenal Matan Putra</h3><p>Aplikasi untuk mengelola data santri, kehadiran kegiatan, kedisiplinan, jadwal, dan laporan.</p>
+   <h3>Beranda</h3><p>Menampilkan ringkasan santri, statistik absensi hari ini, kegiatan hari ini, dan absensi terbaru. Semua angka berasal dari data sistem.</p>
+   <h3>Data santri dan absensi</h3><p>Lihat dan cari santri di Data Santri. Di Absensi atau Monitoring, pilih santri, kegiatan, tanggal, dan status, lalu simpan setelah memeriksa ringkasan konfirmasi.</p>
+   <h3>Jadwal, poin, dan laporan</h3><p>Setiap 3 kali alpa pada kegiatan yang sama dihitung 1 poin; sisa dibawa ke berikutnya. Laporan disusun per 14 hari mulai 1 Desember 2026. Menghapus arsip tidak menghapus data absensi.</p>
+   <h3>Asisten AI</h3><p>Ketuk tombol ✦ untuk bertanya atau meminta pencatatan, misalnya “Adit tidak mengikuti Sholat Dhuha hari ini”. AI menampilkan rincian dan baru mengubah data setelah Anda menekan konfirmasi.</p>
+   <h3>Keamanan</h3><p>Jangan membagikan kata sandi. Gunakan akun masing-masing dan keluar setelah memakai perangkat bersama. Jika ada data keliru, periksa tanggal, kegiatan, dan nama santri; jangan membuat catatan ganda.</p>
   </div>
  </section>
 
@@ -428,7 +348,7 @@ const TITLES={dashboard:"Beranda",santri:"Data Santri",absensi:"Absensi",jadwal:
 function showPage(id,_b,fromHistory=false){
  if(!$(id)||!TITLES[id])return;
  if(!fromHistory){try{history.pushState({matanPage:id},"","#"+id)}catch{}}
- document.querySelectorAll(".page").forEach(p=>{const selected=p.id===id;p.classList.toggle("active",selected);p.hidden=!selected;p.style.display=selected?"block":"none"});
+ document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
  $("pageTitle").textContent=TITLES[id];
  document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
  closeMoreMenu();scrollTo({top:0});
@@ -479,39 +399,16 @@ $("histSearch").addEventListener("input",renderHistory);
 
 /* ===== Santri & jadwal ===== */
 function renderStudents(){const q=$("studentSearch").value.trim().toLowerCase(),rows=studentCache.filter(s=>!q||String(s.nama).toLowerCase().includes(q));
- $("studentRows").innerHTML=rows.map((s,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(s.nama)+'</b></td><td>'+(s.aktif?"Aktif":"Nonaktif")+'</td><td>'+(s.aktif?'<button class="danger" type="button" onclick="removeStudent('+Number(s.id)+')">Hapus</button>':'—')+'</td></tr>').join("")||'<tr><td colspan="4" class="empty">'+(studentCache.length?"Tidak ada hasil.":"Belum ada santri.")+'</td></tr>'}
+ $("studentRows").innerHTML=rows.map((s,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(s.nama)+'</b></td><td>'+(s.aktif?"Aktif":"Nonaktif")+'</td></tr>').join("")||'<tr><td colspan="3" class="empty">'+(studentCache.length?"Tidak ada hasil.":"Belum ada santri.")+'</td></tr>'}
 $("studentSearch").addEventListener("input",renderStudents);
-async function loadStudents(){try{const d=await api("/students");studentCache=d.santri||[];renderStudents();$("totalSantri").textContent=studentCache.filter(s=>s.aktif).length}catch{$("studentRows").innerHTML='<tr><td colspan="4" class="empty">Data santri tidak dapat dimuat.</td></tr>'}return studentCache}
-async function addStudent(){const nama=prompt("Masukkan nama lengkap santri baru:");if(nama===null)return;const clean=nama.trim();if(!clean){alert("Nama santri tidak boleh kosong.");return}if(!confirm("Tambahkan santri bernama "+clean+" ke database?"))return;try{await api("/students",{method:"POST",body:JSON.stringify({nama:clean})});await loadStudents();alert("Data santri berhasil ditambahkan.")}catch(e){alert("Gagal menambahkan santri: "+e.message)}}
-async function removeStudent(id){const s=studentCache.find(x=>Number(x.id)===Number(id));if(!s||!s.aktif)return;if(!confirm("Nonaktifkan data santri "+s.nama+"? Riwayat absensinya tetap disimpan."))return;try{await api("/students/"+id+"/status",{method:"POST",body:JSON.stringify({active:false})});await loadStudents();alert("Santri berhasil dihapus dari daftar aktif. Riwayat lama tetap tersimpan.")}catch(e){alert("Gagal menghapus santri: "+e.message)}}
+async function loadStudents(){try{const d=await api("/students");studentCache=d.santri||[];renderStudents();$("totalSantri").textContent=studentCache.filter(s=>s.aktif).length}catch{$("studentRows").innerHTML='<tr><td colspan="3" class="empty">Data santri tidak dapat dimuat.</td></tr>'}return studentCache}
 function renderSchedule(items){
- const days=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
- const rows=(items||[]).filter(x=>x.hari_nomor||x.hari).slice().sort((a,b)=>{
-  const da=Number(a.hari_nomor)||days.indexOf(a.hari),db=Number(b.hari_nomor)||days.indexOf(b.hari);
-  return da-db||String(a.mulai||"").localeCompare(String(b.mulai||""))||String(a.kegiatan||"").localeCompare(String(b.kegiatan||""));
- });
- const out=rows.map(x=>{
-  const day=days[Number(x.hari_nomor)]||x.hari||"";
-  const teacher=x.pengajar||(x.kegiatan==="Belajar/Musyawarah"?"Semua santri Matan Putra":"");
-  return '<div class="schedule-item"><div class="schedule-time">'+esc((x.mulai||"—")+" – "+(x.selesai||"—"))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(teacher)+'</small></div><span class="day-tag">'+esc(day)+'</span></div>';
- }).join("");
- $("allSchedule").innerHTML=out||'<div class="empty">Belum ada jadwal kegiatan yang terdaftar.</div>';
-}
+ const priority=["Ngaji Pagi","Sholat Dhuha","Ngaji Amm","Belajar/Musyawarah"],norm=v=>String(v||"").trim().toLocaleLowerCase("id").replace(/\s+/g," ");
+ const core=new Set(items.map(x=>priority.find(n=>norm(n)===norm(x.kegiatan))).filter(Boolean));
+ $("dCore").textContent=core.size;
+ $("jadwalCount").textContent="Agenda rutin · "+items.length+" baris jadwal";
+ $("allSchedule").innerHTML=items.length?items.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(String(x.pengajar||"").trim()||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+esc(x.hari||"—")+'</span></div>').join(""):'<div class="empty">Belum ada jadwal terdaftar.</div>'}
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
-
-function updateDashboardSchedule(jadwal){
- const now=new Date(),dayNo=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(now)==="Sun"?7:["Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(now))+1);
- const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
- const dayNames=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
- const todays=(jadwal||[]).filter(x=>Number(x.hari_nomor)===dayNo || (!x.hari_nomor&&String(x.hari||"").toLowerCase()===dayNames[dayNo].toLowerCase())).sort((a,b)=>String(a.mulai||"").localeCompare(String(b.mulai||"")));
- const lastEnd=todays.reduce((m,x)=>String(x.selesai||"")>m?String(x.selesai||""):m,"");
- const visible=todays.length>0 && (!lastEnd || hm<lastEnd);
- const panel=$("dSchedulePanel"),list=$("dSchedule");
- if(panel)panel.hidden=!visible;
- const dateText=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now);
- if($("dScheduleDate"))$("dScheduleDate").textContent=dateText;
- if(list)list.innerHTML=visible?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(x.pengajar||(x.kegiatan==="Belajar/Musyawarah"?"Semua santri Matan Putra":""))+'</small></div></div>').join(""):"";
-}
 
 /* ===== Beranda (data asli dari API) ===== */
 async function loadDashboard(){
@@ -519,15 +416,19 @@ async function loadDashboard(){
  try{
   const [students,jadwal,att,pts]=await Promise.all([loadStudents(),loadSchedule(),api("/attendance?date="+encodeURIComponent(jakartaDate())),api("/points").catch(()=>null)]);
   const rows=att.absensi||[],c={present:0,absent:0,permission:0,sick:0};rows.forEach(x=>{if(x.status in c)c[x.status]++});
-  const total=rows.length;
-  if($("dPresent"))$("dPresent").textContent=c.present;if($("dPct"))$("dPct").textContent=total?Math.round(c.present/total*100)+"%":"–";
-  if($("dToday"))$("dToday").textContent=total?total+" catatan absensi tercatat hari ini":"Belum ada absensi tercatat hari ini";
+  const total=rows.length,off=c.absent+c.permission+c.sick;
+  $("dPresent").textContent=c.present;$("dAbsent").textContent=off;$("dPct").textContent=total?Math.round(c.present/total*100)+"%":"–";
+  $("dToday").textContent=total?total+" catatan absensi tercatat hari ini":"Belum ada absensi tercatat hari ini";$("dTotalRec").textContent=total+" catatan";
   const col={present:"var(--ac)",absent:"var(--danger)",permission:"var(--gold)",sick:"#6fb3ff"};
-  if($("dBars"))$("dBars").innerHTML=Object.keys(c).map(k=>'<div class="bar-row"><span>'+STATUS[k]+'</span><div class="bar"><i style="width:'+(total?c[k]/total*100:0)+'%;background:'+col[k]+'"></i></div><b>'+c[k]+'</b></div>').join("");
-  if($("dPoints"))$("dPoints").textContent="Poin kedisiplinan: -";
-  if($("dRecent"))$("dRecent").innerHTML=rows.length?rows.slice(-5).reverse().map(x=>'<div class="item" style="grid-template-columns:1fr auto"><div class="info"><strong>'+esc(x.santri)+'</strong><small>'+esc(x.kegiatan)+'</small></div><span class="day-tag" style="grid-column:auto">'+esc(STATUS[x.status]||x.status)+'</span></div>').join(""):'<div class="empty">Belum ada absensi hari ini. Mulai dari menu Absensi.</div>';
-  updateDashboardSchedule(jadwal);
- }catch(e){if($("dToday"))$("dToday").textContent="Sebagian data gagal dimuat: "+e.message}
+  $("dBars").innerHTML=Object.keys(c).map(k=>'<div class="bar-row"><span>'+STATUS[k]+'</span><div class="bar"><i style="width:'+(total?c[k]/total*100:0)+'%;background:'+col[k]+'"></i></div><b>'+c[k]+'</b></div>').join("");
+  $("dPoints").textContent=pts?"Total poin: "+(pts.poin||[]).reduce((n,x)=>n+Number(x.poin||0),0):"Poin kedisiplinan";
+  $("dRecent").innerHTML=rows.length?rows.slice(-5).reverse().map(x=>'<div class="item" style="grid-template-columns:1fr auto"><div class="info"><strong>'+esc(x.santri)+'</strong><small>'+esc(x.kegiatan)+'</small></div><span class="day-tag" style="grid-column:auto">'+esc(STATUS[x.status]||x.status)+'</span></div>').join(""):'<div class="empty">Belum ada absensi hari ini. Mulai dari menu Absensi.</div>';
+  const day=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(new Date()).toLowerCase().slice(0,3);
+  const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
+  const todays=jadwal.filter(x=>String(x.hari||"").toLowerCase().slice(0,3)===day).sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai)));
+  const nxt=todays.find(x=>String(x.mulai)>=hm);$("dNext").textContent=nxt?"Berikutnya: "+nxt.kegiatan:"";
+  $("dSchedule").innerHTML=todays.length?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar||"Pengajar belum ditentukan")+'</small></div></div>').join(""):'<div class="empty">Tidak ada kegiatan terjadwal hari ini.</div>';
+ }catch(e){$("dToday").textContent="Sebagian data gagal dimuat: "+e.message}
 }
 
 /* ===== Poin ===== */
@@ -596,19 +497,16 @@ function aiToggle(open){$("aiPanel").hidden=!open;$("aiFab").hidden=open;if(open
 $("aiFab").addEventListener("click",()=>aiToggle(true));$("aiClose").addEventListener("click",()=>aiToggle(false));
 const aiStatus=s=>({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[s]||s;
 function aiShowConfirmation(pending){
- aiPending=pending;const op=pending.operation,del=op==="delete",cs=op==="create_student",ds=op==="deactivate_student",activate=op==="activate_student",permanentDel=op==="delete_student",batch=op==="batch_attendance",card=document.createElement("div");card.className="ai-confirm";
+ aiPending=pending;const op=pending.operation,del=op==="delete",cs=op==="create_student",ds=op==="deactivate_student",card=document.createElement("div");card.className="ai-confirm";
  const mk=(tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;return el};
- const absent=batch?(pending.entries||[]).filter(x=>x.status==="absent"):[];
- const present=batch?(pending.entries||[]).filter(x=>x.status==="present"):[];
- const summary=batch?("Kegiatan: "+pending.activity_name+" · Tanggal: "+pending.attendance_date+"\nHadir: "+present.length+" santri\nTidak hadir/Alpa: "+absent.length+" santri\nNama tidak hadir: "+absent.map(x=>x.student_name).join(", ")):null;
- card.append(mk("strong",batch?"Konfirmasi rekap absensi seluruh santri":cs?"Konfirmasi penambahan santri":permanentDel?"Konfirmasi HAPUS PERMANEN data santri":activate?"Konfirmasi mengaktifkan santri":ds?"Konfirmasi penonaktifan santri":del?"Konfirmasi penghapusan absensi":"Konfirmasi pencatatan / perubahan absensi"),
-  mk("p",batch?summary:cs?pending.student_name+" · Aktif":permanentDel?pending.student_name+" · "+Number(pending.attendance_count||0)+" riwayat absensi akan ikut dihapus":activate?pending.student_name+" · Akan menjadi Aktif kembali":ds?pending.student_name+" · Akan menjadi Nonaktif":pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(del?"":" · "+aiStatus(pending.status))),
-  mk("p",batch?"Semua santri aktif yang tidak tercantum dalam daftar tidak hadir akan dicatat Hadir. Data lama pada kegiatan dan tanggal yang sama dapat diperbarui. Belum ada data yang disimpan.":cs?"Santri akan ditambahkan dengan status Aktif.":permanentDel?"PERINGATAN: data santri dan seluruh riwayat absensinya akan dihapus permanen dan tidak dapat dipulihkan.":activate?"Santri akan diaktifkan kembali dan muncul dalam daftar santri aktif. Riwayat absensi lama tetap tersimpan.":ds?"Santri dikeluarkan dari daftar aktif. Riwayat absensi tetap tersimpan.":del?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui."));
+ card.append(mk("strong",cs?"Konfirmasi penambahan santri":ds?"Konfirmasi penonaktifan santri":del?"Konfirmasi penghapusan absensi":"Konfirmasi pencatatan / perubahan absensi"),
+  mk("p",cs?pending.student_name+" · Aktif":ds?pending.student_name+" · Akan menjadi Nonaktif":pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(del?"":" · "+aiStatus(pending.status))),
+  mk("p",cs?"Santri akan ditambahkan dengan status Aktif.":ds?"Santri dikeluarkan dari daftar aktif. Riwayat absensi tetap tersimpan.":del?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui."));
  const act=document.createElement("div");act.className="ai-confirm-actions";
- const yes=mk("button",batch?"Ya, simpan rekap lengkap":cs?"Ya, tambahkan santri":permanentDel?"Ya, hapus permanen":activate?"Ya, aktifkan kembali":ds?"Ya, nonaktifkan santri":del?"Ya, hapus catatan":"Ya, simpan perubahan"),no=mk("button","Batalkan");yes.className=(del||permanentDel)?"danger":"primary";no.className="secondary";yes.type=no.type="button";
+ const yes=mk("button",cs?"Ya, tambahkan santri":ds?"Ya, nonaktifkan santri":del?"Ya, hapus catatan":"Ya, simpan perubahan"),no=mk("button","Batalkan");yes.className=del?"danger":"primary";no.className="secondary";yes.type=no.type="button";
  yes.addEventListener("click",async()=>{yes.disabled=no.disabled=true;
   try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});
-   aiBubble("assistant",permanentDel?"Data santri "+d.santri+" dan "+d.deleted_attendance+" riwayat absensi berhasil dihapus permanen.":activate?"Santri "+d.santri+" berhasil diaktifkan kembali.":batch?"Rekap absensi berhasil disimpan untuk "+d.total_santri+" santri ("+d.total_hadir+" hadir, "+d.total_tidak_hadir+" tidak hadir) pada "+d.kegiatan+" tanggal "+d.tanggal+".":cs?"Santri "+d.santri+" berhasil ditambahkan dengan status Aktif.":ds?"Santri "+d.santri+" berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.":del?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatus(d.status_absensi)+") tanggal "+d.tanggal+".");
+   aiBubble("assistant",cs?"Santri "+d.santri+" berhasil ditambahkan dengan status Aktif.":ds?"Santri "+d.santri+" berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.":del?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatus(d.status_absensi)+") tanggal "+d.tanggal+".");
    aiHistory.push({role:"assistant",content:d.pesan||"Perubahan berhasil."});aiPending=null;card.remove();loadDashboard()}
   catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=no.disabled=false}});
  no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, perubahan dibatalkan.")});
