@@ -290,8 +290,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
     </section>
 
     <section class="page" id="poin">
-      <div class="section-head"><div><h2>Poin Kedisiplinan</h2><p>Monitoring akumulasi ketidakhadiran</p></div></div>
-      <div class="panel"><div class="empty">Data poin akan tersedia setelah modul absensi aktif.</div></div>
+      <div class="section-head"><div><h2>Poin Kedisiplinan</h2><p>Akumulasi alpa berdasarkan setiap kegiatan</p></div><button class="secondary" type="button" onclick="loadPoints()">Muat ulang</button></div>
+      <div class="notice" style="margin:0 0 14px">Aturan: setiap 3 kali alpa pada kegiatan yang sama dihitung 1 poin. Sisa alpa tetap dibawa ke perhitungan berikutnya. Izin dan sakit tidak dihitung sebagai alpa.</div>
+      <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px">
+        <div class="panel"><small class="muted">Total poin</small><h2 id="pointsTotal" style="margin:6px 0 0">—</h2></div>
+        <div class="panel"><small class="muted">Santri memiliki alpa</small><h2 id="pointsStudents" style="margin:6px 0 0">—</h2></div>
+        <div class="panel"><small class="muted">Total alpa</small><h2 id="pointsAbsences" style="margin:6px 0 0">—</h2></div>
+      </div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>SANTRI</th><th>KEGIATAN</th><th>TOTAL ALPA</th><th>POIN</th><th>SISA ALPA</th></tr></thead><tbody id="pointsRows"><tr><td colspan="5" class="empty">Memuat data poin...</td></tr></tbody></table></div></div>
     </section>
 
     <section class="page" id="laporan">
@@ -425,6 +431,7 @@ function showPage(id,button,fromHistory=false){
  $("pageTitle").textContent=({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",pengaturan:"Pengaturan"})[id];
  $("sidebar").classList.remove("open");scrollTo({top:0});
  if(id==="laporan")loadReports();
+ if(id==="poin")loadPoints();
  if(id==="absensi"){const di=$("attendanceDate");if(di&&!di.value)di.value=jakartaDate();loadAttendanceOptions();loadAttendanceHistory();}
 }
 function toggleMenu(){$("sidebar").classList.toggle("open");}
@@ -491,6 +498,19 @@ async function loadAttendanceOptions(){
   $("attendanceStudent").innerHTML='<option value="">Pilih santri</option>'+attendanceStudents.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nama)+'</option>').join("");
   $("attendanceActivity").innerHTML='<option value="">Pilih kegiatan</option>'+attendanceActivities.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.kegiatan)+'</option>').join("");
  }catch(e){$("attendanceMessage").textContent=e.message;}
+}
+async function loadPoints(){
+ const body=$("pointsRows");if(!body)return;
+ body.innerHTML='<tr><td colspan="5" class="empty">Memuat data poin...</td></tr>';
+ try{
+  const d=await api("/points");
+  const rows=(d.poin||[]).map(x=>({...x,total_alpa:Number(x.total_alpa||0),poin:Number(x.poin||0),sisa_alpa:Number(x.sisa_alpa||0)}));
+  const active=rows.filter(x=>x.total_alpa>0);
+  $("pointsTotal").textContent=rows.reduce((n,x)=>n+x.poin,0);
+  $("pointsStudents").textContent=new Set(active.map(x=>x.student_id)).size;
+  $("pointsAbsences").textContent=rows.reduce((n,x)=>n+x.total_alpa,0);
+  body.innerHTML=active.length?active.map(x=>'<tr><td><b>'+escapeHtml(x.santri)+'</b></td><td>'+escapeHtml(x.kegiatan)+'</td><td>'+x.total_alpa+'</td><td><b>'+x.poin+'</b></td><td>'+x.sisa_alpa+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Belum ada catatan alpa. Poin akan muncul setelah absensi alpa tercatat.</td></tr>';
+ }catch(e){body.innerHTML='<tr><td colspan="5" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
 }
 async function loadAttendanceHistory(){
  const body=$("attendanceRows");if(!body)return;
