@@ -245,7 +245,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
  <section class="page" id="notifikasi">
   <div class="section-head"><div><h2>Notifikasi</h2><p>Pemberitahuan laporan dan aktivitas aplikasi</p></div><button class="secondary" type="button" onclick="markNotificationsRead()">Tandai dibaca</button></div>
   <div id="notificationList" class="list"><div class="empty">Belum ada notifikasi.</div></div>
-  <div class="panel" style="margin-top:14px"><h3>Suara notifikasi</h3><p class="muted">Aktifkan suara agar perangkat berbunyi saat pemberitahuan baru muncul. Browser perlu aktivasi melalui tombol ini terlebih dahulu.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="notificationSoundToggle" type="button" onclick="toggleNotificationSound()">Aktifkan suara</button><button class="secondary" type="button" onclick="testNotificationSound()">Tes suara</button><button class="secondary" id="scheduleNotifyToggle" type="button" onclick="enableScheduleNotifications()">Aktifkan notifikasi kegiatan</button></div><small id="notificationSoundStatus" class="muted" style="display:block;margin-top:9px"></small></div><div class="panel"><h3>Tentang notifikasi</h3><p class="muted">Notifikasi tersimpan di browser/perangkat ini. Suara hanya terdengar saat aplikasi terbuka. Belum ada pengiriman lewat WhatsApp, SMS, atau push notification.</p></div>
+  <div class="panel" style="margin-top:14px"><h3>Suara notifikasi</h3><p class="muted">Pengingat Android dapat berbunyi 5 menit sebelum kegiatan, termasuk ketika aplikasi ditutup. Aktifkan izin notifikasi pada perangkat.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="notificationSoundToggle" type="button" onclick="toggleNotificationSound()">Aktifkan suara</button><button class="secondary" type="button" onclick="testNotificationSound()">Tes suara</button><button class="secondary" id="scheduleNotifyToggle" type="button" onclick="enableScheduleNotifications()">Aktifkan notifikasi kegiatan</button></div><small id="notificationSoundStatus" class="muted" style="display:block;margin-top:9px"></small></div><div class="panel"><h3>Tentang notifikasi</h3><p class="muted">Pengingat kegiatan dijadwalkan di perangkat Android untuk 8 hari ke depan. Buka aplikasi sesekali agar perubahan jadwal terbaru tersinkron. Notifikasi tidak dikirim lewat WhatsApp atau SMS.</p></div>
  </section>
 
  <section class="page" id="info">
@@ -454,7 +454,7 @@ async function loadDashboard(){
   $("dBars").innerHTML=Object.keys(c).map(k=>'<div class="bar-row"><span>'+STATUS[k]+'</span><div class="bar"><i style="width:'+(total?c[k]/total*100:0)+'%;background:'+col[k]+'"></i></div><b>'+c[k]+'</b></div>').join("");
   $("dPoints").textContent=pts?"Total poin: "+(pts.poin||[]).reduce((n,x)=>n+Number(x.poin||0),0):"Poin kedisiplinan";
   $("dRecent").innerHTML=rows.length?rows.slice(-5).reverse().map(x=>'<div class="item" style="grid-template-columns:1fr auto"><div class="info"><strong>'+esc(x.santri)+'</strong><small>'+esc(x.kegiatan)+'</small></div><span class="day-tag" style="grid-column:auto">'+esc(STATUS[x.status]||x.status)+'</span></div>').join(""):'<div class="empty">Belum ada absensi hari ini. Mulai dari menu Absensi.</div>';
-  dashboardScheduleCache=jadwal||[];renderTodaySchedule();
+  dashboardScheduleCache=jadwal||[];renderTodaySchedule();scheduleNativeActivityReminders();
  }catch(e){$("dToday").textContent="Sebagian data gagal dimuat: "+e.message}
 }
 
@@ -541,33 +541,60 @@ function renderNotifications(){if(!currentUser)return;let createdReport=false;co
  $("notificationList").innerHTML=list.length?list.map(n=>'<article class="panel notification-item '+(n.read?"read":"unread")+'"><b>'+esc(n.title)+'</b><p>'+esc(n.message)+'</p><small>'+new Date(n.date).toLocaleString("id-ID")+'</small></article>').join(""):'<div class="empty">Belum ada notifikasi.</div>'}
 function markNotificationsRead(){saveNotifs(getNotifs().map(n=>({...n,read:true})));renderNotifications()}
 const scheduleReminderKey=()=>"matan_schedule_reminders_v1:"+pid();
-async function enableScheduleNotifications(){
- if(!("Notification" in window)){const st=$("notificationSoundStatus");if(st)st.textContent="Browser ini tidak mendukung notifikasi perangkat.";return}
- try{const permission=await Notification.requestPermission();const st=$("notificationSoundStatus");if(st)st.textContent=permission==="granted"?"Notifikasi perangkat aktif. Pengingat berbunyi 5 menit sebelum kegiatan.": "Izin notifikasi tidak diberikan. Pengingat tetap tampil di aplikasi saat aplikasi terbuka.";updateScheduleNotifyUI()}
- catch(e){const st=$("notificationSoundStatus");if(st)st.textContent="Izin notifikasi tidak dapat diminta di browser ini."}
+const nativeLocalNotifications=()=>window.Capacitor?.isNativePlatform?.()?window.Capacitor?.Plugins?.LocalNotifications:null;
+const MATAN_CHANNEL_ID="matan_reminder_v2";
+async function prepareNativeNotificationChannel(){
+ const plugin=nativeLocalNotifications();if(!plugin)return false;
+ try{await plugin.createChannel({id:MATAN_CHANNEL_ID,name:"Pengingat kegiatan MATAN",description:"Pengingat jadwal kegiatan santri",importance:5,visibility:1,sound:"matan_chime.wav",vibration:true})}catch(e){console.warn("Kanal notifikasi MATAN:",e)}
+ return true;
 }
-function updateScheduleNotifyUI(){const b=$("scheduleNotifyToggle");if(b&&("Notification" in window)&&Notification.permission==="granted")b.textContent="Notifikasi kegiatan aktif"}
+function notificationIdFor(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%2000000000+1}
+async function scheduleNativeActivityReminders(){
+ const plugin=nativeLocalNotifications();if(!plugin||!currentUser||!dashboardScheduleCache.length)return;
+ try{
+  const perm=await plugin.checkPermissions();if(perm.display!=="granted")return;
+  await prepareNativeNotificationChannel();
+  const pending=await plugin.getPending(),old=(pending.notifications||[]).filter(n=>n.extra?.kind==="matan_schedule").map(n=>({id:n.id}));
+  if(old.length)await plugin.cancel({notifications:old});
+  const upcoming=[],now=new Date();
+  for(let offset=0;offset<8;offset++){
+   const day=new Date(now);day.setHours(0,0,0,0);day.setDate(day.getDate()+offset);
+   const dayNo=day.getDay()===0?7:day.getDay();
+   for(const item of dashboardScheduleCache){
+    if(Number(item.hari_nomor)!==dayNo||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.mulai||"")))continue;
+    const [h,m]=String(item.mulai).split(":").map(Number),at=new Date(day);at.setHours(h,m-5,0,0);if(at<=now)continue;
+    const key=day.toISOString().slice(0,10)+"_"+item.id+"_"+item.mulai;
+    upcoming.push({id:notificationIdFor(key),title:"MATAN — kegiatan segera dimulai",body:String(item.kegiatan||"Kegiatan")+" dimulai pukul "+item.mulai+".",schedule:{at,allowWhileIdle:true},channelId:MATAN_CHANNEL_ID,extra:{kind:"matan_schedule",key}});
+   }
+  }
+  if(upcoming.length)await plugin.schedule({notifications:upcoming});
+  const st=$("notificationSoundStatus");if(st)st.textContent="Pengingat Android aktif untuk 8 hari ke depan, termasuk saat aplikasi ditutup.";
+ }catch(e){console.warn("Jadwal notifikasi Android:",e);const st=$("notificationSoundStatus");if(st)st.textContent="Gagal memasang pengingat Android: "+(e.message||e)}
+}
+async function enableScheduleNotifications(){
+ const plugin=nativeLocalNotifications(),st=$("notificationSoundStatus");
+ try{
+  if(plugin){await plugin.requestPermissions();const perm=await plugin.checkPermissions();if(perm.display!=="granted"){if(st)st.textContent="Izin notifikasi Android belum diberikan. Aktifkan izin MATAN di Pengaturan Android.";return}await prepareNativeNotificationChannel();await scheduleNativeActivityReminders();updateScheduleNotifyUI();return}
+  if(!("Notification" in window)){if(st)st.textContent="Perangkat ini tidak mendukung notifikasi.";return}
+  const permission=await Notification.requestPermission();if(st)st.textContent=permission==="granted"?"Notifikasi browser aktif. Untuk pengingat saat aplikasi tertutup, gunakan aplikasi Android MATAN terbaru.":"Izin notifikasi tidak diberikan.";updateScheduleNotifyUI();
+ }catch(e){if(st)st.textContent="Izin notifikasi tidak dapat diaktifkan: "+(e.message||e)}
+}
+function updateScheduleNotifyUI(){const b=$("scheduleNotifyToggle");if(b&&nativeLocalNotifications())b.textContent="Aktifkan pengingat Android";else if(b&&("Notification" in window)&&Notification.permission==="granted")b.textContent="Notifikasi browser aktif"}
 function checkUpcomingActivities(){
  if(!currentUser||!Array.isArray(dashboardScheduleCache)||!dashboardScheduleCache.length)return;
- const now=new Date(),dayName=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(now).toLowerCase();
- const dayNo=({senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7})[dayName];
- const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
- const today=jakartaDate(),sent=(()=>{try{return JSON.parse(localStorage.getItem(scheduleReminderKey())||"[]")}catch{return[]}})();
- const nowMinutes=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
+ const now=new Date(),dayName=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(now).toLowerCase(),dayNo=({senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7})[dayName];
+ const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(now),today=jakartaDate(),sent=(()=>{try{return JSON.parse(localStorage.getItem(scheduleReminderKey())||"[]")}catch{return[]}})(),nowMinutes=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
  for(const item of dashboardScheduleCache){
   if(Number(item.hari_nomor)!==dayNo||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.mulai||"")))continue;
-  const [h,m]=item.mulai.split(":").map(Number),delta=h*60+m-nowMinutes;
-  const id=today+"_"+item.id+"_"+item.mulai;
-  if(delta<0||delta>5||sent.includes(id))continue;
-  const title="MATAN — kegiatan segera dimulai";
-  const message=String(item.kegiatan||"Kegiatan")+" dimulai pukul "+item.mulai+".";
-  pushNotification(title,message,"schedule_"+id);
-  if("Notification" in window&&Notification.permission==="granted"){try{new Notification("MATAN",{body:message,tag:id,renotify:false})}catch{}}
+  const [h,m]=item.mulai.split(":").map(Number),delta=h*60+m-nowMinutes,id=today+"_"+item.id+"_"+item.mulai;if(delta<0||delta>5||sent.includes(id))continue;
+  const message=String(item.kegiatan||"Kegiatan")+" dimulai pukul "+item.mulai+".";pushNotification("MATAN — kegiatan segera dimulai",message,"schedule_"+id);
+  if(!nativeLocalNotifications()&&"Notification" in window&&Notification.permission==="granted"){try{new Notification("MATAN",{body:message,tag:id,renotify:false})}catch{}}
   sent.push(id);
  }
  localStorage.setItem(scheduleReminderKey(),JSON.stringify(sent.slice(-100)));
 }
 setInterval(checkUpcomingActivities,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)scheduleNativeActivityReminders()});
 updateScheduleNotifyUI();
 
 
