@@ -357,7 +357,7 @@ async function handle(request, env) {
       }
       let pending = null;
       // Perintah menonaktifkan santri dikenali langsung agar tidak keliru dianggap absensi.
-      const deactivateMatch = message.match(/(?:hapus|nonaktifkan|keluarkan)\\s+(?:nama\\s+)?(.+?)\\s+dari\\s+(?:(?:data\\s+)?santri(?:\\s+aktif)?|daftar\\s+santri)/i);
+      const deactivateMatch = message.match(/(?:h?apus|nonaktifkan|keluarkan)\s+(?:nama\s+)?(.+?)\s+dari\s+(?:(?:data\s+)?santri(?:\s+aktif)?|daftar\s+santri)/i);
       if (deactivateMatch) {
         const requestedName = deactivateMatch[1].trim().replace(/[.?!]+$/, "");
         const matches = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(requestedName).all();
