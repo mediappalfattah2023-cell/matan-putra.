@@ -373,7 +373,6 @@ async function handle(request, env) {
     return json({ status: "ok", pesan: "Absensi berhasil disimpan." });
   }
   if (request.method === "GET" && path === "/points") {
-    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat melihat poin." }, 403);
     const result = await env.DB.prepare(`
       SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
         SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) AS total_alpa,
