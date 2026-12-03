@@ -11,6 +11,15 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Bootstrap-Secret",
 };
+
+const aiRateLimits = new Map();
+function aiRateAllowed(userId) {
+  const now = Date.now(), key = String(userId), old = aiRateLimits.get(key) || { start: now, count: 0 };
+  if (now - old.start >= 60000) { old.start = now; old.count = 0; }
+  old.count++;
+  aiRateLimits.set(key, old);
+  return old.count <= 12;
+}
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: corsHeaders });
 }
@@ -268,6 +277,78 @@ async function handle(request, env) {
   const user = await authenticate(request, env);
   if (!user) return json({ status: "error", pesan: "Sesi tidak valid atau sudah berakhir. Silakan masuk kembali." }, 401);
   const role = user.role;
+
+  if (path === "/ai/chat" && request.method === "POST") {
+    if (!env.AI || typeof env.AI.run !== "function") return json({ status: "error", pesan: "Layanan AI belum aktif pada Worker." }, 503);
+    if (!aiRateAllowed(user.id)) return json({ status: "error", pesan: "Batas penggunaan sementara tercapai. Coba lagi satu menit." }, 429);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "Pesan tidak valid." }, 400); }
+    const message = String(body.message || "").trim();
+    const history = Array.isArray(body.history) ? body.history.slice(-8).filter(x => x && ["user","assistant"].includes(x.role) && typeof x.content === "string").map(x => ({ role: x.role, content: x.content.slice(0, 1000) })) : [];
+    if (!message || message.length > 1200) return json({ status: "error", pesan: "Pesan harus 1–1.200 karakter." }, 400);
+    const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const wantsData = /santri|siswa|murid|absen|absensi|hadir|alpa|izin|sakit|kegiatan|jadwal|poin|laporan|rekap|tidak ikut|tidak mengikuti/i.test(message);
+    let context = "";
+    if (wantsData) {
+      const [students, activities, attendance] = await Promise.all([
+        env.DB.prepare("SELECT id, name FROM students WHERE active = 1 ORDER BY name").all(),
+        env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 ORDER BY name").all(),
+        env.DB.prepare("SELECT st.name AS santri, ac.name AS kegiatan, at.status, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? ORDER BY st.name, ac.name").bind(today).all()
+      ]);
+      context = JSON.stringify({ tanggal_hari_ini: today, daftar_santri: students.results, daftar_kegiatan: activities.results, absensi_hari_ini: attendance.results });
+      if (/poin|alpa|pelanggaran/i.test(message)) {
+        const points = await env.DB.prepare("SELECT st.name AS santri, ac.name AS kegiatan, SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa, CAST(SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)/3 AS INTEGER) AS poin, SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)%3 AS sisa_alpa FROM students st CROSS JOIN activities ac LEFT JOIN attendance at ON at.student_id=st.id AND at.activity_id=ac.id WHERE st.active=1 AND ac.active=1 GROUP BY st.id,st.name,ac.id,ac.name HAVING total_alpa>0 ORDER BY st.name,ac.name").all();
+        context = JSON.stringify({ data_matan_putra: JSON.parse(context), rekap_poin: points.results });
+      }
+    }
+    const system = "Kamu adalah asisten AI MATAN PUTRA yang ramah, teliti, dan menjawab dalam Bahasa Indonesia. Kamu juga boleh menjawab pertanyaan umum tentang agama, pendidikan, sejarah, sains, dan kehidupan sehari-hari. Jangan mengarang data MATAN PUTRA; gunakan hanya konteks yang diberikan. Jika pengguna secara jelas meminta mencatat/mengubah absensi seorang santri, jangan pernah menyimpan data sendiri. Keluarkan action hanya sebagai usulan untuk dikonfirmasi pengguna. Untuk permintaan pencatatan, cocokkan nama santri dan kegiatan dengan daftar yang diberikan; jika tidak cocok/ambigu, tanyakan. Status hanya present, absent, permission, sick. Ungkapan 'tidak ikut/tidak mengikuti' berarti absent. Tanggal default tanggal hari ini pada konteks. Balas HANYA JSON valid dengan bentuk {\"reply\":\"jawaban\",\"action\":null} atau {\"reply\":\"mohon periksa usulan berikut\",\"action\":{\"student_name\":\"nama persis\",\"activity_name\":\"kegiatan persis\",\"attendance_date\":\"YYYY-MM-DD\",\"status\":\"absent\",\"note\":null}}. Jika butuh klarifikasi, action harus null dan tanyakan dalam reply.";
+    const messages = [{ role: "system", content: system + (context ? "\\nKONTEKS DATA MATAN PUTRA (gunakan hanya jika relevan): " + context : "") }, ...history, { role: "user", content: message }];
+    try {
+      const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", { messages, max_tokens: 500, temperature: 0.2, response_format: { type: "json_object" } });
+      let raw = result?.choices?.[0]?.message?.content || result?.response || result?.output || "";
+      if (Array.isArray(raw)) raw = raw.map(x => x.text || "").join("");
+      let parsed;
+      try { parsed = JSON.parse(String(raw).replace(/^\u0060\u0060\u0060(?:json)?/i, "").replace(/\u0060\u0060\u0060$/,"").trim()); }
+      catch { return json({ status: "ok", reply: String(raw).slice(0, 3000) || "Maaf, saya belum bisa menyusun jawaban. Coba ulangi." }); }
+      let pending = null;
+      const a = parsed?.action;
+      if (a && typeof a === "object") {
+        const sn = String(a.student_name || "").trim(), an = String(a.activity_name || "").trim();
+        const [students, activities] = await Promise.all([
+          env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(name)=lower(?)").bind(sn).all(),
+          env.DB.prepare("SELECT id,name FROM activities WHERE active=1 AND lower(name)=lower(?)").bind(an).all()
+        ]);
+        const status = ["present","absent","permission","sick"].includes(a.status) ? a.status : "absent";
+        const date = validDate(a.attendance_date) ? a.attendance_date : today;
+        if (students.results.length === 1 && activities.results.length === 1) {
+          pending = { student_id: students.results[0].id, student_name: students.results[0].name, activity_id: activities.results[0].id, activity_name: activities.results[0].name, attendance_date: date, status, note: typeof a.note === "string" ? a.note.slice(0,500) : null };
+        } else {
+          parsed.reply = students.results.length === 0 ? "Nama santri belum cocok dengan data aktif. Tolong sebutkan nama persisnya." : activities.results.length === 0 ? "Nama kegiatan belum cocok dengan jadwal aktif. Tolong sebutkan nama kegiatan persisnya." : "Ada nama yang sama. Tolong perjelas santri atau kegiatannya.";
+        }
+      }
+      return json({ status: "ok", reply: String(parsed?.reply || "Ada yang bisa saya bantu?").slice(0,3000), pending });
+    } catch (error) {
+      console.error("Workers AI request gagal:", error?.message || "AI error");
+      return json({ status: "error", pesan: "Kuota AI gratis mungkin sedang habis atau layanan sementara tidak tersedia. Tidak ada layanan berbayar cadangan; coba lagi nanti." }, 503);
+    }
+  }
+
+  if (path === "/ai/confirm" && request.method === "POST") {
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "Konfirmasi tidak valid." }, 400); }
+    const { student_id, activity_id, attendance_date, status, note = null, confirmed } = body || {};
+    if (confirmed !== true) return json({ status: "error", pesan: "Konfirmasi pengguna diperlukan." }, 400);
+    if (!Number.isInteger(student_id) || !Number.isInteger(activity_id) || !validDate(attendance_date) || !["present","absent","permission","sick"].includes(status) || (note !== null && (typeof note !== "string" || note.length > 500))) return json({ status: "error", pesan: "Rincian absensi tidak valid." }, 400);
+    const [student, activity] = await Promise.all([
+      env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=1").bind(student_id).first(),
+      env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activity_id).first()
+    ]);
+    if (!student || !activity) return json({ status: "error", pesan: "Santri atau kegiatan tidak ditemukan/aktif." }, 404);
+    await env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,?) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status=excluded.status,recorded_by=excluded.recorded_by,note=excluded.note").bind(student_id,activity_id,attendance_date,status,user.id,note).run();
+    try { await audit(env,user.id,"attendance.ai_confirmed",{student_id,activity_id,attendance_date,status}); } catch (error) { console.error("Audit AI attendance gagal:",error); }
+    return json({ status: "ok", pesan: "Absensi berhasil disimpan.", santri: student.name, kegiatan: activity.name, tanggal: attendance_date, status_absensi: status });
+  }
+
   if (request.method === "GET" && path === "/me") {
     return json({ status: "ok", user: { id: user.id, username: user.auth_subject, display_name: user.display_name, role } });
   }
