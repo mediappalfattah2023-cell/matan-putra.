@@ -256,6 +256,17 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
         <p><b>Perhitungan:</b> Terpisah setiap kegiatan</p>
         <p><b>Akumulasi sisa:</b> Dibawa ke periode berikutnya</p>
       </div>
+      <div class="section-head"><div><h2>Kelola Akun Pengurus</h2><p>Buat username dan kata sandi sendiri untuk setiap pengurus.</p></div></div>
+      <div class="panel">
+        <form id="createOfficerForm" class="attendance-grid">
+          <label>Nama pengurus<input id="officerName" required maxlength="80" placeholder="Nama lengkap"></label>
+          <label>Username<input id="officerUsername" required minlength="3" maxlength="40" pattern="[a-zA-Z0-9._-]+" placeholder="contoh: ahmad"></label>
+          <label class="attendance-note">Kata sandi sementara (minimal 10 karakter)<input id="officerPassword" type="password" required minlength="10" maxlength="200" autocomplete="new-password"></label>
+          <div class="attendance-note"><button class="primary" type="submit" id="createOfficerButton">Buat akun pengurus</button><span id="officerMessage" class="command-message"></span></div>
+        </form>
+      </div>
+      <div class="section-head"><div><h2>Daftar Akun</h2><p>Hanya admin utama yang dapat mengelola akun.</p></div><button class="secondary" type="button" onclick="loadUsers()">Muat ulang</button></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th></tr></thead><tbody id="userRows"><tr><td colspan="4" class="empty">Memuat akun...</td></tr></tbody></table></div></div>
     </section>
     <footer>MATAN PUTRA · Sistem Kedisiplinan Santri · 2026</footer>
   </main>
@@ -283,9 +294,8 @@ function setAuthenticated(user){
  document.getElementById("appRoot").style.display="block";
  document.getElementById("userLabel").textContent=user.display_name+" · "+(user.role==="admin"?"Admin":"Pengurus");
  document.getElementById("userAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
- if(user.role!=="admin"){
-  document.querySelectorAll('.nav button').forEach((b)=>{const t=b.textContent.trim();if(!["Dashboard","Absensi","Laporan"].includes(t))b.style.display="none";});
- }
+ document.querySelectorAll('.nav button').forEach((b)=>{const t=b.textContent.trim();b.style.display=(user.role==="admin"||["Dashboard","Absensi","Laporan"].includes(t))?"":"none";});
+ if(user.role==="admin")loadUsers();
  loadSchedule();
  loadStudents();
 }
@@ -366,6 +376,31 @@ async function downloadReport(id){
   win.document.close();
  }catch(e){alert("Laporan gagal dibuat: "+e.message);}
 }
+
+
+async function loadUsers(){
+ const body=document.getElementById("userRows");if(!body||!currentUser||currentUser.role!=="admin")return;
+ body.innerHTML='<tr><td colspan="4" class="empty">Memuat akun...</td></tr>';
+ try{
+  const d=await api("/users");
+  body.innerHTML=(d.users||[]).map(u=>'<tr><td><b>'+escapeHtml(u.display_name)+'</b></td><td>'+escapeHtml(u.username)+'</td><td>'+ (u.role==="admin"?"Admin":"Pengurus")+'</td><td>'+(u.active===1?"Aktif":"Nonaktif")+'</td></tr>').join("")||'<tr><td colspan="4" class="empty">Belum ada akun.</td></tr>';
+ }catch(e){body.innerHTML='<tr><td colspan="4" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
+}
+const createOfficerForm=document.getElementById("createOfficerForm");
+if(createOfficerForm)createOfficerForm.addEventListener("submit",async e=>{
+ e.preventDefault();if(!currentUser||currentUser.role!=="admin")return;
+ const button=document.getElementById("createOfficerButton"),message=document.getElementById("officerMessage");
+ const username=document.getElementById("officerUsername").value.trim().toLowerCase();
+ const display_name=document.getElementById("officerName").value.trim();
+ const password=document.getElementById("officerPassword").value;
+ button.disabled=true;message.textContent="Membuat akun...";
+ try{
+  const d=await api("/users",{method:"POST",body:JSON.stringify({username,display_name,password,role:"pengurus"})});
+  message.textContent=d.pesan||"Akun pengurus berhasil dibuat.";
+  createOfficerForm.reset();await loadUsers();
+ }catch(err){message.textContent="Gagal membuat akun: "+err.message;}
+ finally{button.disabled=false;}
+});
 
 function toggleMenu(){document.getElementById("sidebar").classList.toggle("open")}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
