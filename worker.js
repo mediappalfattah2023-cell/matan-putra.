@@ -337,6 +337,7 @@ async function handle(request, env) {
       "Untuk teks agama, doa, kutipan, dan tulisan Arab, utamakan ketepatan. Jangan pernah mengarang lafaz, hadis, ayat, atau sumber. Jika tidak yakin dengan redaksi atau ada beberapa versi, katakan dengan jujur dan jelaskan bahwa terdapat beberapa versi.",
       "Untuk data MATAN PUTRA, gunakan hanya konteks database yang diberikan. Jangan mengarang nama, jumlah, jadwal, atau catatan.",
       "Keluaran WAJIB berupa satu objek JSON valid dengan tepat dua kunci: reply (string untuk pengguna) dan action (objek atau null). Jangan gunakan markdown fence dan jangan menambahkan teks di luar JSON.",
+      "Untuk menambahkan santri, action berisi operation=create_student dan student_name. Status awal selalu aktif. Jangan membuat action jika nama belum disebutkan dengan jelas.",
       "Untuk pencatatan atau koreksi absensi, action berisi operation=upsert, student_name, activity_name, attendance_date, status, note. Untuk penghapusan absensi yang diminta jelas, action berisi operation=delete, student_name, activity_name, attendance_date.",
       "Jangan pernah menyimpan atau menghapus sendiri; semua action hanya usulan untuk dikonfirmasi pengguna. Penghapusan wajib menyebut santri, kegiatan, dan tanggal.",
       "Cocokkan nama santri dan kegiatan persis dengan daftar; jika tidak cocok atau ambigu, action null dan tanyakan. Status hanya present, absent, permission, sick. Ungkapan tidak ikut/tidak mengikuti berarti absent. Tanggal default hari ini.",
@@ -357,17 +358,26 @@ async function handle(request, env) {
       let pending = null;
       const a = parsed?.action;
       if (a && typeof a === "object") {
-        const sn = String(a.student_name || "").trim(), an = String(a.activity_name || "").trim();
-        const [students, activities] = await Promise.all([
-          env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(name)=lower(?)").bind(sn).all(),
-          env.DB.prepare("SELECT id,name FROM activities WHERE active=1 AND lower(name)=lower(?)").bind(an).all()
-        ]);
-        const status = ["present","absent","permission","sick"].includes(a.status) ? a.status : "absent";
-        const date = validDate(a.attendance_date) ? a.attendance_date : today;
-        if (students.results.length === 1 && activities.results.length === 1) {
-          pending = { operation: a.operation === "delete" ? "delete" : "upsert", student_id: students.results[0].id, student_name: students.results[0].name, activity_id: activities.results[0].id, activity_name: activities.results[0].name, attendance_date: date, status, note: typeof a.note === "string" ? a.note.slice(0,500) : null };
+        const operation = String(a.operation || "");
+        const sn = String(a.student_name || "").trim();
+        if (operation === "create_student") {
+          if (!sn || sn.length > 100) parsed.reply = "Sebutkan nama santri yang ingin ditambahkan terlebih dahulu.";
+          else {
+            const duplicate = await env.DB.prepare("SELECT id,name,active FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).first();
+            if (duplicate) parsed.reply = duplicate.active === 1 ? "Santri dengan nama " + duplicate.name + " sudah terdaftar dan berstatus aktif." : "Nama " + duplicate.name + " sudah terdaftar tetapi nonaktif.";
+            else { pending = { operation:"create_student", student_name:sn, active:1 }; parsed.reply = "Periksa nama santri pada konfirmasi sebelum menyimpan."; }
+          }
         } else {
-          parsed.reply = students.results.length === 0 ? "Nama santri belum cocok dengan data aktif. Tolong sebutkan nama persisnya." : activities.results.length === 0 ? "Nama kegiatan belum cocok dengan jadwal aktif. Tolong sebutkan nama kegiatan persisnya." : "Ada nama yang sama. Tolong perjelas santri atau kegiatannya.";
+          const an = String(a.activity_name || "").trim();
+          const [students, activities] = await Promise.all([
+            env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(name)=lower(?)").bind(sn).all(),
+            env.DB.prepare("SELECT id,name FROM activities WHERE active=1 AND lower(name)=lower(?)").bind(an).all()
+          ]);
+          const status = ["present","absent","permission","sick"].includes(a.status) ? a.status : "absent";
+          const date = validDate(a.attendance_date) ? a.attendance_date : today;
+          if (students.results.length === 1 && activities.results.length === 1)
+            pending = { operation:operation === "delete" ? "delete" : "upsert", student_id:students.results[0].id, student_name:students.results[0].name, activity_id:activities.results[0].id, activity_name:activities.results[0].name, attendance_date:date, status, note:typeof a.note === "string" ? a.note.slice(0,500) : null };
+          else parsed.reply = students.results.length === 0 ? "Nama santri belum cocok dengan data aktif. Tolong sebutkan nama persisnya." : activities.results.length === 0 ? "Nama kegiatan belum cocok dengan jadwal aktif. Tolong sebutkan nama kegiatan persisnya." : "Ada nama yang sama. Tolong perjelas santri atau kegiatannya.";
         }
       }
       return json({ status: "ok", reply: String(parsed?.reply || "Ada yang bisa saya bantu?").slice(0,3000), pending });
@@ -382,6 +392,16 @@ async function handle(request, env) {
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "Konfirmasi tidak valid." }, 400); }
     const { operation = "upsert", student_id, activity_id, attendance_date, status, note = null, confirmed } = body || {};
     if (confirmed !== true) return json({ status: "error", pesan: "Konfirmasi pengguna diperlukan." }, 400);
+    if (operation === "create_student") {
+      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menambahkan santri."},403);
+      const name = String(body.student_name || "").trim();
+      if (!name || name.length > 100) return json({status:"error",pesan:"Nama santri tidak valid."},400);
+      const duplicate = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(name).first();
+      if (duplicate) return json({status:"error",pesan:"Nama santri sudah terdaftar: "+duplicate.name+"."},409);
+      const inserted = await env.DB.prepare("INSERT INTO students (name,active) VALUES (?,1)").bind(name).run();
+      try { await audit(env,user.id,"student.ai_created",{student_id:inserted.meta.last_row_id,name}); } catch (error) { console.error("Audit student.ai_created gagal:",error); }
+      return json({status:"ok",pesan:"Santri berhasil ditambahkan.",santri:name,status_santri:"Aktif"},201);
+    }
     if (!["upsert","delete"].includes(operation) || !Number.isInteger(student_id) || !Number.isInteger(activity_id) || !validDate(attendance_date) || (operation === "upsert" && !["present","absent","permission","sick"].includes(status)) || (note !== null && (typeof note !== "string" || note.length > 500))) return json({ status: "error", pesan: "Rincian absensi tidak valid." }, 400);
     const [student, activity] = await Promise.all([
       env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=1").bind(student_id).first(),
