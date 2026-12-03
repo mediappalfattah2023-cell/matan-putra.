@@ -92,7 +92,8 @@ td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:10px}
 .login-foot button{margin-top:8px;width:auto}
 
 footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
-.command-box{background:#f7f8f5;border:1px solid var(--line);border-radius:10px;padding:15px;margin-bottom:16px}.command-box textarea{width:100%;min-height:82px;padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}.command-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.command-help{font-size:10px;color:var(--muted);line-height:1.6;margin:7px 0 0}.command-message{font-size:11px;margin-top:10px;line-height:1.6}.attendance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.attendance-grid label{display:flex;flex-direction:column;gap:7px;font-size:10px;font-weight:700;color:var(--text)}.attendance-grid input,.attendance-grid select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font:inherit}.attendance-note{grid-column:1/-1}@media(max-width:700px){.attendance-grid{grid-template-columns:1fr}.attendance-note{grid-column:auto}}\n@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
+.command-box{background:#f7f8f5;border:1px solid var(--line);border-radius:10px;padding:15px;margin-bottom:16px}.command-box textarea{width:100%;min-height:82px;padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}.command-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.command-help{font-size:10px;color:var(--muted);line-height:1.6;margin:7px 0 0}.command-message{font-size:11px;margin-top:10px;line-height:1.6}.attendance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.attendance-grid label{display:flex;flex-direction:column;gap:7px;font-size:10px;font-weight:700;color:var(--text)}.attendance-grid input,.attendance-grid select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font:inherit}.attendance-note{grid-column:1/-1}@media(max-width:700px){.attendance-grid{grid-template-columns:1fr}.attendance-note{grid-column:auto}}
+@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
 @media(max-width:700px){
 .sidebar{transform:translateX(-100%);box-shadow:10px 0 30px #0002}
 .sidebar.open{transform:translateX(0)}
@@ -263,7 +264,9 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
 <script>
 const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
 let authToken=sessionStorage.getItem("matan_token")||"";
-let currentUser=null;\nlet attendanceStudents=[];\nlet attendanceActivities=[];
+let currentUser=null;
+let attendanceStudents=[];
+let attendanceActivities=[];
 async function api(path,options={}){
  const headers={"Content-Type":"application/json",...(options.headers||{})};
  if(authToken)headers.Authorization="Bearer "+authToken;
