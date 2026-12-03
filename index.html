@@ -372,6 +372,30 @@ document.addEventListener("click",e=>{if(!e.target.closest(".more-wrap"))closeMo
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMoreMenu()});
 addEventListener("popstate",e=>showPage(e.state?.matanPage||location.hash.slice(1)||"dashboard",null,true));
 
+// Tombol Kembali Android: tutup menu/panel terlebih dahulu, lalu kembali ke halaman sebelumnya.
+// Jika sudah di Beranda, aplikasi diminimalkan agar tidak langsung tertutup.
+(async function setupAndroidBackNavigation(){
+ const nativeApp=window.MatanNativeApp;
+ if(!window.Capacitor?.isNativePlatform?.()||!nativeApp?.addListener)return;
+ try{
+  await nativeApp.addListener("backButton",async()=>{
+   const menu=$("moreMenu");
+   if(menu&&!menu.hidden){closeMoreMenu();return}
+   const aiPanel=$("aiPanel");
+   if(aiPanel&&!aiPanel.hidden){aiPanel.hidden=true;$("aiFab").hidden=false;return}
+   const openDialog=document.querySelector("dialog[open]");
+   if(openDialog){openDialog.close();return}
+   const activePage=document.querySelector(".page.active")?.id||"dashboard";
+   if(activePage!=="dashboard"){
+    if(history.state?.matanPage||location.hash){history.back()}
+    else{showPage("dashboard")}
+    return;
+   }
+   try{await nativeApp.minimizeApp()}catch(error){console.warn("Tidak dapat meminimalkan aplikasi:",error)}
+  });
+ }catch(error){console.warn("Navigasi tombol Kembali Android tidak aktif:",error)}
+})();
+
 /* ===== Tanggal & sapaan ===== */
 const now=new Date();
 $("today").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
