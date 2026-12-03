@@ -122,13 +122,14 @@ button{font:inherit;cursor:pointer}
 .panel-title h3{font:600 15px var(--hd);margin:0}
 .panel-title span{font-size:11px;color:var(--muted)}
 .schedule-list{display:flex;flex-direction:column;gap:10px}
-.schedule-item{display:flex;align-items:center;gap:13px;padding:12px;border:1px solid var(--line);border-radius:14px;transition:border-color .2s}
+.schedule-item{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:8px 12px;padding:14px;border:1px solid var(--line);border-radius:14px;transition:border-color .2s;min-width:0}
 .schedule-item:hover{border-color:var(--ac)}
-.schedule-time{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);border-radius:9px;padding:10px 8px;font-size:11px;font-weight:700;min-width:104px;text-align:center}
-.schedule-info{flex:1;min-width:0}
-.schedule-info strong{display:block;font-size:14px}
-.schedule-info small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.day-tag{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);padding:5px 10px;border-radius:7px;font-size:11px;font-weight:700}
+.schedule-time{background:color-mix(in srgb,var(--ac) 12%,transparent);color:var(--ac);border-radius:9px;padding:10px 8px;font-size:11px;font-weight:700;text-align:center;white-space:nowrap}
+.schedule-info{min-width:0;overflow-wrap:anywhere}
+.schedule-info strong{display:block;font-size:14px;line-height:1.4}
+.schedule-info small{display:block;color:var(--muted);font-size:12px;margin-top:3px;line-height:1.5}
+.day-tag{grid-column:2;background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);padding:6px 10px;border-radius:7px;font-size:11px;font-weight:700;line-height:1.5;white-space:normal;overflow-wrap:anywhere;justify-self:start;max-width:100%}
+@media(max-width:520px){.schedule-item{grid-template-columns:minmax(0,1fr);gap:8px;padding:13px}.schedule-time{justify-self:start}.schedule-info{grid-column:1}.day-tag{grid-column:1;justify-self:stretch;width:100%}}
 .quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .quick{padding:16px 13px;background:transparent;border:1px solid var(--line);border-radius:14px;text-align:left;color:var(--text);transition:border-color .2s,background .2s}
 .quick:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 7%,transparent)}
