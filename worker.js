@@ -424,16 +424,37 @@ async function handle(request, env) {
     ].join("\\n");
     const messages = [{ role: "system", content: system + (context ? "\\nKONTEKS DATA MATAN PUTRA (gunakan hanya jika relevan): " + context : "") }, ...history, { role: "user", content: message }];
     try {
-      const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", { messages, max_tokens: 700, temperature: 0.4, response_format: { type: "json_object" } });
-      let raw = result?.choices?.[0]?.message?.content ?? result?.response ?? result?.output ?? "";
-      if (raw && typeof raw === "object" && !Array.isArray(raw)) raw = JSON.stringify(raw);
-      if (Array.isArray(raw)) raw = raw.map(x => typeof x === "string" ? x : (x.text || "")).join("");
-      let parsed;
-      try { parsed = JSON.parse(String(raw).replace(/^\u0060\u0060\u0060(?:json)?/i, "").replace(/\u0060\u0060\u0060$/,"").trim()); }
-      catch {
-        const plain = String(raw || "").replace(/^\s*\\x60{3}(?:json)?/i,"").replace(/\\x60{3}\s*$/,"").trim();
-        return json({ status:"ok", reply: plain.slice(0,3000) || "Maaf, jawaban AI kosong. Silakan coba lagi.", pending:null });
+      // GLM-4.7-Flash dapat memakai token untuk proses berpikir internal.
+      // Nonaktifkan mode thinking agar jawaban akhir tidak kosong/terpotong dan respons lebih cepat.
+      const modelOptions = { messages, max_completion_tokens: 1200, temperature: 0.3, chat_template_kwargs: { enable_thinking: false }, response_format: { type: "json_object" } };
+      const extractText = (out) => {
+        let value = out?.choices?.[0]?.message?.content ?? out?.response ?? out?.output ?? out?.result?.response ?? out?.message?.content ?? out?.text ?? "";
+        if (Array.isArray(value)) value = value.map(x => typeof x === "string" ? x : (x?.text || "")).join("");
+        if (value && typeof value === "object") value = JSON.stringify(value);
+        return String(value || "").trim();
+      };
+      let result = await env.AI.run("@cf/zai-org/glm-4.7-flash", modelOptions);
+      let raw = extractText(result);
+      const parseReply = (value) => {
+        const cleaned = String(value || "").replace(/^\u0060\u0060\u0060(?:json)?/i, "").replace(/\u0060\u0060\u0060$/,"").trim();
+        try { return JSON.parse(cleaned); } catch {}
+        const first = cleaned.indexOf("{"), last = cleaned.lastIndexOf("}");
+        if (first >= 0 && last > first) { try { return JSON.parse(cleaned.slice(first, last + 1)); } catch {} }
+        return null;
+      };
+      let parsed = parseReply(raw);
+      // Coba sekali lagi tanpa JSON mode bila model mengembalikan konten kosong/tidak valid.
+      // Instruksi system tetap meminta JSON agar tindakan aplikasi tetap terstruktur.
+      if (!parsed || !raw) {
+        result = await env.AI.run("@cf/zai-org/glm-4.7-flash", { ...modelOptions, response_format: { type: "text" } });
+        raw = extractText(result);
+        parsed = parseReply(raw);
       }
+      if (!parsed) {
+        const plain = raw.replace(/^\u0060\u0060\u0060(?:json)?/i, "").replace(/\u0060\u0060\u0060$/,"").trim();
+        return json({ status:"ok", reply: plain.slice(0,3000) || "Maaf, layanan AI belum menghasilkan jawaban. Coba kirim ulang pertanyaanmu.", pending:null });
+      }
+      if (typeof parsed.reply !== "string" || !parsed.reply.trim()) parsed.reply = raw.slice(0,3000) || "Maaf, jawaban belum tersedia. Silakan coba lagi.";
       let pending = null;
       // Perintah hapus permanen santri harus dikonfirmasi sebelum data diubah.
       const deleteMatch = message.match(/(?:hapus(?:\\s+permanen)?\\s+(?:data\\s+)?santri(?:\\s+bernama)?\\s+(.+?)|hapus(?:\\s+permanen)?\\s+(.+?)\\s+dari\\s+(?:data\\s+)?santri)[.?!]*$/i);
