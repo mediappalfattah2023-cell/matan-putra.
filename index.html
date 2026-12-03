@@ -339,11 +339,14 @@ document.getElementById("setupForm").addEventListener("submit",async e=>{
 });
 const students=["Alfi","Dhanis","Rofiq","Shulton","Tsani","Wakhid","Afghan","Kamil","Mu,ammar","Idris","Aan","Wawan","Ni'am","Shihab","Zaki","Bima","Nashrul","Rohmat"];
 
-function showPage(id,button){
+function showPage(id,button,fromHistory=false){
+ if(!document.getElementById(id))return;
+ if(!fromHistory){try{history.pushState({matanPage:id},"","#"+id);}catch{}}
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  document.getElementById(id).classList.add("active");
  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
  if(button)button.classList.add("active");
+ else {const navButton=[...document.querySelectorAll(".nav button")].find(b=>b.getAttribute("onclick")?.includes("'"+id+"'"));if(navButton)navButton.classList.add("active");}
  document.getElementById("pageTitle").textContent=
  ({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",pengaturan:"Pengaturan"})[id];
  document.getElementById("sidebar").classList.remove("open");
@@ -383,11 +386,11 @@ async function downloadReport(id){
 
 async function loadUsers(){
  const body=document.getElementById("userRows");if(!body||!currentUser||currentUser.role!=="admin")return;
- body.innerHTML='<tr><td colspan="4" class="empty">Memuat akun...</td></tr>';
+ body.innerHTML='<tr><td colspan="5" class="empty">Memuat akun...</td></tr>';
  try{
   const d=await api("/users");
   body.innerHTML=(d.users||[]).map(u=>'<tr><td><b>'+escapeHtml(u.display_name)+'</b></td><td>'+escapeHtml(u.username)+'</td><td>'+ (u.role==="admin"?"Admin":"Pengurus")+'</td><td>'+(u.active===1?"Aktif":"Diblokir")+'</td><td>'+(u.role==="pengurus"?'<button class="'+(u.active===1?"danger":"primary")+'" type="button" onclick="setOfficerBlocked('+u.id+','+(u.active===1?'true':'false')+')">'+(u.active===1?"Blokir":"Buka blokir")+'</button>':'—')+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">Belum ada akun.</td></tr>';
- }catch(e){body.innerHTML='<tr><td colspan="4" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
+ }catch(e){body.innerHTML='<tr><td colspan="5" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
 }
 async function setOfficerBlocked(id,currentlyActive){
  const action=currentlyActive?"memblokir":"membuka blokir";
@@ -534,6 +537,7 @@ async function loadStudents(){
   document.getElementById("totalSantri").textContent=d.santri.filter(s=>s.aktif).length;
  }catch(e){document.getElementById("studentRows").innerHTML='<tr><td colspan="3" class="empty">Data santri tidak dapat dimuat.</td></tr>';}
 }
+window.addEventListener("popstate",e=>{const id=e.state?.matanPage||location.hash.slice(1)||"dashboard";showPage(id,null,true);});
 restoreSession();
 </script>
 </body>
