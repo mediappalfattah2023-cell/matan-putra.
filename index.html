@@ -151,6 +151,23 @@ tr:last-child td{border-bottom:0}
 .command-message{font-size:12px;margin-left:10px}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 
+/* Perbaikan tombol navigasi dan profil */
+.top-left{gap:0}
+.top-left .menu-btn{display:none!important}
+.profile-avatar{object-fit:cover;overflow:hidden}
+.profile-avatar-wrap{display:flex;flex-direction:column;align-items:center;gap:9px}
+.profile-avatar-wrap .profile-avatar{width:104px;height:104px;border-radius:28px;object-fit:cover}
+.profile-avatar-wrap #profileAvatarFallback{display:grid}
+.profile-form{display:grid;gap:14px;max-width:680px}
+.profile-form h3{margin:0}
+.profile-form label{display:grid;gap:7px;font-weight:600}
+.profile-form input{width:100%;box-sizing:border-box}
+.profile-form .muted{margin:0;font-size:12px;line-height:1.6}
+.user-chip .avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.notify-btn{position:relative}
+.notification-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#d94b4b;color:white;font:700 10px var(--body);display:grid;place-items:center}
+.notification-badge[hidden]{display:none}
+
 /* ===== Navigasi baru MATAN PUTRA ===== */
 .sidebar{display:none!important}
 .main{margin-left:0}
@@ -267,7 +284,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 
 <div class="main">
   <header class="topbar">
-    <div class="top-left"><button class="menu-btn" type="button" onclick="toggleMenu(event)" aria-label="Buka menu">☰</button><span class="page-title" id="pageTitle">Dashboard</span></div>
+    <div class="top-left"><span class="page-title" id="pageTitle">Dashboard</span></div>
     <div class="top-right">
       <span class="date" id="today"></span>
       <button class="theme-btn" type="button" onclick="toggleTheme(event)" aria-label="Ganti tema siang atau malam">☾</button>
@@ -380,12 +397,20 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
     </section>
 
     <section class="page" id="profil">
-      <div class="section-head"><div><h2>Profil Saya</h2><p>Informasi akun yang sedang digunakan</p></div></div>
+      <div class="section-head"><div><h2>Pengaturan Profil</h2><p>Kelola identitas dan tampilan profil akun Anda</p></div></div>
       <div class="panel profile-panel">
-        <div class="profile-avatar-wrap"><img class="profile-avatar" id="profileAvatar" alt="Foto profil" hidden><div class="profile-avatar" id="profileAvatarFallback">U</div><label class="secondary upload-photo" for="profilePhotoInput">Ganti foto profil</label><input id="profilePhotoInput" type="file" accept="image/*" hidden></div>
-        <div><h2 id="profileName">Pengguna</h2><p id="profileRole" class="muted">Pengurus</p><p class="muted">Akun MATAN PUTRA</p><p class="muted" id="profilePhotoHint">Foto profil tersimpan di perangkat ini.</p></div>
+        <div class="profile-avatar-wrap"><img class="profile-avatar" id="profileAvatar" alt="Foto profil" hidden><div class="profile-avatar" id="profileAvatarFallback">U</div><label class="secondary upload-photo" for="profilePhotoInput">＋ Ganti foto profil</label><input id="profilePhotoInput" type="file" accept="image/*" hidden><p class="muted" id="profilePhotoHint">JPG, PNG, atau WebP · Maksimal 3 MB</p></div>
+        <div><h2 id="profileName">Nasrul pembina matan</h2><p id="profileRole" class="muted">Admin</p><p class="muted">Akun MATAN PUTRA</p></div>
       </div>
-      <div class="panel"><h3>Informasi akun</h3><p class="muted">Nama dan peran akun mengikuti data akun yang diberikan oleh Admin.</p></div>
+      <form class="panel profile-form" id="profileSettingsForm">
+        <h3>Informasi pribadi</h3>
+        <label>Nama tampilan<input id="profileDisplayName" maxlength="80" required placeholder="Nama yang ditampilkan"></label>
+        <label>Jabatan / posisi tampilan<input id="profileJobTitle" maxlength="80" placeholder="Contoh: Pembina Matan"></label>
+        <p class="muted">Jabatan di sini adalah keterangan profil. Hak akses Admin/Pengurus tetap mengikuti peran akun yang ditetapkan sistem.</p>
+        <button class="primary" type="submit">Simpan pengaturan profil</button>
+        <p class="muted" id="profileSaveMessage" role="status">Perubahan nama tampilan dan jabatan disimpan pada perangkat/browser ini.</p>
+      </form>
+      <div class="panel"><h3>Pengaturan foto</h3><p class="muted">Foto profil akan tampil di bagian atas aplikasi dan halaman Profil Saya. Untuk saat ini foto tersimpan di browser/perangkat yang digunakan, belum tersinkron ke perangkat lain.</p><button class="secondary" type="button" onclick="removeProfilePhoto()">Hapus foto profil</button></div>
     </section>
 
     <section class="page" id="monitoring">
@@ -512,13 +537,18 @@ async function api(path,options={}){
 function showAuthError(m){$("authError").textContent=m||"";}
 function setAuthenticated(user){
  currentUser=user;
+ const savedProfile=getProfileSettings();
+ const shownName=savedProfile.name||user.display_name||"Pengguna";
+ const shownJob=savedProfile.job||"";
  $("aiWidget").style.display="block";
  $("loginScreen").style.display="none";$("appRoot").style.display="block";
- $("userLabel").textContent=user.display_name+" · "+(user.role==="admin"?"Admin":"Pengurus");
- $("userAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
- $("profileName").textContent=user.display_name||"Pengguna";
- $("profileRole").textContent=user.role==="admin"?"Admin":"Pengurus";
- $("profileAvatarFallback").textContent=(user.display_name||"U").charAt(0).toUpperCase();
+ $("userLabel").textContent=shownName+" · "+(user.role==="admin"?"Admin":"Pengurus");
+ $("userAvatar").textContent=shownName.charAt(0).toUpperCase();
+ $("profileName").textContent=shownName;
+ $("profileRole").textContent=(user.role==="admin"?"Admin":"Pengurus")+(shownJob?" · "+shownJob:"");
+ $("profileDisplayName").value=shownName;
+ $("profileJobTitle").value=shownJob;
+ $("profileAvatarFallback").textContent=shownName.charAt(0).toUpperCase();
  loadProfilePhoto();renderNotifications();
  const acc=$("adminAccountManagement");if(acc)acc.style.display=user.role==="admin"?"":"none";
  if(user.role==="admin")loadUsers();
@@ -575,17 +605,22 @@ function showPage(id,button,fromHistory=false){
  if(id==="poin")loadPoints();
  if(id==="absensi"){const di=$("attendanceDate");if(di&&!di.value)di.value=jakartaDate();loadAttendanceOptions();loadAttendanceHistory();}
 }
-function toggleMenu(event){toggleMoreMenu(event);}
+function toggleMenu(event){closeMoreMenu();}
 function toggleMoreMenu(event){event?.stopPropagation();const menu=$("moreMenu");menu.hidden=!menu.hidden;document.querySelector(".more-btn")?.setAttribute("aria-expanded",String(!menu.hidden));}
 function closeMoreMenu(){$("moreMenu").hidden=true;document.querySelector(".more-btn")?.setAttribute("aria-expanded","false");}
 function navigateMenu(id){showPage(id);}
-const profilePhotoKey=()=> "matan_profile_photo_v1:"+((currentUser&&(currentUser.id||currentUser.username||currentUser.display_name))||"local");
-function loadProfilePhoto(){const data=localStorage.getItem(profilePhotoKey()),img=$("profileAvatar"),fallback=$("profileAvatarFallback");if(data){img.src=data;img.hidden=false;fallback.hidden=true;$("userAvatar").innerHTML='<img alt="" src="'+data+'">';}else{img.hidden=true;fallback.hidden=false;$("userAvatar").textContent=(currentUser?.display_name||"U").charAt(0).toUpperCase();}}
+const profileIdentity=()=>String((currentUser&&(currentUser.id||currentUser.username||currentUser.display_name))||"local");
+const profilePhotoKey=()=> "matan_profile_photo_v1:"+profileIdentity();
+const profileSettingsKey=()=> "matan_profile_settings_v1:"+profileIdentity();
+function getProfileSettings(){try{return JSON.parse(localStorage.getItem(profileSettingsKey())||"{}");}catch{return {};}}
+$("profileSettingsForm").addEventListener("submit",event=>{event.preventDefault();const name=$("profileDisplayName").value.trim(),job=$("profileJobTitle").value.trim();if(!name){alert("Nama tampilan tidak boleh kosong.");return;}try{localStorage.setItem(profileSettingsKey(),JSON.stringify({name,job}));$("profileName").textContent=name;$("profileRole").textContent=(currentUser?.role==="admin"?"Admin":"Pengurus")+(job?" · "+job:"");$("userLabel").textContent=name+" · "+(currentUser?.role==="admin"?"Admin":"Pengurus");if(!localStorage.getItem(profilePhotoKey()))$("userAvatar").textContent=name.charAt(0).toUpperCase();$("profileAvatarFallback").textContent=name.charAt(0).toUpperCase();$("profileSaveMessage").textContent="Profil berhasil disimpan pada perangkat ini."; }catch{$("profileSaveMessage").textContent="Penyimpanan gagal. Ruang penyimpanan browser mungkin penuh.";}});
+function loadProfilePhoto(){const data=localStorage.getItem(profilePhotoKey()),img=$("profileAvatar"),fallback=$("profileAvatarFallback");if(data){img.src=data;img.hidden=false;fallback.hidden=true;$("userAvatar").innerHTML='<img alt="" src="'+data+'">';}else{img.removeAttribute("src");img.hidden=true;fallback.hidden=false;const name=getProfileSettings().name||currentUser?.display_name||"U";$("userAvatar").textContent=name.charAt(0).toUpperCase();}}
+function removeProfilePhoto(){if(!confirm("Hapus foto profil dari perangkat ini?"))return;localStorage.removeItem(profilePhotoKey());loadProfilePhoto();}
 $("profilePhotoInput").addEventListener("change",event=>{const file=event.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){alert("Pilih file gambar.");return;}if(file.size>3*1024*1024){alert("Ukuran foto maksimal 3 MB.");event.target.value="";return;}const reader=new FileReader();reader.onload=()=>{try{localStorage.setItem(profilePhotoKey(),reader.result);loadProfilePhoto();}catch{alert("Penyimpanan perangkat penuh. Coba gambar yang lebih kecil.");}};reader.readAsDataURL(file);});
 const notificationKey=()=> "matan_notifications_v1:"+((currentUser&&(currentUser.id||currentUser.username||currentUser.display_name))||"local");
 function getNotifications(){try{return JSON.parse(localStorage.getItem(notificationKey())||"[]");}catch{return [];}}
 function saveNotifications(items){localStorage.setItem(notificationKey(),JSON.stringify(items));}
-function ensureReportNotifications(){if(!currentUser)return;const items=getNotifications();const known=new Set(items.map(n=>n.id));for(const p of reportPeriods()){const id="report_"+p.id;if(!known.has(id))items.unshift({id,title:"Laporan 14 hari tersedia",message:"Periode "+formatReportDate(p.start)+" – "+formatReportDate(p.end)+" telah selesai dan dapat dibuka di menu Laporan.",date:new Date().toISOString(),read:false});}saveNotifications(items.slice(0,50));}
+function ensureReportNotifications(){if(!currentUser)return;const items=getNotifications();const known=new Set(items.map(n=>n.id));if(!known.has("welcome_matan"))items.unshift({id:"welcome_matan",title:"Selamat datang di MATAN PUTRA",message:"Aplikasi siap digunakan. Buka Info Aplikasi melalui menu titik tiga untuk membaca panduan penggunaan setiap fitur.",date:new Date().toISOString(),read:false});for(const p of reportPeriods()){const id="report_"+p.id;if(!known.has(id))items.unshift({id,title:"Laporan 14 hari tersedia",message:"Periode "+formatReportDate(p.start)+" – "+formatReportDate(p.end)+" telah selesai dan dapat dibuka di menu Laporan.",date:new Date().toISOString(),read:false});}saveNotifications(items.slice(0,50));}
 function renderNotifications(){if(!currentUser)return;ensureReportNotifications();const items=getNotifications(),unread=items.filter(n=>!n.read).length,badge=$("notificationBadge"),host=$("notificationList");badge.textContent=unread>99?"99+":String(unread);badge.hidden=!unread;if(!items.length){host.innerHTML='<div class="empty">Belum ada notifikasi baru.</div>';return;}host.innerHTML=items.map(n=>'<article class="panel notification-item '+(n.read?'read':'unread')+'"><div><b>'+escapeHtml(n.title)+'</b><p>'+escapeHtml(n.message)+'</p><small>'+new Date(n.date).toLocaleString("id-ID")+'</small></div></article>').join("");}
 function markNotificationsRead(){const items=getNotifications().map(n=>({...n,read:true}));saveNotifications(items);renderNotifications();}
 document.addEventListener("click",event=>{if(!event.target.closest(".more-wrap"))closeMoreMenu();});
