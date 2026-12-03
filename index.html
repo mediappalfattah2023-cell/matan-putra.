@@ -161,6 +161,27 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 .user-chip span:last-child{display:none}.user-chip{padding:5px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* ===== Asisten AI MATAN PUTRA ===== */
+.ai-fab{position:fixed;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:40;width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(145deg,#68e7ac,#17835a);color:#062719;font-size:27px;font-weight:700;box-shadow:0 8px 28px #0005;display:grid;place-items:center}
+.ai-fab:hover{filter:brightness(1.08);transform:translateY(-2px)}
+.ai-panel{position:fixed;right:22px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:41;width:min(390px,calc(100vw - 28px));height:min(570px,calc(100dvh - 125px));background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 60px #0007;backdrop-filter:blur(22px);display:flex;flex-direction:column;overflow:hidden}
+.ai-panel[hidden]{display:none}
+.ai-head{padding:15px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--deep) 55%,var(--card))}
+.ai-brand{display:flex;align-items:center;gap:10px}.ai-mark{width:36px;height:36px;border-radius:12px;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font-size:19px}.ai-brand strong{display:block;font:600 14px var(--hd)}.ai-brand small{display:block;color:var(--muted);font-size:10px}
+.ai-close{border:0;background:transparent;color:var(--muted);font-size:22px;padding:4px 8px}
+.ai-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.ai-bubble{max-width:88%;padding:10px 13px;border-radius:15px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-bubble.assistant{align-self:flex-start;background:color-mix(in srgb,var(--deep) 72%,var(--card));border:1px solid var(--line);border-bottom-left-radius:5px}
+.ai-bubble.user{align-self:flex-end;background:var(--ac);color:var(--ac-ink);border-bottom-right-radius:5px}
+.ai-hint{font-size:10px;color:var(--muted);text-align:center;padding:0 12px 8px}
+.ai-compose{display:flex;gap:8px;padding:11px;border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 35%,var(--card))}
+.ai-compose input{min-width:0;flex:1;border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--text);padding:11px 14px;font:inherit;font-size:13px;outline:none}
+.ai-compose input:focus{border-color:var(--ac)}.ai-send{width:42px;height:42px;flex:none;border:0;border-radius:50%;background:var(--ac);color:var(--ac-ink);font-size:18px;font-weight:700}.ai-send:disabled{opacity:.5}
+.ai-confirm{align-self:stretch;border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));border-radius:13px;padding:12px;background:color-mix(in srgb,var(--gold) 8%,var(--card));font-size:12px}
+.ai-confirm strong{display:block;margin-bottom:5px}.ai-confirm p{margin:4px 0;color:var(--muted)}.ai-confirm-actions{display:flex;gap:8px;margin-top:10px}.ai-confirm-actions button{flex:1}
+@media(max-width:700px){.ai-fab{right:15px;bottom:calc(15px + env(safe-area-inset-bottom,0px))}.ai-panel{right:10px;bottom:calc(82px + env(safe-area-inset-bottom,0px));width:calc(100vw - 20px);height:min(72dvh,590px)}}
+
 </style>
 </head>
 <body>
@@ -333,6 +354,17 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 </div>
 </div>
 
+
+<div id="aiWidget" style="display:none">
+  <button id="aiFab" class="ai-fab" type="button" aria-label="Buka Asisten AI MATAN PUTRA">✦</button>
+  <section id="aiPanel" class="ai-panel" hidden aria-label="Asisten AI MATAN PUTRA">
+    <div class="ai-head"><div class="ai-brand"><div class="ai-mark">✦</div><div><strong>Asisten MATAN PUTRA</strong><small>AI · Terhubung ke data aplikasi</small></div></div><button class="ai-close" id="aiClose" type="button" aria-label="Tutup">×</button></div>
+    <div class="ai-messages" id="aiMessages" aria-live="polite"><div class="ai-bubble assistant">Assalamu'alaikum! Saya Asisten MATAN PUTRA. Silakan tanya apa saja atau minta saya menyiapkan pencatatan absensi. Saya akan meminta konfirmasi sebelum menyimpan data.</div></div>
+    <div class="ai-hint">Perubahan absensi tidak disimpan tanpa konfirmasi.</div>
+    <form class="ai-compose" id="aiForm"><input id="aiInput" maxlength="1200" autocomplete="off" placeholder="Tulis pesan..." aria-label="Pesan untuk AI" required><button class="ai-send" id="aiSend" type="submit" aria-label="Kirim">↑</button></form>
+  </section>
+</div>
+
 <script>
 const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
 let authToken=localStorage.getItem("matan_token")||"";
@@ -378,6 +410,7 @@ async function api(path,options={}){
 function showAuthError(m){$("authError").textContent=m||"";}
 function setAuthenticated(user){
  currentUser=user;
+ $("aiWidget").style.display="block";
  $("loginScreen").style.display="none";$("appRoot").style.display="block";
  $("userLabel").textContent=user.display_name+" · "+(user.role==="admin"?"Admin":"Pengurus");
  $("userAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
@@ -391,6 +424,7 @@ async function restoreSession(){
 }
 function logout(){
  localStorage.removeItem("matan_token");authToken="";currentUser=null;
+ $("aiWidget").style.display="none";$("aiPanel").hidden=true;
  $("appRoot").style.display="none";$("loginScreen").style.display="grid";
  $("loginForm").reset();showAuthError("");
 }
@@ -556,6 +590,39 @@ async function loadStudents(){
  }catch{$("studentRows").innerHTML='<tr><td colspan="3" class="empty">Data santri tidak dapat dimuat.</td></tr>';}
 }
 addEventListener("popstate",e=>{const id=e.state?.matanPage||location.hash.slice(1)||"dashboard";showPage(id,null,true);});
+
+/* ===== Chat AI MATAN PUTRA ===== */
+let aiHistory=[],aiPending=null;
+function aiBubble(role,text){
+ const host=$("aiMessages"),el=document.createElement("div");el.className="ai-bubble "+(role==="user"?"user":"assistant");el.textContent=String(text||"");host.appendChild(el);host.scrollTop=host.scrollHeight;return el;
+}
+function aiToggle(open){const panel=$("aiPanel");panel.hidden=typeof open==="boolean"?!open:!panel.hidden;if(!panel.hidden)setTimeout(()=>$("aiInput").focus(),50);}
+$("aiFab").addEventListener("click",()=>aiToggle());$("aiClose").addEventListener("click",()=>aiToggle(false));
+function aiStatusText(status){return ({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[status]||status;}
+function aiShowConfirmation(pending){
+ aiPending=pending;const host=$("aiMessages"),card=document.createElement("div");card.className="ai-confirm";
+ const title=document.createElement("strong");title.textContent="Konfirmasi pencatatan absensi";card.appendChild(title);
+ const detail=document.createElement("p");detail.textContent=pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+" · "+aiStatusText(pending.status);card.appendChild(detail);
+ const note=document.createElement("p");note.textContent="Data belum disimpan. Periksa rincian sebelum menyetujui.";card.appendChild(note);
+ const actions=document.createElement("div");actions.className="ai-confirm-actions";
+ const yes=document.createElement("button");yes.className="primary";yes.type="button";yes.textContent="Ya, simpan";
+ const no=document.createElement("button");no.className="secondary";no.type="button";no.textContent="Batalkan";
+ yes.addEventListener("click",async()=>{yes.disabled=true;no.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});aiBubble("assistant","Berhasil dicatat: "+d.santri+" — "+d.kegiatan+" ("+aiStatusText(d.status_absensi)+") tanggal "+d.tanggal+".");aiHistory.push({role:"assistant",content:"Absensi berhasil disimpan."});aiPending=null;card.remove();}catch(e){aiBubble("assistant","Belum berhasil disimpan: "+e.message);yes.disabled=false;no.disabled=false;}});
+ no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, absensi tidak jadi disimpan.");});
+ actions.append(yes,no);card.appendChild(actions);host.appendChild(card);host.scrollTop=host.scrollHeight;
+}
+$("aiForm").addEventListener("submit",async e=>{
+ e.preventDefault();const input=$("aiInput"),button=$("aiSend"),message=input.value.trim();if(!message)return;
+ if(aiPending){aiBubble("assistant","Selesaikan dulu konfirmasi absensi sebelumnya, atau batalkan.");return;}
+ aiBubble("user",message);input.value="";button.disabled=true;const wait=aiBubble("assistant","Sedang berpikir…");
+ try{
+  const d=await api("/ai/chat",{method:"POST",body:JSON.stringify({message,history:aiHistory.slice(-8)})});
+  wait.remove();aiBubble("assistant",d.reply||"Ada yang bisa saya bantu?");
+  aiHistory.push({role:"user",content:message},{role:"assistant",content:d.reply||""});aiHistory=aiHistory.slice(-8);
+  if(d.pending)aiShowConfirmation(d.pending);
+ }catch(err){wait.textContent=err.message||"AI sementara tidak tersedia.";}finally{button.disabled=false;input.focus();}
+});
+
 restoreSession();
 </script>
 </body>
