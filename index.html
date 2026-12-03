@@ -69,7 +69,7 @@ button{font:inherit;cursor:pointer}
 .quick small{font-size:9px;color:var(--muted)}
 .qicon{font-size:19px}
 .notice{margin-top:15px;background:#f8f5eb;border:1px solid #eee4ca;border-radius:9px;padding:12px 14px;color:#806b3d;font-size:10px;line-height:1.7}
-.page{display:none}.page.active{display:block}
+.page{display:none}.page.active{display:block}.report-card{background:#fff;border:1px solid var(--line);border-radius:11px;padding:15px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.report-card strong{display:block;font-size:11px}.report-card small{display:block;color:var(--muted);font-size:9px;margin-top:5px}.report-actions{display:flex;gap:7px;flex-wrap:wrap}.danger{background:#fff2f0;color:#a33b32;border:1px solid #f0d5d1;border-radius:7px;padding:9px 12px;font-size:10px;font-weight:700}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:480px}
 th{text-align:left;color:var(--muted);font-size:9px;padding:12px;border-bottom:1px solid var(--line)}
@@ -242,8 +242,9 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
     </section>
 
     <section class="page" id="laporan">
-      <div class="section-head"><div><h2>Laporan Kedisiplinan</h2><p>Rekap laporan setiap 14 hari</p></div></div>
-      <div class="panel"><div class="empty">Laporan akan tersedia setelah pencatatan absensi berjalan.</div></div>
+      <div class="section-head"><div><h2>Laporan Kedisiplinan</h2><p>Periode 14 hari sejak 1 Desember 2026</p></div><button class="secondary" type="button" onclick="loadReports()">Muat ulang</button></div>
+      <div class="notice" style="margin:0 0 14px">Laporan muncul setelah periode 14 hari selesai. PDF dibuat saat diunduh dan tidak disimpan di database. Menghapus arsip hanya menghapus catatan laporan dari daftar, bukan data absensi santri.</div>
+      <div id="reportList" class="schedule-list"><div class="empty">Memuat periode laporan...</div></div>
     </section>
 
     <section class="page" id="pengaturan">
@@ -333,6 +334,7 @@ function showPage(id,button){
  document.getElementById("pageTitle").textContent=
  ({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",pengaturan:"Pengaturan"})[id];
  document.getElementById("sidebar").classList.remove("open");
+ if(id==="laporan")loadReports();
  if(id==="absensi"){
   const dateInput=document.getElementById("attendanceDate");
   if(dateInput&&!dateInput.value)dateInput.value=jakartaDate();
@@ -340,6 +342,31 @@ function showPage(id,button){
   loadAttendanceHistory();
  }
 }
+
+const REPORT_START="2026-12-01",REPORT_DAYS=14,REPORT_HIDDEN_KEY="matan_hidden_reports_v1";
+function shiftIsoDate(iso,days){const d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
+function reportPeriods(){const today=jakartaDate(),out=[];let start=REPORT_START,index=1;while(start<=today&&index<1000){const end=shiftIsoDate(start,REPORT_DAYS-1);if(end>today)break;out.push({id:start+"_"+end,start,end,index});start=shiftIsoDate(end,1);index++;}return out.reverse();}
+function hiddenReports(){try{return JSON.parse(localStorage.getItem(REPORT_HIDDEN_KEY)||"[]");}catch{return [];}}
+function formatReportDate(iso){return new Date(iso+"T00:00:00Z").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});}
+async function loadReports(){
+ const host=document.getElementById("reportList");if(!host)return;
+ const periods=reportPeriods().filter(p=>!hiddenReports().includes(p.id));
+ if(!periods.length){host.innerHTML='<div class="panel empty">Belum ada periode 14 hari yang selesai. Periode pertama berlangsung 1–14 Desember 2026; laporan muncul setelah tanggal 14 selesai.</div>';return;}
+ host.innerHTML=periods.map(p=>'<div class="report-card"><div><strong>Laporan 2 Mingguan '+p.index+'</strong><small>'+formatReportDate(p.start)+' – '+formatReportDate(p.end)+'</small></div><div class="report-actions"><button class="primary" type="button" onclick="downloadReport(\''+p.id+'\')">Unduh PDF</button><button class="danger" type="button" onclick="hideReport(\''+p.id+'\')">Hapus arsip</button></div></div>').join("");
+}
+function hideReport(id){if(!confirm("Hapus laporan ini dari daftar arsip? Data absensi asli tidak akan dihapus."))return;const items=hiddenReports();if(!items.includes(id))items.push(id);localStorage.setItem(REPORT_HIDDEN_KEY,JSON.stringify(items));loadReports();}
+async function downloadReport(id){
+ const period=reportPeriods().find(p=>p.id===id);if(!period)return;
+ try{
+  const data=await api("/reports?start="+encodeURIComponent(period.start)+"&end="+encodeURIComponent(period.end)),rows=data.laporan||[];
+  const totals=rows.reduce((a,r)=>({hadir:a.hadir+Number(r.hadir||0),alpa:a.alpa+Number(r.alpa||0),izin:a.izin+Number(r.izin||0),sakit:a.sakit+Number(r.sakit||0)}),{hadir:0,alpa:0,izin:0,sakit:0});
+  const table=rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+escapeHtml(r.santri)+'</td><td>'+escapeHtml(r.kegiatan)+'</td><td>'+Number(r.hadir||0)+'</td><td>'+Number(r.alpa||0)+'</td><td>'+Number(r.izin||0)+'</td><td>'+Number(r.sakit||0)+'</td></tr>').join("");
+  const win=window.open("","_blank");if(!win)throw new Error("Popup diblokir. Izinkan pop-up untuk MATAN PUTRA lalu coba lagi.");
+  win.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan MATAN PUTRA</title><style>body{font:12px Arial,sans-serif;color:#222;padding:24px}h1{text-align:center;font-size:20px;margin-bottom:4px}.sub{text-align:center;color:#555;margin-bottom:22px}table{border-collapse:collapse;width:100%;font-size:10px}th,td{border:1px solid #999;padding:7px;text-align:left}th{background:#eaf0ec}.totals{margin:18px 0;line-height:1.8}.foot{margin-top:24px;text-align:right;font-size:10px}@media print{body{padding:0}}</style></head><body><h1>LAPORAN KEDISIPLINAN MATAN PUTRA</h1><div class="sub">Periode '+formatReportDate(period.start)+' – '+formatReportDate(period.end)+'</div><div class="totals"><b>Ringkasan:</b><br>Hadir: '+totals.hadir+' | Alpa: '+totals.alpa+' | Izin: '+totals.izin+' | Sakit: '+totals.sakit+'</div><table><thead><tr><th>No.</th><th>Nama Santri</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th></tr></thead><tbody>'+table+'</tbody></table><div class="foot">Dicetak melalui MATAN PUTRA</div><script>window.onload=()=>window.print();<\/script></body></html>');
+  win.document.close();
+ }catch(e){alert("Laporan gagal dibuat: "+e.message);}
+}
+
 function toggleMenu(){document.getElementById("sidebar").classList.toggle("open")}
 function escapeHtml(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function jakartaDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
@@ -380,7 +407,8 @@ function parseAttendanceCommand(raw){
  if(!status)return {error:"Status belum jelas. Sebutkan hadir, tidak mengikuti, izin, atau sakit."};
  return {student:studentMatches[0],activity:activityMatches[0],status,date:jakartaDate()};
 }
-document.getElementById("processAttendanceCommand").addEventListener("click",async()=>{
+const processAttendanceCommand=document.getElementById("processAttendanceCommand");
+if(processAttendanceCommand)processAttendanceCommand.addEventListener("click",async()=>{
  const message=document.getElementById("commandMessage");
  const parsed=parseAttendanceCommand(document.getElementById("attendanceCommand").value);
  if(parsed.error){message.textContent=parsed.error;return;}
@@ -397,7 +425,8 @@ document.getElementById("processAttendanceCommand").addEventListener("click",asy
  }catch(e){message.textContent="Gagal menyimpan: "+e.message;}
  finally{button.disabled=false;}
 });
-document.getElementById("voiceAttendanceCommand").addEventListener("click",()=>{
+const voiceAttendanceCommand=document.getElementById("voiceAttendanceCommand");
+if(voiceAttendanceCommand)voiceAttendanceCommand.addEventListener("click",()=>{
  const message=document.getElementById("commandMessage");
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SpeechRecognition){message.textContent="Mikrofon suara belum didukung browser ini. Silakan ketik perintah.";return;}
