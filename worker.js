@@ -349,7 +349,7 @@ async function handle(request, env) {
       const [students, activities, schedule, attendance, settings] = await Promise.all([
         env.DB.prepare("SELECT id, name, active FROM students ORDER BY active DESC, name").all(),
         env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 ORDER BY name").all(),
-        env.DB.prepare("SELECT a.id AS activity_id,a.name AS kegiatan,a.start_time AS mulai,a.end_time AS selesai,s.weekday AS hari_nomor,CASE s.weekday WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,s.instructor AS pengajar FROM activities a LEFT JOIN activity_schedule s ON s.activity_id=a.id WHERE a.active=1 ORDER BY a.id,s.weekday").all(),
+        env.DB.prepare("SELECT a.id AS activity_id,a.name AS kegiatan,a.start_time AS mulai,a.end_time AS selesai,s.weekday AS hari_nomor,CASE s.weekday WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,s.instructor AS pengajar,s.imam AS imam FROM activities a LEFT JOIN activity_schedule s ON s.activity_id=a.id WHERE a.active=1 ORDER BY a.id,s.weekday").all(),
         env.DB.prepare("SELECT at.attendance_date AS tanggal, st.name AS santri, ac.name AS kegiatan, at.status, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date>=? AND at.attendance_date<=? ORDER BY at.attendance_date DESC, st.name, ac.name LIMIT 700").bind(since,today).all(),
         env.DB.prepare("SELECT setting_key,setting_value FROM system_settings").all().catch(()=>({results:[]}))
       ]);
@@ -683,7 +683,7 @@ async function handle(request, env) {
         s.weekday AS hari_nomor,
         CASE s.weekday WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu'
           WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,
-        s.instructor AS pengajar
+        s.instructor AS pengajar, s.imam AS imam
       FROM activities a LEFT JOIN activity_schedule s ON a.id = s.activity_id
       WHERE a.active = 1 ORDER BY a.id, s.weekday
     `).all();
