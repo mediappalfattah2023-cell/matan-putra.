@@ -450,16 +450,12 @@ async function handle(request, env) {
         const operation = String(a.operation || "");
         const sn = String(a.student_name || "").trim();
         if (operation === "activate_student") {
-      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin mengaktifkan santri."},403);
-      if (!Number.isSafeInteger(studentId) || studentId < 1) return json({status:"error",pesan:"ID santri tidak valid."},400);
-      const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=0").bind(studentId).first();
-      if (!student) return json({status:"error",pesan:"Santri nonaktif tidak ditemukan."},404);
-      if (body.student_name && String(body.student_name).trim().toLocaleLowerCase("id-ID") !== student.name.trim().toLocaleLowerCase("id-ID")) return json({status:"error",pesan:"Nama santri tidak cocok dengan ID yang dikonfirmasi."},409);
-      await env.DB.prepare("UPDATE students SET active=1 WHERE id=? AND active=0").bind(student.id).run();
-      try { await audit(env,user.id,"student.ai_activated",{student_id:student.id,name:student.name}); } catch(error) { console.error("Audit student.ai_activated gagal:",error); }
-      return json({status:"ok",pesan:"Santri berhasil diaktifkan kembali.",santri:student.name,status_santri:"Aktif"});
-    }
-    if (operation === "delete_student") {
+          const matches = await env.DB.prepare("SELECT id,name,active FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).all();
+          if (matches.results.length === 1 && matches.results[0].active === 0) {
+            pending = { operation:"activate_student", student_id:matches.results[0].id, student_name:matches.results[0].name };
+            parsed.reply = "Periksa konfirmasi untuk mengaktifkan kembali " + matches.results[0].name + ".";
+          } else parsed.reply = matches.results.length === 1 ? "Santri tersebut sudah aktif." : "Nama santri tidak ditemukan atau masih ambigu. Mohon perjelas.";
+        } else if (operation === "delete_student") {
           const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).all();
           if (matches.results.length === 1) {
             const st = matches.results[0];
