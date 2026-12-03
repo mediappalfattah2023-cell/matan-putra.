@@ -38,7 +38,7 @@ async function hmac(secret, message) {
 async function issueToken(user, secret) {
   const payload = b64url(new TextEncoder().encode(JSON.stringify({
     sub: user.id, role: user.role, name: user.display_name,
-    exp: Math.floor(Date.now() / 1000) + 8 * 60 * 60
+    exp: Math.floor(Date.now() / 1000) + 24 * 60 * 60
   })));
   const sig = b64url(await hmac(secret, payload));
   return payload + "." + sig;
@@ -296,6 +296,21 @@ async function handle(request, env) {
     try { await audit(env, user.id, "user.create", { username, role: newRole }); }
     catch (error) { console.error("Audit user.create gagal:", error); }
     return json({ status: "ok", pesan: "Akun berhasil dibuat." }, 201);
+  }
+
+  if (request.method === "POST" && /^\/users\/\d+\/status$/.test(path)) {
+    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin utama yang dapat memblokir akun." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+    if (typeof body.active !== "boolean") return json({ status: "error", pesan: "Status akun tidak valid." }, 400);
+    const targetId = Number(path.split("/")[2]);
+    const target = await env.DB.prepare("SELECT id, auth_subject, role FROM app_users WHERE id = ?").bind(targetId).first();
+    if (!target) return json({ status: "error", pesan: "Akun tidak ditemukan." }, 404);
+    if (target.role !== "pengurus") return json({ status: "error", pesan: "Akun Admin utama tidak dapat diblokir dari menu ini." }, 403);
+    await env.DB.prepare("UPDATE app_users SET active = ? WHERE id = ? AND role = 'pengurus'").bind(body.active ? 1 : 0, targetId).run();
+    try { await audit(env, user.id, body.active ? "user.unblock" : "user.block", { username: target.auth_subject }); }
+    catch (error) { console.error("Audit status akun gagal:", error); }
+    return json({ status: "ok", pesan: body.active ? "Blokir akun berhasil dibuka." : "Akun berhasil diblokir." });
   }
 
   if (request.method === "GET" && path === "/users") {
