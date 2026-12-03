@@ -241,7 +241,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
  <section class="page" id="notifikasi">
   <div class="section-head"><div><h2>Notifikasi</h2><p>Pemberitahuan laporan dan aktivitas aplikasi</p></div><button class="secondary" type="button" onclick="markNotificationsRead()">Tandai dibaca</button></div>
   <div id="notificationList" class="list"><div class="empty">Belum ada notifikasi.</div></div>
-  <div class="panel" style="margin-top:14px"><h3>Tentang notifikasi</h3><p class="muted">Notifikasi tersimpan di browser/perangkat ini. Pemberitahuan laporan muncul saat periode 14 hari selesai. Belum ada pengiriman lewat WhatsApp, SMS, atau push notification.</p></div>
+  <div class="panel" style="margin-top:14px"><h3>Suara notifikasi</h3><p class="muted">Aktifkan suara agar perangkat berbunyi saat pemberitahuan baru muncul. Browser perlu aktivasi melalui tombol ini terlebih dahulu.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="notificationSoundToggle" type="button" onclick="toggleNotificationSound()">Aktifkan suara</button><button class="secondary" type="button" onclick="testNotificationSound()">Tes suara</button></div><small id="notificationSoundStatus" class="muted" style="display:block;margin-top:9px"></small></div><div class="panel"><h3>Tentang notifikasi</h3><p class="muted">Notifikasi tersimpan di browser/perangkat ini. Suara hanya terdengar saat aplikasi terbuka. Belum ada pengiriman lewat WhatsApp, SMS, atau push notification.</p></div>
  </section>
 
  <section class="page" id="info">
@@ -491,12 +491,19 @@ async function downloadReport(id){const p=reportPeriods().find(x=>x.id===id);if(
   const w=window.open("","_blank");if(!w)throw new Error("Popup diblokir. Izinkan pop-up untuk Matan Putra lalu coba lagi.");
   w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Laporan Matan Putra</title><style>body{font:12px Arial,sans-serif;color:#222;padding:24px}h1{text-align:center;font-size:20px;margin-bottom:4px}.s{text-align:center;color:#555;margin-bottom:20px}table{border-collapse:collapse;width:100%;font-size:11px}th,td{border:1px solid #999;padding:6px;text-align:left}th{background:#eaf0ec}.t{margin:16px 0;line-height:1.8}</style></head><body><h1>LAPORAN KEDISIPLINAN MATAN PUTRA</h1><div class="s">Periode '+fmtDate(p.start)+' – '+fmtDate(p.end)+'</div><div class="t"><b>Ringkasan:</b> Hadir '+t.h+' | Alpa '+t.a+' | Izin '+t.i+' | Sakit '+t.s+'</div><table><thead>'+reportHead+'</thead><tbody>'+reportRows(rows)+'</tbody></table><script>window.onload=()=>window.print()<\/script></body></html>');w.document.close()}catch(e){alert("Laporan gagal dibuat: "+e.message)}}
 const notifKey=()=>"matan_notifications_v1:"+pid();
+const notifSoundKey=()=>"matan_notification_sound_v1:"+pid();
+let notificationAudioContext=null;
+function playNotificationSound(){if(localStorage.getItem(notifSoundKey())!=="on")return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;notificationAudioContext=notificationAudioContext||new C();if(notificationAudioContext.state==="suspended")notificationAudioContext.resume();const ctx=notificationAudioContext;[0,0.19].forEach((delay,i)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type="sine";osc.frequency.value=i?880:660;gain.gain.setValueAtTime(0.0001,ctx.currentTime+delay);gain.gain.exponentialRampToValueAtTime(0.12,ctx.currentTime+delay+0.025);gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+delay+0.14);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+delay);osc.stop(ctx.currentTime+delay+0.15)})}catch(e){}}
+function toggleNotificationSound(){const on=localStorage.getItem(notifSoundKey())==="on";if(on)localStorage.setItem(notifSoundKey(),"off");else{localStorage.setItem(notifSoundKey(),"on");playNotificationSound()}updateNotificationSoundUI()}
+function testNotificationSound(){if(localStorage.getItem(notifSoundKey())!=="on")localStorage.setItem(notifSoundKey(),"on");updateNotificationSoundUI();playNotificationSound()}
+function updateNotificationSoundUI(){const on=localStorage.getItem(notifSoundKey())==="on",b=$("notificationSoundToggle"),s=$("notificationSoundStatus");if(b)b.textContent=on?"Matikan suara":"Aktifkan suara";if(s)s.textContent=on?"Suara notifikasi aktif di perangkat ini.":"Suara notifikasi sedang nonaktif."}
+function pushNotification(title,message,id){const items=getNotifs();if(items.some(n=>n.id===id))return;items.unshift({id,title,message,date:new Date().toISOString(),read:false});saveNotifs(items.slice(0,50));renderNotifications();playNotificationSound()}
 const getNotifs=()=>{try{return JSON.parse(localStorage.getItem(notifKey())||"[]")}catch{return[]}};
 const saveNotifs=a=>localStorage.setItem(notifKey(),JSON.stringify(a));
-function renderNotifications(){if(!currentUser)return;const items=getNotifs(),known=new Set(items.map(n=>n.id));
+function renderNotifications(){if(!currentUser)return;let createdReport=false;const items=getNotifs(),known=new Set(items.map(n=>n.id));
  if(!known.has("welcome_matan"))items.unshift({id:"welcome_matan",title:"Selamat datang di Matan Putra",message:"Aplikasi siap digunakan. Buka Info Aplikasi dari menu ☰ untuk membaca panduan.",date:new Date().toISOString(),read:false});
- for(const p of reportPeriods()){const id="report_"+p.id;if(!known.has(id))items.unshift({id,title:"Laporan 14 hari tersedia",message:"Periode "+fmtDate(p.start)+" – "+fmtDate(p.end)+" telah selesai dan dapat dibuka di menu Laporan.",date:new Date().toISOString(),read:false})}
- const list=items.slice(0,50);saveNotifs(list);const unread=list.filter(n=>!n.read).length,b=$("notificationBadge");b.textContent=unread>99?"99+":unread;b.hidden=!unread;
+ for(const p of reportPeriods()){const id="report_"+p.id;if(!known.has(id)){items.unshift({id,title:"Laporan 14 hari tersedia",message:"Periode "+fmtDate(p.start)+" – "+fmtDate(p.end)+" telah selesai dan dapat dibuka di menu Laporan.",date:new Date().toISOString(),read:false});createdReport=true}}
+ const list=items.slice(0,50);saveNotifs(list);if(createdReport)playNotificationSound();updateNotificationSoundUI();const unread=list.filter(n=>!n.read).length,b=$("notificationBadge");b.textContent=unread>99?"99+":unread;b.hidden=!unread;
  $("notificationList").innerHTML=list.length?list.map(n=>'<article class="panel notification-item '+(n.read?"read":"unread")+'"><b>'+esc(n.title)+'</b><p>'+esc(n.message)+'</p><small>'+new Date(n.date).toLocaleString("id-ID")+'</small></article>').join(""):'<div class="empty">Belum ada notifikasi.</div>'}
 function markNotificationsRead(){saveNotifs(getNotifs().map(n=>({...n,read:true})));renderNotifications()}
 
@@ -536,7 +543,7 @@ function aiShowConfirmation(pending){
   else if(op==="batch_attendance")message="Rekap "+d.kegiatan+" tanggal "+d.tanggal+" berhasil disimpan. Hadir: "+d.total_hadir+"; tidak hadir: "+d.total_tidak_hadir+".";
   else if(op==="delete")message="Catatan absensi "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+" berhasil dihapus.";
   else message="Absensi "+d.santri+" — "+d.kegiatan+" berhasil disimpan dengan status "+aiStatus(d.status_absensi)+".";
-  aiBubble("assistant",message);aiHistory.push({role:"assistant",content:message});aiPending=null;card.remove();await loadStudents();await loadDashboard();if($("histDate"))await loadAttendanceHistory();
+  aiBubble("assistant",message);aiHistory.push({role:"assistant",content:message});pushNotification("Perubahan berhasil disimpan",message,"action_"+Date.now());aiPending=null;card.remove();await loadStudents();await loadDashboard();if($("histDate"))await loadAttendanceHistory();
  }catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=no.disabled=false}});
  no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, tindakan dibatalkan. Tidak ada perubahan yang disimpan.")});act.append(yes,no);card.appendChild(act);$("aiMessages").appendChild(card);$("aiMessages").scrollTop=1e9}
 async function aiSend(message){const input=$("aiInput"),btn=$("aiSend");
