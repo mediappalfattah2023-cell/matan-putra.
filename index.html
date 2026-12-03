@@ -41,7 +41,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .login-card button.primary{width:100%;margin-top:18px;padding:14px}.login-error{color:var(--danger);font-size:12px;margin-top:12px;min-height:16px}.login-foot{text-align:center;margin-top:14px}
 #appRoot{position:relative;z-index:1}
 .topbar{height:68px;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top,0px) 28px 0;position:sticky;top:0;z-index:5;box-sizing:content-box}
-.top-heading{line-height:1.2}.app-brand{font-weight:800;font-size:12px;color:var(--gold);letter-spacing:.08em}.page-title{font-weight:700;font-size:16px}
+.top-heading{line-height:1.2}.app-brand{display:flex;align-items:center;gap:7px;font-weight:800;font-size:12px;color:var(--gold);letter-spacing:.08em}.app-brand img{width:25px;height:25px;object-fit:contain}.page-title{font-weight:700;font-size:16px}
 .top-right{display:flex;align-items:center;gap:10px}.date{font-size:12px;color:var(--muted)}
 .user-chip{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:var(--text);font-size:12px;font-weight:600}
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font-weight:800;overflow:hidden}.avatar img{width:100%;height:100%;object-fit:cover}
@@ -131,7 +131,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 
 <div id="appRoot" style="display:none">
 <header class="topbar">
- <div class="top-heading"><div class="app-brand">Matan Putra</div><span class="page-title" id="pageTitle">Beranda</span></div>
+ <div class="top-heading"><div class="app-brand"><img src="brand-icon.svg" alt=""> MATAN PUTRA</div><span class="page-title" id="pageTitle">Beranda</span></div>
  <div class="top-right">
   <span class="date" id="today"></span>
   <button class="theme-btn" type="button" onclick="toggleTheme(event)" aria-label="Ganti tema">☾</button>
