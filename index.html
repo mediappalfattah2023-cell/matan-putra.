@@ -192,7 +192,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 .profile-avatar{width:66px;height:66px;flex:none;border-radius:22px;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font:700 27px var(--hd)}
 .monitoring-links{max-width:720px}
 @media(min-width:701px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(520px,calc(100% - 40px));border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0}.content{padding-bottom:110px}}
-@media(max-width:700px){.topbar{padding:0 12px}.top-right{gap:8px}.more-menu{right:-2px;width:min(270px,calc(100vw - 24px))}.content{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}.ai-fab{bottom:calc(88px + env(safe-area-inset-bottom,0px))}.ai-panel{bottom:calc(158px + env(safe-area-inset-bottom,0px));height:min(66dvh,560px)}}
+@media(max-width:700px){.topbar{padding:0 12px}.top-right{gap:8px}.more-menu{right:-2px;width:min(270px,calc(100vw - 24px))}.content{padding-bottom:calc(105px + env(safe-area-inset-bottom,0px))}.ai-fab{right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:46px;height:46px;font-size:22px;opacity:.92}.ai-panel{left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));width:auto;height:min(68dvh,560px);max-height:calc(100dvh - 150px)}}
 
 @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
 @media(max-width:700px){
@@ -207,7 +207,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 
 /* ===== Asisten AI MATAN PUTRA ===== */
 .ai-fab{position:fixed;right:22px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:40;width:58px;height:58px;border:0;border-radius:50%;background:linear-gradient(145deg,#68e7ac,#17835a);color:#062719;font-size:27px;font-weight:700;box-shadow:0 8px 28px #0005;display:grid;place-items:center}
-.ai-fab:after{content:"AI MATAN PUTRA";position:absolute;right:0;top:-18px;white-space:nowrap;font:600 9px "DM Sans",sans-serif;letter-spacing:.08em;color:var(--muted)}
+.ai-fab:after{content:"Ai Matan putra";position:absolute;right:0;top:-18px;white-space:nowrap;font:600 9px "DM Sans",sans-serif;letter-spacing:.08em;color:var(--muted)}
 .ai-fab:hover{filter:brightness(1.08);transform:translateY(-2px)}
 .ai-panel{position:fixed;right:22px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:41;width:min(390px,calc(100vw - 28px));height:min(570px,calc(100dvh - 125px));background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 60px #0007;backdrop-filter:blur(22px);display:flex;flex-direction:column;overflow:hidden}
 .ai-panel[hidden]{display:none}
@@ -480,9 +480,9 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 
 
 <div id="aiWidget" style="display:none">
-  <button id="aiFab" class="ai-fab" type="button" aria-label="Buka Asisten AI MATAN PUTRA">✦</button>
-  <section id="aiPanel" class="ai-panel" hidden aria-label="Asisten AI MATAN PUTRA">
-    <div class="ai-head"><div class="ai-brand"><div class="ai-mark">✦</div><div><strong>Asisten MATAN PUTRA</strong><small>AI · Terhubung ke data aplikasi</small></div></div><button class="ai-close" id="aiClose" type="button" aria-label="Tutup">×</button></div>
+  <button id="aiFab" class="ai-fab" type="button" aria-label="Buka Ai Matan putra">✦</button>
+  <section id="aiPanel" class="ai-panel" hidden aria-label="Ai Matan putra">
+    <div class="ai-head"><div class="ai-brand"><div class="ai-mark">✦</div><div><strong>Ai Matan putra</strong><small>AI · Terhubung ke data aplikasi</small></div></div><button class="ai-close" id="aiClose" type="button" aria-label="Tutup">×</button></div>
     <div class="ai-messages" id="aiMessages" aria-live="polite"><div class="ai-bubble assistant">Assalamu'alaikum! Saya Asisten MATAN PUTRA. Silakan tanya apa saja atau minta saya menyiapkan pencatatan absensi. Saya akan meminta konfirmasi sebelum menyimpan data.</div></div>
     <div class="ai-hint">Perubahan absensi tidak disimpan tanpa konfirmasi.</div>
     <form class="ai-compose" id="aiForm"><input id="aiInput" maxlength="1200" autocomplete="off" placeholder="Tulis pesan..." aria-label="Pesan untuk AI" required><button class="ai-send" id="aiSend" type="submit" aria-label="Kirim">↑</button></form>
