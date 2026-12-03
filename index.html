@@ -512,18 +512,19 @@ async function playNotificationSound(force=false){
   const ctx=notificationAudioContext;
   if(ctx.state!=="running")await ctx.resume();
   if(ctx.state!=="running")throw new Error("Audio belum diizinkan browser");
-  // Nada khas MATAN: tiga bunyi digital yang tegas, lalu satu penutup.
+  // Nada MATAN baru: dua denting lembut, jernih, dengan kilau digital singkat.
   const start=ctx.currentTime+0.04;
-  const notes=[{t:0,f:880,d:.12},{t:.17,f:1320,d:.12},{t:.34,f:1760,d:.18},{t:.68,f:1320,d:.22}];
+  const notes=[{t:0,f:1046.5,d:.22,g:.105},{t:.16,f:1568,d:.34,g:.085}];
   for(const n of notes){
-   const osc=ctx.createOscillator(),gain=ctx.createGain();
-   osc.type="square";osc.frequency.setValueAtTime(n.f,start+n.t);
+   const osc=ctx.createOscillator(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+   osc.type="sine";osc.frequency.setValueAtTime(n.f,start+n.t);
+   filter.type="lowpass";filter.frequency.setValueAtTime(4200,start+n.t);
    gain.gain.setValueAtTime(.0001,start+n.t);
-   gain.gain.exponentialRampToValueAtTime(.16,start+n.t+.012);
-   gain.gain.setValueAtTime(.16,start+n.t+n.d*.55);
+   gain.gain.exponentialRampToValueAtTime(n.g,start+n.t+.018);
+   gain.gain.setValueAtTime(n.g*.72,start+n.t+n.d*.28);
    gain.gain.exponentialRampToValueAtTime(.0001,start+n.t+n.d);
-   osc.connect(gain);gain.connect(ctx.destination);
-   osc.start(start+n.t);osc.stop(start+n.t+n.d+.01);
+   osc.connect(filter);filter.connect(gain);gain.connect(ctx.destination);
+   osc.start(start+n.t);osc.stop(start+n.t+n.d+.02);
   }
   return true;
  }catch(e){console.warn("Suara notifikasi:",e);return false}
@@ -562,7 +563,6 @@ function checkUpcomingActivities(){
   const message=String(item.kegiatan||"Kegiatan")+" dimulai pukul "+item.mulai+".";
   pushNotification(title,message,"schedule_"+id);
   if("Notification" in window&&Notification.permission==="granted"){try{new Notification("MATAN",{body:message,tag:id,renotify:false})}catch{}}
-  if(localStorage.getItem(notifSoundKey())==="on"&&"speechSynthesis" in window){try{const utter=new SpeechSynthesisUtterance("Matan. "+String(item.kegiatan||"Kegiatan")+" akan segera dimulai.");utter.lang="id-ID";utter.rate=1.05;window.speechSynthesis.cancel();window.speechSynthesis.speak(utter)}catch{}}
   sent.push(id);
  }
  localStorage.setItem(scheduleReminderKey(),JSON.stringify(sent.slice(-100)));
