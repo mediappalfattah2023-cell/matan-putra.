@@ -304,6 +304,17 @@ async function handle(request, env) {
     const history = Array.isArray(body.history) ? body.history.slice(-16).filter(x => x && ["user","assistant"].includes(x.role) && typeof x.content === "string").map(x => ({ role: x.role, content: x.content.slice(0, 1400) })) : [];
     if (!message || message.length > 1200) return json({ status: "error", pesan: "Pesan harus 1–1.200 karakter." }, 400);
     const lowerMessage = message.toLocaleLowerCase("id-ID").trim();
+    // Daftar akun hanya boleh dibaca Admin; jangan pernah menyertakan hash/password.
+    if (/^(?:lihat|tampilkan|daftar|cek)\s+(?:semua\s+)?akun(?:\s+(?:pengguna|admin|pengurus))?\s*\??$/i.test(lowerMessage)) {
+      if (role !== "admin") return json({status:"ok",reply:"Maaf, hanya Admin yang boleh melihat dan mengelola akun.",pending:null});
+      const accounts = await env.DB.prepare("SELECT id,auth_subject AS username,display_name,role,active FROM app_users ORDER BY display_name").all();
+      return json({status:"ok",reply:accounts.results.length ? "Daftar akun MATAN PUTRA:\\n"+accounts.results.map(x=>x.display_name+" — "+x.username+" ("+x.role+", "+(x.active===1?"aktif":"diblokir")+")").join("\\n") : "Belum ada akun.",pending:null});
+    }
+    if (/^(?:lihat|tampilkan|cek)\s+pengaturan(?:\s+aplikasi)?\s*\??$/i.test(lowerMessage)) {
+      if (role !== "admin") return json({status:"ok",reply:"Hanya Admin yang boleh melihat pengaturan aplikasi.",pending:null});
+      const settings = await env.DB.prepare("SELECT setting_key,setting_value FROM system_settings ORDER BY setting_key").all();
+      return json({status:"ok",reply:settings.results.length ? "Pengaturan aplikasi saat ini:\\n"+settings.results.map(x=>x.setting_key+": "+x.setting_value).join("\\n") : "Belum ada pengaturan tersimpan.",pending:null});
+    }
     if (/^(siapa kamu|kamu siapa|siapa kamu tuh|apa kamu)$/i.test(lowerMessage)) {
       return json({ status:"ok", reply:"Saya Asisten AI MATAN PUTRA. Saya bisa membantu menjawab pertanyaan umum dan memahami data santri, absensi, kegiatan, poin, serta laporan dari database MATAN PUTRA.", pending:null });
     }
