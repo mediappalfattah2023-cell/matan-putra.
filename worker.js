@@ -109,6 +109,53 @@ async function handle(request, env) {
     });
   }
 
+  // GPT Actions endpoints: authenticate with the dedicated ADMIN_API_KEY binding.
+  // Configure this same key as the GPT Action's Bearer API key; never put it in the frontend.
+  if (path.startsWith("/gpt/")) {
+    const supplied = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+    if (!env.ADMIN_API_KEY || !constantTimeEqual(supplied, env.ADMIN_API_KEY)) {
+      return json({ status: "error", pesan: "API key GPT tidak valid." }, 401);
+    }
+    if (request.method === "GET" && path === "/gpt/students") {
+      const result = await env.DB.prepare("SELECT id, name AS nama FROM students WHERE active = 1 ORDER BY name").all();
+      return json({ status: "ok", santri: result.results });
+    }
+    if (request.method === "GET" && path === "/gpt/activities") {
+      const result = await env.DB.prepare("SELECT id, name AS kegiatan FROM activities WHERE active = 1 ORDER BY name").all();
+      return json({ status: "ok", kegiatan: result.results });
+    }
+    if (request.method === "POST" && path === "/gpt/attendance") {
+      let body;
+      try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+      const studentName = String(body.student_name || "").trim();
+      const activityName = String(body.activity_name || "").trim();
+      const date = body.attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      const status = body.status || "absent";
+      const note = body.note == null ? null : String(body.note);
+      if (!studentName || studentName.length > 100 || !activityName || activityName.length > 100 ||
+          !validDate(date) || !["present", "absent", "permission", "sick"].includes(status) ||
+          (note !== null && note.length > 500)) {
+        return json({ status: "error", pesan: "Nama santri, kegiatan, tanggal, status, atau catatan tidak valid." }, 400);
+      }
+      const students = await env.DB.prepare("SELECT id, name FROM students WHERE active = 1 AND lower(name) = lower(?)").bind(studentName).all();
+      const activities = await env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 AND lower(name) = lower(?)").bind(activityName).all();
+      if (students.results.length === 0) return json({ status: "error", pesan: "Santri tidak ditemukan. Periksa nama melalui /gpt/students." }, 404);
+      if (students.results.length > 1) return json({ status: "error", pesan: "Nama santri tidak unik; gunakan ID santri." }, 409);
+      if (activities.results.length === 0) return json({ status: "error", pesan: "Kegiatan tidak ditemukan. Periksa melalui /gpt/activities." }, 404);
+      if (activities.results.length > 1) return json({ status: "error", pesan: "Nama kegiatan tidak unik; periksa daftar kegiatan." }, 409);
+      const student = students.results[0];
+      const activity = activities.results[0];
+      await env.DB.prepare(`
+        INSERT INTO attendance (student_id, activity_id, attendance_date, status, recorded_by, note)
+        VALUES (?, ?, ?, ?, (SELECT id FROM app_users WHERE role = 'admin' AND active = 1 ORDER BY id LIMIT 1), ?)
+        ON CONFLICT(student_id, activity_id, attendance_date)
+        DO UPDATE SET status = excluded.status, recorded_by = excluded.recorded_by, note = excluded.note
+      `).bind(student.id, activity.id, date, status, note).run();
+      return json({ status: "ok", pesan: "Absensi berhasil disimpan.", santri: student.name, kegiatan: activity.name, tanggal: date, status_absensi: status });
+    }
+    return json({ status: "error", pesan: "Endpoint GPT tidak ditemukan." }, 404);
+  }
+
   // One-time first-admin creation. This route closes permanently after first user exists.
   if (path === "/setup" && request.method === "POST") {
     if (!env.BOOTSTRAP_SECRET) return json({ status: "error", pesan: "Secret BOOTSTRAP_SECRET belum dipasang." }, 503);
