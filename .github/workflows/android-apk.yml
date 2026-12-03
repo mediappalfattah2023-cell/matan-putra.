@@ -37,6 +37,32 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Create MATAN notification chime
+        run: |
+          mkdir -p android/app/src/main/res/raw
+          python3 - <<'PY'
+          import math, struct, wave
+          rate = 44100
+          duration = 0.72
+          frames = []
+          tones = [(1046.5, 0.00, 0.30, 0.28), (1568.0, 0.16, 0.48, 0.20)]
+          for i in range(int(rate * duration)):
+              t = i / rate
+              sample = 0.0
+              for freq, start, length, volume in tones:
+                  x = t - start
+                  if 0 <= x <= length:
+                      envelope = (1 - math.exp(-x * 90)) * math.exp(-x * 8.5)
+                      sample += volume * envelope * math.sin(2 * math.pi * freq * x)
+              sample = max(-0.95, min(0.95, sample * 0.65))
+              frames.append(struct.pack("<h", int(sample * 32767)))
+          with wave.open("android/app/src/main/res/raw/matan_chime.wav", "wb") as wav:
+              wav.setnchannels(1)
+              wav.setsampwidth(2)
+              wav.setframerate(rate)
+              wav.writeframes(b"".join(frames))
+          PY
+
       - name: Sync Capacitor
         run: npx cap sync android
 
