@@ -455,6 +455,43 @@ async function handle(request, env) {
       try { await audit(env,user.id,"student.ai_deactivated",{student_id:student.id,name:student.name}); } catch (error) { console.error("Audit student.ai_deactivated gagal:",error); }
       return json({status:"ok",pesan:"Santri berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.",santri:student.name,status_santri:"Nonaktif"});
     }
+    if (operation === "batch_attendance") {
+      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin membuat rekap absensi."},403);
+      const entries = Array.isArray(body.entries) ? body.entries : [];
+      const batchActivityId = Number(body.activity_id);
+      const batchDate = body.attendance_date;
+      if (!Number.isSafeInteger(batchActivityId) || batchActivityId < 1 || !validDate(batchDate) || entries.length < 1 || entries.length > 500) {
+        return json({status:"error",pesan:"Rincian rekap tidak valid. Periksa kegiatan, tanggal, dan daftar santri."},400);
+      }
+      const [activity, activeStudents] = await Promise.all([
+        env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(batchActivityId).first(),
+        env.DB.prepare("SELECT id,name FROM students WHERE active=1 ORDER BY id").all()
+      ]);
+      if (!activity) return json({status:"error",pesan:"Kegiatan tidak ditemukan atau sudah nonaktif."},404);
+      const currentById = new Map(activeStudents.results.map(st=>[st.id,st]));
+      const submittedIds = new Set();
+      for (const entry of entries) {
+        const id = Number(entry?.student_id);
+        if (!Number.isSafeInteger(id) || submittedIds.has(id) || !currentById.has(id) ||
+            !["present","absent"].includes(entry.status) ||
+            String(entry.student_name || "").trim() !== currentById.get(id).name) {
+          return json({status:"error",pesan:"Daftar santri berubah atau rincian rekap tidak cocok. Muat ulang data lalu buat rekap kembali."},409);
+        }
+        submittedIds.add(id);
+      }
+      if (submittedIds.size !== currentById.size || [...currentById.keys()].some(id=>!submittedIds.has(id))) {
+        return json({status:"error",pesan:"Rekap harus mencakup seluruh santri aktif. Tidak ada data yang disimpan."},409);
+      }
+      const statements = entries.map(entry => env.DB.prepare(
+        "INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,NULL) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status=excluded.status,recorded_by=excluded.recorded_by,note=NULL"
+      ).bind(Number(entry.student_id),batchActivityId,batchDate,entry.status,user.id));
+      await env.DB.batch(statements);
+      const totalTidakHadir = entries.filter(x=>x.status==="absent").length;
+      const totalHadir = entries.length-totalTidakHadir;
+      try { await audit(env,user.id,"attendance.ai_batch_confirmed",{activity_id:batchActivityId,attendance_date:batchDate,total_santri:entries.length,total_hadir:totalHadir,total_tidak_hadir:totalTidakHadir}); }
+      catch (error) { console.error("Audit rekap batch gagal:",error); }
+      return json({status:"ok",pesan:"Rekap absensi seluruh santri berhasil disimpan.",total_santri:entries.length,total_hadir:totalHadir,total_tidak_hadir:totalTidakHadir,kegiatan:activity.name,tanggal:batchDate});
+    }
     if (!["upsert","delete"].includes(operation) || !Number.isSafeInteger(studentId) || studentId < 1 || !Number.isSafeInteger(activityId) || activityId < 1 || !validDate(attendanceDate) || (operation === "upsert" && !["present","absent","permission","sick"].includes(status)) || (note !== null && (typeof note !== "string" || note.length > 500))) return json({ status: "error", pesan: "Rincian absensi tidak valid. Periksa ID santri, kegiatan, tanggal, status, dan catatan." }, 400);
     const [student, activity] = await Promise.all([
       env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=1").bind(studentId).first(),
