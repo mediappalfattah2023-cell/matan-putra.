@@ -188,6 +188,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
    <div class="stat" role="button" tabindex="0" onclick="showPage('jadwal')" onkeydown="kbd(event,'jadwal')"><div class="stat-label">Jadwal Kegiatan Inti</div><div class="stat-value" id="totalActivities">4</div><div class="stat-note">Lihat seluruh jadwal</div></div>
    <div class="stat" role="button" tabindex="0" onclick="showPage('poin')" onkeydown="kbd(event,'poin')"><div class="stat-label">Persentase kehadiran</div><div class="stat-value" id="dPct">-</div><div class="stat-note" id="dPoints">Poin kedisiplinan: -</div></div>
   </div>
+  <section class="panel" id="dSchedulePanel" hidden style="margin:18px 0">
+   <div class="section-head"><div><h2>Jadwal Kegiatan Hari Ini</h2><p id="dScheduleDate">Agenda sesuai hari ini</p></div></div>
+   <div class="list" id="dSchedule"></div>
+  </section>
   <div class="section-head"><div><h2>Akses cepat</h2></div></div>
   <div class="quick-grid">
    <button class="quick" onclick="showPage('absensi')"><span class="qicon">☑</span><b>Input absensi</b><small>Catat kehadiran santri</small></button>
@@ -491,6 +495,20 @@ function renderSchedule(items){
 }
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
 
+function updateDashboardSchedule(jadwal){
+ const now=new Date(),dayNo=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(now)==="Sun"?7:["Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(now))+1);
+ const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
+ const dayNames=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+ const todays=(jadwal||[]).filter(x=>Number(x.hari_nomor)===dayNo || (!x.hari_nomor&&String(x.hari||"").toLowerCase()===dayNames[dayNo].toLowerCase())).sort((a,b)=>String(a.mulai||"").localeCompare(String(b.mulai||"")));
+ const lastEnd=todays.reduce((m,x)=>String(x.selesai||"")>m?String(x.selesai||""):m,"");
+ const visible=todays.length>0 && (!lastEnd || hm<lastEnd);
+ const panel=$("dSchedulePanel"),list=$("dSchedule");
+ if(panel)panel.hidden=!visible;
+ const dateText=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now);
+ if($("dScheduleDate"))$("dScheduleDate").textContent=dateText;
+ if(list)list.innerHTML=visible?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(x.pengajar||(x.kegiatan==="Belajar/Musyawarah"?"Semua santri Matan Putra":""))+'</small></div></div>').join(""):"";
+}
+
 /* ===== Beranda (data asli dari API) ===== */
 async function loadDashboard(){
  $("greeting").textContent=greet()+" · Assalamu'alaikum";
@@ -504,10 +522,7 @@ async function loadDashboard(){
   if($("dBars"))$("dBars").innerHTML=Object.keys(c).map(k=>'<div class="bar-row"><span>'+STATUS[k]+'</span><div class="bar"><i style="width:'+(total?c[k]/total*100:0)+'%;background:'+col[k]+'"></i></div><b>'+c[k]+'</b></div>').join("");
   if($("dPoints"))$("dPoints").textContent="Poin kedisiplinan: -";
   if($("dRecent"))$("dRecent").innerHTML=rows.length?rows.slice(-5).reverse().map(x=>'<div class="item" style="grid-template-columns:1fr auto"><div class="info"><strong>'+esc(x.santri)+'</strong><small>'+esc(x.kegiatan)+'</small></div><span class="day-tag" style="grid-column:auto">'+esc(STATUS[x.status]||x.status)+'</span></div>').join(""):'<div class="empty">Belum ada absensi hari ini. Mulai dari menu Absensi.</div>';
-  const day=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(new Date()).toLowerCase().slice(0,3);
-  const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
-  const todays=jadwal.filter(x=>String(x.hari||"").toLowerCase().slice(0,3)===day).sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai)));
-  const nxt=todays.find(x=>String(x.mulai)>=hm),lastEnd=todays.reduce((m,x)=>String(x.selesai||"")>m?String(x.selesai||""):m,"");if($("dNext"))$("dNext").textContent=nxt?"Berikutnya: "+nxt.kegiatan:"";const scheduleFinished=!!lastEnd&&hm>=lastEnd;if($("dSchedulePanel"))$("dSchedulePanel").hidden=scheduleFinished;if($("dSchedule"))$("dSchedule").innerHTML=!scheduleFinished&&todays.length?todays.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar||"")+'</small></div></div>').join(""):'<div class="empty">Tidak ada kegiatan terjadwal hari ini.</div>';
+  updateDashboardSchedule(jadwal);
  }catch(e){if($("dToday"))$("dToday").textContent="Sebagian data gagal dimuat: "+e.message}
 }
 
