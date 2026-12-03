@@ -92,7 +92,7 @@ td{padding:13px 12px;border-bottom:1px solid var(--line);font-size:10px}
 .login-foot button{margin-top:8px;width:auto}
 
 footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
-.attendance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.attendance-grid label{display:flex;flex-direction:column;gap:7px;font-size:10px;font-weight:700;color:var(--text)}.attendance-grid input,.attendance-grid select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font:inherit}.attendance-note{grid-column:1/-1}@media(max-width:700px){.attendance-grid{grid-template-columns:1fr}.attendance-note{grid-column:auto}}\n@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
+.command-box{background:#f7f8f5;border:1px solid var(--line);border-radius:10px;padding:15px;margin-bottom:16px}.command-box textarea{width:100%;min-height:82px;padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit;resize:vertical}.command-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.command-help{font-size:10px;color:var(--muted);line-height:1.6;margin:7px 0 0}.command-message{font-size:11px;margin-top:10px;line-height:1.6}.attendance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.attendance-grid label{display:flex;flex-direction:column;gap:7px;font-size:10px;font-weight:700;color:var(--text)}.attendance-grid input,.attendance-grid select{width:100%;padding:11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--text);font:inherit}.attendance-note{grid-column:1/-1}@media(max-width:700px){.attendance-grid{grid-template-columns:1fr}.attendance-note{grid-column:auto}}\n@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
 @media(max-width:700px){
 .sidebar{transform:translateX(-100%);box-shadow:10px 0 30px #0002}
 .sidebar.open{transform:translateX(0)}
@@ -263,7 +263,7 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
 <script>
 const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
 let authToken=sessionStorage.getItem("matan_token")||"";
-let currentUser=null;
+let currentUser=null;\nlet attendanceStudents=[];\nlet attendanceActivities=[];
 async function api(path,options={}){
  const headers={"Content-Type":"application/json",...(options.headers||{})};
  if(authToken)headers.Authorization="Bearer "+authToken;
@@ -338,9 +338,10 @@ async function loadAttendanceOptions(){
  const studentSelect=document.getElementById("attendanceStudent"),activitySelect=document.getElementById("attendanceActivity");
  try{
   const [sd,ad]=await Promise.all([api("/students"),api("/activities")]);
-  studentSelect.innerHTML='<option value="">Pilih santri</option>'+sd.santri.filter(x=>x.aktif).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nama)+'</option>').join("");
-  const unique=[...new Map(ad.jadwal.map(x=>[x.id,x])).values()];
-  activitySelect.innerHTML='<option value="">Pilih kegiatan</option>'+unique.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.kegiatan)+'</option>').join("");
+  attendanceStudents=sd.santri.filter(x=>x.aktif);
+  attendanceActivities=[...new Map(ad.jadwal.map(x=>[x.id,x])).values()];
+  studentSelect.innerHTML='<option value="">Pilih santri</option>'+attendanceStudents.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nama)+'</option>').join("");
+  activitySelect.innerHTML='<option value="">Pilih kegiatan</option>'+attendanceActivities.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.kegiatan)+'</option>').join("");
  }catch(e){document.getElementById("attendanceMessage").textContent=e.message;}
 }
 async function loadAttendanceHistory(){
@@ -352,6 +353,52 @@ async function loadAttendanceHistory(){
   body.innerHTML=d.absensi.length?d.absensi.map(x=>'<tr><td><b>'+escapeHtml(x.santri)+'</b></td><td>'+escapeHtml(x.kegiatan)+'</td><td>'+labels[x.status]+'</td><td>'+escapeHtml(x.catatan||"—")+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">Belum ada absensi hari ini.</td></tr>';
  }catch(e){body.innerHTML='<tr><td colspan="4" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
 }
+function normalizeCommand(value){
+ return String(value||"").toLocaleLowerCase("id-ID").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+}
+function parseAttendanceCommand(raw){
+ const text=normalizeCommand(raw);
+ if(!text)return {error:"Tulis perintah absensi terlebih dahulu."};
+ const studentMatches=attendanceStudents.filter(x=>text.includes(normalizeCommand(x.nama)));
+ if(studentMatches.length!==1)return {error:studentMatches.length?"Nama santri cocok dengan lebih dari satu data. Sebutkan nama lebih lengkap.":"Nama santri tidak ditemukan. Periksa penulisan nama."};
+ const activityMatches=attendanceActivities.filter(x=>text.includes(normalizeCommand(x.kegiatan)));
+ if(activityMatches.length!==1)return {error:activityMatches.length?"Perintah menyebut lebih dari satu kegiatan atau nama kegiatan ambigu. Sebutkan satu kegiatan saja.":"Nama kegiatan tidak ditemukan. Gunakan nama kegiatan sesuai daftar MATAN PUTRA."};
+ let status=null;
+ if(/\\b(izin|ijin)\\b/.test(text))status="permission";
+ else if(/\\b(sakit|kurang sehat)\\b/.test(text))status="sick";
+ else if(/(tidak hadir|tidak mengikuti|tidak ikut|alpa|absen|bolos)/.test(text))status="absent";
+ else if(/(hadir|mengikuti|ikut kegiatan)/.test(text))status="present";
+ if(!status)return {error:"Status belum jelas. Sebutkan hadir, tidak mengikuti, izin, atau sakit."};
+ return {student:studentMatches[0],activity:activityMatches[0],status,date:jakartaDate()};
+}
+document.getElementById("processAttendanceCommand").addEventListener("click",async()=>{
+ const message=document.getElementById("commandMessage");
+ const parsed=parseAttendanceCommand(document.getElementById("attendanceCommand").value);
+ if(parsed.error){message.textContent=parsed.error;return;}
+ const labels={present:"Hadir",absent:"Tidak hadir / Alpa",permission:"Izin",sick:"Sakit"};
+ const summary=parsed.student.nama+" — "+parsed.activity.kegiatan+" — "+labels[parsed.status]+" — "+parsed.date;
+ if(!confirm("Pastikan data absensi berikut benar:\\n"+summary+"\\n\\nSimpan ke database?"))return;
+ const button=document.getElementById("processAttendanceCommand");
+ button.disabled=true;message.textContent="Menyimpan absensi...";
+ try{
+  await api("/attendance",{method:"POST",body:JSON.stringify({student_id:parsed.student.id,activity_id:parsed.activity.id,attendance_date:parsed.date,status:parsed.status,note:null})});
+  message.textContent="Berhasil disimpan: "+summary;
+  document.getElementById("attendanceCommand").value="";
+  await loadAttendanceHistory();
+ }catch(e){message.textContent="Gagal menyimpan: "+e.message;}
+ finally{button.disabled=false;}
+});
+document.getElementById("voiceAttendanceCommand").addEventListener("click",()=>{
+ const message=document.getElementById("commandMessage");
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){message.textContent="Mikrofon suara belum didukung browser ini. Silakan ketik perintah.";return;}
+ const recognition=new SpeechRecognition();
+ recognition.lang="id-ID";recognition.interimResults=false;recognition.maxAlternatives=1;
+ message.textContent="Silakan ucapkan perintah absensi...";
+ recognition.onresult=e=>{document.getElementById("attendanceCommand").value=e.results[0][0].transcript;message.textContent="Suara berhasil diubah menjadi teks. Tekan Proses Perintah untuk memeriksa.";};
+ recognition.onerror=()=>{message.textContent="Suara tidak berhasil dikenali. Periksa izin mikrofon atau ketik perintah.";};
+ recognition.start();
+});
 document.getElementById("attendanceForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const button=document.getElementById("attendanceSubmit"),message=document.getElementById("attendanceMessage");
