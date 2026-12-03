@@ -256,7 +256,7 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
         <p><b>Perhitungan:</b> Terpisah setiap kegiatan</p>
         <p><b>Akumulasi sisa:</b> Dibawa ke periode berikutnya</p>
       </div>
-      <div class="section-head"><div><h2>Kelola Akun Pengurus</h2><p>Buat username dan kata sandi sendiri untuk setiap pengurus.</p></div></div>
+      <div id="adminAccountManagement"><div class="section-head"><div><h2>Kelola Akun Pengurus</h2><p>Buat username dan kata sandi sendiri untuk setiap pengurus.</p></div></div>
       <div class="panel">
         <form id="createOfficerForm" class="attendance-grid">
           <label>Nama pengurus<input id="officerName" required maxlength="80" placeholder="Nama lengkap"></label>
@@ -266,7 +266,8 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
         </form>
       </div>
       <div class="section-head"><div><h2>Daftar Akun</h2><p>Hanya admin utama yang dapat mengelola akun.</p></div><button class="secondary" type="button" onclick="loadUsers()">Muat ulang</button></div>
-      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th></tr></thead><tbody id="userRows"><tr><td colspan="4" class="empty">Memuat akun...</td></tr></tbody></table></div></div>
+      <div class="panel"><div class="table-wrap"><table><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="userRows"><tr><td colspan="5" class="empty">Memuat akun...</td></tr></tbody></table></div></div>
+      </div>
     </section>
     <footer>MATAN PUTRA · Sistem Kedisiplinan Santri · 2026</footer>
   </main>
@@ -275,7 +276,7 @@ footer{text-align:center;color:#9aa49d;font-size:9px;padding:22px}
 
 <script>
 const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
-let authToken=sessionStorage.getItem("matan_token")||"";
+let authToken=localStorage.getItem("matan_token")||"";
 let currentUser=null;
 let attendanceStudents=[];
 let attendanceActivities=[];
@@ -294,14 +295,16 @@ function setAuthenticated(user){
  document.getElementById("appRoot").style.display="block";
  document.getElementById("userLabel").textContent=user.display_name+" · "+(user.role==="admin"?"Admin":"Pengurus");
  document.getElementById("userAvatar").textContent=(user.display_name||"U").charAt(0).toUpperCase();
- document.querySelectorAll('.nav button').forEach((b)=>{const t=b.textContent.trim();b.style.display=(user.role==="admin"||["Dashboard","Absensi","Laporan"].includes(t))?"":"none";});
+ document.querySelectorAll(".nav button").forEach(b=>{b.style.display="";});
+ const accountPanel=document.getElementById("adminAccountManagement");
+ if(accountPanel)accountPanel.style.display=user.role==="admin"?"":"none";
  if(user.role==="admin")loadUsers();
  loadSchedule();
  loadStudents();
 }
 async function restoreSession(){
  if(!authToken)return;
- try{const d=await api("/me");setAuthenticated(d.user);}catch{sessionStorage.removeItem("matan_token");authToken="";}
+ try{const d=await api("/me");setAuthenticated(d.user);}catch{localStorage.removeItem("matan_token");authToken="";}
 }
 function logout(){
  sessionStorage.removeItem("matan_token");authToken="";currentUser=null;
@@ -313,7 +316,7 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
  e.preventDefault();showAuthError("");
  try{
   const d=await api("/login",{method:"POST",body:JSON.stringify({username:document.getElementById("loginUsername").value,password:document.getElementById("loginPassword").value})});
-  authToken=d.token;sessionStorage.setItem("matan_token",authToken);setAuthenticated(d.user);
+  authToken=d.token;localStorage.setItem("matan_token",authToken);setAuthenticated(d.user);
  }catch(err){showAuthError(err.message);}
 });
 document.getElementById("toggleSetup").addEventListener("click",()=>{
@@ -383,8 +386,18 @@ async function loadUsers(){
  body.innerHTML='<tr><td colspan="4" class="empty">Memuat akun...</td></tr>';
  try{
   const d=await api("/users");
-  body.innerHTML=(d.users||[]).map(u=>'<tr><td><b>'+escapeHtml(u.display_name)+'</b></td><td>'+escapeHtml(u.username)+'</td><td>'+ (u.role==="admin"?"Admin":"Pengurus")+'</td><td>'+(u.active===1?"Aktif":"Nonaktif")+'</td></tr>').join("")||'<tr><td colspan="4" class="empty">Belum ada akun.</td></tr>';
+  body.innerHTML=(d.users||[]).map(u=>'<tr><td><b>'+escapeHtml(u.display_name)+'</b></td><td>'+escapeHtml(u.username)+'</td><td>'+ (u.role==="admin"?"Admin":"Pengurus")+'</td><td>'+(u.active===1?"Aktif":"Diblokir")+'</td><td>'+(u.role==="pengurus"?'<button class="'+(u.active===1?"danger":"primary")+'" type="button" onclick="setOfficerBlocked('+u.id+','+(u.active===1?'true':'false')+')">'+(u.active===1?"Blokir":"Buka blokir")+'</button>':'—')+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">Belum ada akun.</td></tr>';
  }catch(e){body.innerHTML='<tr><td colspan="4" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
+}
+async function setOfficerBlocked(id,currentlyActive){
+ const action=currentlyActive?"memblokir":"membuka blokir";
+ if(!confirm("Yakin ingin "+action+" akun pengurus ini?"))return;
+ try{
+  const d=await api("/users/"+id+"/status",{method:"POST",body:JSON.stringify({active:!currentlyActive})});
+  const message=document.getElementById("officerMessage");
+  if(message)message.textContent=d.pesan||"Status akun diperbarui.";
+  await loadUsers();
+ }catch(e){alert("Status akun gagal diubah: "+e.message);}
 }
 const createOfficerForm=document.getElementById("createOfficerForm");
 if(createOfficerForm)createOfficerForm.addEventListener("submit",async e=>{
