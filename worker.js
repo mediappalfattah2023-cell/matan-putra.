@@ -97,6 +97,18 @@ async function handle(request, env) {
     return json({ status: "ok", aplikasi: "MATAN PUTRA", database: "terhubung", total_santri: row.total });
   }
 
+  // Public root status: opening the Worker URL in a browser should not require a login.
+  if (path === "/" && request.method === "GET") {
+    const row = await env.DB.prepare("SELECT COUNT(*) AS total FROM students WHERE active = 1").first();
+    return json({
+      status: "ok",
+      aplikasi: "MATAN PUTRA",
+      database: "terhubung",
+      total_santri: row.total,
+      pesan: "API aktif. Gunakan /health untuk pemeriksaan, /login untuk masuk, dan /me untuk memeriksa sesi."
+    });
+  }
+
   // One-time first-admin creation. This route closes permanently after first user exists.
   if (path === "/setup" && request.method === "POST") {
     if (!env.BOOTSTRAP_SECRET) return json({ status: "error", pesan: "Secret BOOTSTRAP_SECRET belum dipasang." }, 503);
