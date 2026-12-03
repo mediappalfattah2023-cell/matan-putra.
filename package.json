@@ -4,7 +4,7 @@
   "private": true,
   "description": "Android wrapper for MATAN PUTRA",
   "scripts": {
-    "build": "mkdir -p www && cp index.html www/index.html && npx esbuild native-notifications.js --bundle --format=iife --outfile=www/native-notifications.js"
+    "build": "mkdir -p www && cp index.html www/index.html && npx esbuild native-notifications.js --bundle --format=iife --outfile=www/native-notifications.js && python3 -c 'p=\"www/index.html\";s=open(p).read();m=\"<script>\\\\n// Sembunyikan tombol unduh saat halaman berjalan di dalam aplikasi Android Capacitor.\";s=s.replace(m,\"<script src=\\\\\"native-notifications.js\\\\\"></script>\\\\n\"+m);open(p,\"w\").write(s)'"
   },
   "dependencies": {
     "@capacitor/android": "7.4.3",
