@@ -314,12 +314,40 @@ async function handle(request, env) {
         return json({ status:"ok", reply, pending:null });
       }
     }
+    // Aktifkan kembali santri nonaktif melalui perintah percakapan.
+    const activateMatch = message.match(/^(?:aktifkan|aktifkan kembali|pulihkan)\\s+(?:data\\s+)?(?:santri\\s+)?(.+?)[.?!]*$/i);
+    if (activateMatch) {
+      const requestedName = activateMatch[1].trim();
+      const matches = await env.DB.prepare("SELECT id,name,active FROM students WHERE lower(trim(name))=lower(trim(?))").bind(requestedName).all();
+      if (matches.results.length === 1) {
+        const st = matches.results[0];
+        if (st.active === 1) return json({status:"ok",reply:"Santri "+st.name+" sudah berstatus aktif.",pending:null});
+        return json({status:"ok",reply:"Saya menemukan data "+st.name+" yang berstatus nonaktif. Periksa konfirmasi untuk mengaktifkannya kembali.",pending:{operation:"activate_student",student_id:st.id,student_name:st.name}});
+      }
+      return json({status:"ok",reply:matches.results.length ? "Ada lebih dari satu santri dengan nama itu. Mohon sebutkan nama lengkapnya." : "Nama santri "+requestedName+" tidak ditemukan.",pending:null});
+    }
+    // Rekap hari ini selalu dibaca langsung dari database dan menyebut kegiatan pada setiap baris.
+    if (/^(?:tampilkan\\s+)?rekap\\s+absensi\\s+(?:hari\\s+ini|sekarang)$/i.test(lowerMessage)) {
+      const rows = await env.DB.prepare("SELECT st.name AS santri,ac.name AS kegiatan,at.status FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? ORDER BY ac.name,st.name").bind(today).all();
+      if (!rows.results.length) return json({status:"ok",reply:"Belum ada catatan absensi yang tersimpan untuk hari ini ("+today+").",pending:null});
+      const labels={present:"Hadir",absent:"Alpa/tidak hadir",permission:"Izin",sick:"Sakit"};
+      const groups={};
+      for (const row of rows.results) (groups[row.kegiatan] ||= []).push(row);
+      const lines=Object.entries(groups).map(([activity,items])=>activity+": "+items.map(x=>x.santri+" ("+labels[x.status]+")").join(", "));
+      return json({status:"ok",reply:"Rekap absensi hari ini ("+today+"):\\n"+lines.join("\\n")+"\\nTotal catatan: "+rows.results.length+".",pending:null});
+    }
+    // Pertanyaan lanjutan tentang kegiatan yang menyebabkan ketidakhadiran merujuk pada rekap sebelumnya.
+    if (/^(?:itu|yang tadi|tadi)\\b.*(?:kegiatan|absen|tidak hadir)|^(?:kegiatan\\s+apa\\s+saja|itu\\s+kegiatan\\s+apa)$/i.test(lowerMessage) &&
+        history.some(x=>x.role==="assistant" && /rekap absensi hari ini/i.test(x.content))) {
+      const rows = await env.DB.prepare("SELECT DISTINCT ac.name AS kegiatan FROM attendance at JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' ORDER BY ac.name").bind(today).all();
+      return json({status:"ok",reply:rows.results.length ? "Kegiatan yang memiliki catatan santri tidak hadir hari ini: "+rows.results.map(x=>x.kegiatan).join(", ")+".": "Tidak ada catatan berstatus tidak hadir pada rekap hari ini.",pending:null});
+    }
     const wantsData = /santri|siswa|murid|absen|absensi|hadir|alpa|izin|sakit|kegiatan|jadwal|poin|laporan|rekap|tidak ikut|tidak mengikuti|pengaturan|akun|statistik|monitoring|sering/i.test(message);
     let context = "";
     if (wantsData) {
       const since = new Date(Date.now() + 7*60*60*1000 - 30*86400000).toISOString().slice(0,10);
       const [students, activities, schedule, attendance, settings] = await Promise.all([
-        env.DB.prepare("SELECT id, name FROM students WHERE active = 1 ORDER BY name").all(),
+        env.DB.prepare("SELECT id, name, active FROM students ORDER BY active DESC, name").all(),
         env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 ORDER BY name").all(),
         env.DB.prepare("SELECT a.id AS activity_id,a.name AS kegiatan,a.start_time AS mulai,a.end_time AS selesai,s.weekday AS hari_nomor,CASE s.weekday WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,s.instructor AS pengajar FROM activities a LEFT JOIN activity_schedule s ON s.activity_id=a.id WHERE a.active=1 ORDER BY a.id,s.weekday").all(),
         env.DB.prepare("SELECT at.attendance_date AS tanggal, st.name AS santri, ac.name AS kegiatan, at.status, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date>=? AND at.attendance_date<=? ORDER BY at.attendance_date DESC, st.name, ac.name LIMIT 700").bind(since,today).all(),
@@ -336,7 +364,7 @@ async function handle(request, env) {
     const system = [
       "Kamu adalah Asisten AI MATAN PUTRA. Jawab dengan ramah, jelas, teliti, dan alami dalam Bahasa Indonesia.",
       "Kamu boleh menjawab pertanyaan umum tentang pelajaran, pendidikan, agama, sejarah, sains, bahasa, dan kehidupan sehari-hari. Untuk pertanyaan umum, gunakan pengetahuan yang kamu miliki dan jangan membahas database kecuali memang diminta.",
-      "Pahami konteks percakapan sebelumnya. Jika pengguna meminta 'bahasa Arabnya', tampilkan tulisan Arab. Jika meminta latin atau arti, berikan juga sesuai permintaan. Jika pengguna meminta penjelasan lebih lengkap, tambahkan rincian yang relevan, bukan mengulang jawaban yang sama.",
+      "Jangan mengulang jawaban yang sama setelah pengguna mengatakan sudah paham, setuju, atau mengganti topik. Jika pengguna berkata iya aku tau, jawab singkat seperti Baik, lanjutkan dengan pertanyaan apa pun; jangan mengulang penjelasan. Pertanyaan lanjutan seperti itu, yang tadi, kegiatan apa merujuk pada jawaban atau rekap terakhir; gunakan konteks riwayat dan data.\\nPahami konteks percakapan sebelumnya. Jika pengguna meminta 'bahasa Arabnya', tampilkan tulisan Arab. Jika meminta latin atau arti, berikan juga sesuai permintaan. Jika pengguna meminta penjelasan lebih lengkap, tambahkan rincian yang relevan, bukan mengulang jawaban yang sama.",
       "Jangan mengulang jawaban atau kalimat yang sama berkali-kali. Jawab pertanyaan terbaru secara langsung. Hindari jawaban terlalu pendek jika pengguna meminta penjelasan lengkap, tetapi jangan bertele-tele.",
       "Untuk teks agama, doa, kutipan, dan tulisan Arab, utamakan ketepatan. Jangan pernah mengarang lafaz, hadis, ayat, atau sumber. Jika tidak yakin dengan redaksi atau ada beberapa versi, katakan dengan jujur dan jelaskan bahwa terdapat beberapa versi.",
       "Untuk data MATAN PUTRA, gunakan hanya konteks database yang diberikan. Jangan mengarang nama, jumlah, jadwal, atau catatan.",
@@ -346,7 +374,7 @@ async function handle(request, env) {
       "Jika pengguna meminta REKAP SATU KEGIATAN UNTUK SEMUA SANTRI dan hanya menyebut nama-nama yang tidak hadir, gunakan action operation=batch_attendance, absent_student_names (array nama persis), activity_name, attendance_date opsional. Semua santri aktif yang TIDAK disebutkan dalam absent_student_names harus disiapkan sebagai present. Nama yang disebutkan sebagai tidak hadir menjadi absent. Jangan gunakan mode batch jika pengguna hanya meminta mencatat satu santri atau maksud rekap semua santri belum jelas.",
       "Jangan pernah menyimpan atau menghapus sendiri; semua action hanya usulan untuk dikonfirmasi pengguna. Penghapusan wajib menyebut santri, kegiatan, dan tanggal. Rekap batch wajib menampilkan seluruh hitungan dan daftar nama tidak hadir untuk dikonfirmasi sebelum disimpan.",
       "Cocokkan semua nama santri dan kegiatan persis dengan daftar; jika ada nama tidak cocok/ambigu, activity tidak jelas, atau daftar tidak dapat dipastikan, action null dan tanyakan. Status hanya present, absent, permission, sick. Ungkapan tidak ikut/tidak mengikuti berarti absent. Tanggal default hari ini.",
-      "Untuk pertanyaan biasa, action wajib null."
+      "Untuk pertanyaan biasa, action wajib null. Jika pengguna meminta mengaktifkan kembali santri nonaktif, action operation=activate_student dan student_name.\\nUntuk pertanyaan agama, jangan menebak waktu ibadah; Sholat Dhuha dilakukan setelah matahari terbit ketika waktu Dhuha masuk hingga menjelang Zuhur, bukan sebelum Subuh."
     ].join("\\n");
     const messages = [{ role: "system", content: system + (context ? "\\nKONTEKS DATA MATAN PUTRA (gunakan hanya jika relevan): " + context : "") }, ...history, { role: "user", content: message }];
     try {
@@ -391,7 +419,17 @@ async function handle(request, env) {
       if (!pending && a && typeof a === "object") {
         const operation = String(a.operation || "");
         const sn = String(a.student_name || "").trim();
-        if (operation === "delete_student") {
+        if (operation === "activate_student") {
+      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin mengaktifkan santri."},403);
+      if (!Number.isSafeInteger(studentId) || studentId < 1) return json({status:"error",pesan:"ID santri tidak valid."},400);
+      const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=0").bind(studentId).first();
+      if (!student) return json({status:"error",pesan:"Santri nonaktif tidak ditemukan."},404);
+      if (body.student_name && String(body.student_name).trim().toLocaleLowerCase("id-ID") !== student.name.trim().toLocaleLowerCase("id-ID")) return json({status:"error",pesan:"Nama santri tidak cocok dengan ID yang dikonfirmasi."},409);
+      await env.DB.prepare("UPDATE students SET active=1 WHERE id=? AND active=0").bind(student.id).run();
+      try { await audit(env,user.id,"student.ai_activated",{student_id:student.id,name:student.name}); } catch(error) { console.error("Audit student.ai_activated gagal:",error); }
+      return json({status:"ok",pesan:"Santri berhasil diaktifkan kembali.",santri:student.name,status_santri:"Aktif"});
+    }
+    if (operation === "delete_student") {
           const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).all();
           if (matches.results.length === 1) {
             const st = matches.results[0];
@@ -618,6 +656,15 @@ async function handle(request, env) {
     if (!["admin", "pengurus"].includes(role)) return json({ status: "error", pesan: "Tidak memiliki izin mengelola data santri." }, 403);
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+    if (body.active === true) {
+      const studentId = Number(path.split("/")[2]);
+      if (!Number.isSafeInteger(studentId) || studentId < 1) return json({status:"error",pesan:"ID santri tidak valid."},400);
+      const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=0").bind(studentId).first();
+      if (!student) return json({status:"error",pesan:"Santri nonaktif tidak ditemukan."},404);
+      await env.DB.prepare("UPDATE students SET active=1 WHERE id=?").bind(studentId).run();
+      try { await audit(env,user.id,"student.activate",{student_id:student.id,name:student.name}); } catch(error) { console.error("Audit student.activate gagal:",error); }
+      return json({status:"ok",pesan:"Santri berhasil diaktifkan kembali.",nama:student.name});
+    }
     if (body.active !== false) return json({ status: "error", pesan: "Operasi status santri tidak valid." }, 400);
     const studentId = Number(path.split("/")[2]);
     if (!Number.isSafeInteger(studentId) || studentId < 1) return json({ status: "error", pesan: "ID santri tidak valid." }, 400);
