@@ -491,7 +491,7 @@ async function loadDashboard(){
   $("dToday").textContent=total?total+" catatan absensi tercatat hari ini":"Belum ada absensi tercatat hari ini";$("dTotalRec").textContent=total+" catatan";
   const col={present:"var(--ac)",absent:"var(--danger)",permission:"var(--gold)",sick:"#6fb3ff"};
   $("dBars").innerHTML=Object.keys(c).map(k=>'<div class="bar-row"><span>'+STATUS[k]+'</span><div class="bar"><i style="width:'+(total?c[k]/total*100:0)+'%;background:'+col[k]+'"></i></div><b>'+c[k]+'</b></div>').join("");
-  $("dPoints").textContent=pts?"Total poin: "+(pts.poin||[]).reduce((n,x)=>n+Number(x.poin||0),0):"Poin kedisiplinan";
+  $("dPoints").textContent="Poin kedisiplinan: -";
   $("dRecent").innerHTML=rows.length?rows.slice(-5).reverse().map(x=>'<div class="item" style="grid-template-columns:1fr auto"><div class="info"><strong>'+esc(x.santri)+'</strong><small>'+esc(x.kegiatan)+'</small></div><span class="day-tag" style="grid-column:auto">'+esc(STATUS[x.status]||x.status)+'</span></div>').join(""):'<div class="empty">Belum ada absensi hari ini. Mulai dari menu Absensi.</div>';
   const day=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(new Date()).toLowerCase().slice(0,3);
   const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
