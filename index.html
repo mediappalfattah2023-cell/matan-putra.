@@ -485,12 +485,18 @@ async function loadStudents(){try{const d=await api("/students");studentCache=d.
 async function addStudent(){const nama=prompt("Masukkan nama lengkap santri baru:");if(nama===null)return;const clean=nama.trim();if(!clean){alert("Nama santri tidak boleh kosong.");return}if(!confirm("Tambahkan santri bernama "+clean+" ke database?"))return;try{await api("/students",{method:"POST",body:JSON.stringify({nama:clean})});await loadStudents();alert("Data santri berhasil ditambahkan.")}catch(e){alert("Gagal menambahkan santri: "+e.message)}}
 async function removeStudent(id){const s=studentCache.find(x=>Number(x.id)===Number(id));if(!s||!s.aktif)return;if(!confirm("Nonaktifkan data santri "+s.nama+"? Riwayat absensinya tetap disimpan."))return;try{await api("/students/"+id+"/status",{method:"POST",body:JSON.stringify({active:false})});await loadStudents();alert("Santri berhasil dihapus dari daftar aktif. Riwayat lama tetap tersimpan.")}catch(e){alert("Gagal menghapus santri: "+e.message)}}
 function renderSchedule(items){
- const days=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"],groups=new Map();
- (items||[]).forEach(x=>{if(!x.hari_nomor&&!x.hari)return;const id=Number(x.id)||String(x.kegiatan);if(!groups.has(id))groups.set(id,{...x,days:[],teachers:[]});const g=groups.get(id);const day=days[Number(x.hari_nomor)]||x.hari;if(day&&!g.days.includes(day))g.days.push(day);if(x.pengajar&&!g.teachers.includes(x.pengajar))g.teachers.push(x.pengajar)});
- const order=["Ngaji Pagi","Sholat Dhuha","Ngaji Amm","Belajar/Musyawarah"];
- const rows=[...groups.values()].sort((a,b)=>{const ia=order.indexOf(a.kegiatan),ib=order.indexOf(b.kegiatan);return (ia<0?99:ia)-(ib<0?99:ib)});
- $("totalActivities").textContent=rows.length;
- const out=rows.map(x=>'<div class="schedule-item"><div class="schedule-time">'+esc((x.mulai||"—")+" – "+(x.selesai||"—"))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(x.teachers.join(", "))+'</small></div><span class="day-tag">'+esc(x.days.join(", "))+'</span></div>').join("");
+ const days=["","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+ const rows=(items||[]).filter(x=>x.hari_nomor||x.hari).slice().sort((a,b)=>{
+  const da=Number(a.hari_nomor)||days.indexOf(a.hari),db=Number(b.hari_nomor)||days.indexOf(b.hari);
+  return da-db||String(a.mulai||"").localeCompare(String(b.mulai||""))||String(a.kegiatan||"").localeCompare(String(b.kegiatan||""));
+ });
+ const total=new Set(rows.map(x=>x.kegiatan)).size;
+ $("totalActivities").textContent=total;
+ const out=rows.map(x=>{
+  const day=days[Number(x.hari_nomor)]||x.hari||"";
+  const teacher=x.pengajar||(x.kegiatan==="Belajar/Musyawarah"?"Semua santri Matan Putra":"");
+  return '<div class="schedule-item"><div class="schedule-time">'+esc((x.mulai||"—")+" – "+(x.selesai||"—"))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(teacher)+'</small></div><span class="day-tag">'+esc(day)+'</span></div>';
+ }).join("");
  $("allSchedule").innerHTML=out||'<div class="empty">Belum ada jadwal kegiatan yang terdaftar.</div>';
 }
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
