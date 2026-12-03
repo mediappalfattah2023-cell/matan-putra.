@@ -473,11 +473,18 @@ function renderStudents(){const q=$("studentSearch").value.trim().toLowerCase(),
 $("studentSearch").addEventListener("input",renderStudents);
 async function loadStudents(){try{const d=await api("/students");studentCache=d.santri||[];renderStudents();$("totalSantri").textContent=studentCache.filter(s=>s.aktif).length}catch{$("studentRows").innerHTML='<tr><td colspan="3" class="empty">Data santri tidak dapat dimuat.</td></tr>'}return studentCache}
 function renderSchedule(items){
- const priority=["Ngaji Pagi","Sholat Dhuha","Ngaji Amm","Belajar/Musyawarah"],norm=v=>String(v||"").trim().toLocaleLowerCase("id").replace(/\s+/g," "),g=new Map();
- items.forEach(x=>{const name=priority.find(n=>norm(n)===norm(x.kegiatan));if(!name)return;if(!g.has(name))g.set(name,{kegiatan:name,days:[],teachers:[],times:[]});const it=g.get(name);
-  if(x.hari&&!it.days.includes(x.hari))it.days.push(x.hari);const t=(x.mulai||"")+" – "+(x.selesai||"");if(!it.times.includes(t))it.times.push(t);const th=String(x.pengajar||"").trim();if(th&&th!=="Pengajar belum ditentukan"&&!it.teachers.includes(th))it.teachers.push(th)});
- const html=priority.map(n=>g.get(n)).filter(Boolean).map(x=>'<div class="schedule-item"><div class="schedule-time">'+esc(x.times.join(", "))+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.teachers.join(", ")||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+esc(x.days.join(", ")||"—")+'</span></div>').join("");
- $("allSchedule").innerHTML=html||'<div class="empty">Belum ada kegiatan pokok yang terdaftar.</div>'}
+ const dayNames={1:"Senin",2:"Selasa",3:"Rabu",4:"Kamis",5:"Jumat",6:"Sabtu",7:"Minggu"};
+ const rows=(items||[]).filter(x=>x.hari_nomor||x.hari).slice().sort((a,b)=>{
+  const da=Number(a.hari_nomor)||0,db=Number(b.hari_nomor)||0;
+  return da-db||String(a.mulai||"").localeCompare(String(b.mulai||""))||String(a.kegiatan||"").localeCompare(String(b.kegiatan||""));
+ });
+ const html=rows.map(x=>{
+  const day=dayNames[Number(x.hari_nomor)]||x.hari||"—";
+  const time=(x.mulai||"—")+" – "+(x.selesai||"—");
+  return '<div class="schedule-item"><div class="schedule-time">'+esc(time)+'</div><div class="schedule-info"><strong>'+esc(x.kegiatan||"Kegiatan")+'</strong><small>'+esc(x.pengajar||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+esc(day)+'</span></div>';
+ }).join("");
+ $("allSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal kegiatan yang terdaftar.</div>';
+}
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
 
 /* ===== Beranda (data asli dari API) ===== */
