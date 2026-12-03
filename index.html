@@ -185,14 +185,14 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
  </section>
 
  <section class="page" id="santri">
-  <div class="section-head"><div><h2>Data Santri</h2><p>Daftar peserta didik Matan Putra</p></div><input class="search" id="studentSearch" placeholder="Cari nama santri..." aria-label="Cari santri"></div>
-  <div class="panel"><div class="table-wrap"><table><thead><tr><th>No.</th><th>Nama santri</th><th>Status</th></tr></thead><tbody id="studentRows"><tr><td colspan="3" class="empty">Memuat data...</td></tr></tbody></table></div></div>
+  <div class="section-head"><div><h2>Data Santri</h2><p>Daftar peserta didik Matan Putra</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><input class="search" id="studentSearch" placeholder="Cari nama santri..." aria-label="Cari santri"><button class="primary" type="button" onclick="addStudent()">＋ Input santri</button></div></div>
+  <div class="panel"><div class="table-wrap"><table><thead><tr><th>No.</th><th>Nama santri</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="studentRows"><tr><td colspan="4" class="empty">Memuat data...</td></tr></tbody></table></div></div>
  </section>
 
  <section class="page" id="absensi">
   <div class="section-head"><div><h2>Absensi Santri</h2><p>Catat kehadiran langsung ke database</p></div></div>
   <div class="panel"><form id="attendanceForm" data-p="attendance"></form></div>
-  <div class="section-head"><div><h2>Riwayat absensi hari ini</h2><p>Data yang sudah tersimpan</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="search" id="histSearch" placeholder="Cari santri atau kegiatan..." aria-label="Cari riwayat"><button class="secondary" type="button" onclick="loadAttendanceHistory()">Muat ulang</button></div></div>
+  <div class="section-head"><div><h2>Riwayat absensi</h2><p id="histCaption">Pilih tanggal untuk melihat catatan yang tersimpan</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="search" id="histDate" type="date" aria-label="Pilih tanggal riwayat"><input class="search" id="histSearch" placeholder="Cari santri atau kegiatan..." aria-label="Cari riwayat"><button class="secondary" type="button" onclick="loadAttendanceHistory()">Muat ulang</button></div></div>
   <div class="panel"><div class="table-wrap"><table><thead><tr><th>Santri</th><th>Kegiatan</th><th>Status</th><th>Catatan</th></tr></thead><tbody id="attendanceRows"><tr><td colspan="4" class="empty">Memuat data...</td></tr></tbody></table></div></div>
  </section>
 
@@ -393,15 +393,18 @@ bindAttForm("attendance");bindAttForm("monitor");
 function renderHistory(){const q=$("histSearch").value.trim().toLowerCase(),body=$("attendanceRows");
  const rows=histCache.filter(x=>!q||(x.santri+" "+x.kegiatan).toLowerCase().includes(q));
  body.innerHTML=rows.length?rows.map(x=>'<tr><td><b>'+esc(x.santri)+'</b></td><td>'+esc(x.kegiatan)+'</td><td>'+esc(STATUS[x.status]||x.status)+'</td><td>'+esc(x.catatan||"—")+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">'+(histCache.length?"Tidak ada hasil.":"Belum ada absensi hari ini.")+'</td></tr>'}
-async function loadAttendanceHistory(){const body=$("attendanceRows");body.innerHTML='<tr><td colspan="4" class="empty">Memuat data...</td></tr>';
- try{const d=await api("/attendance?date="+encodeURIComponent(jakartaDate()));histCache=d.absensi||[];renderHistory()}catch(e){body.innerHTML='<tr><td colspan="4" class="empty">'+esc(e.message)+'</td></tr>'}}
+async function loadAttendanceHistory(){const body=$("attendanceRows"),date=$("histDate").value||jakartaDate();body.innerHTML='<tr><td colspan="4" class="empty">Memuat data...</td></tr>';
+ try{const d=await api("/attendance?date="+encodeURIComponent(date));histCache=d.absensi||[];$("histCaption").textContent="Catatan absensi tanggal "+date+" · "+histCache.length+" catatan";renderHistory()}catch(e){body.innerHTML='<tr><td colspan="4" class="empty">'+esc(e.message)+'</td></tr>'}}
+$("histDate").value=jakartaDate();$("histDate").addEventListener("change",loadAttendanceHistory);
 $("histSearch").addEventListener("input",renderHistory);
 
 /* ===== Santri & jadwal ===== */
 function renderStudents(){const q=$("studentSearch").value.trim().toLowerCase(),rows=studentCache.filter(s=>!q||String(s.nama).toLowerCase().includes(q));
- $("studentRows").innerHTML=rows.map((s,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(s.nama)+'</b></td><td>'+(s.aktif?"Aktif":"Nonaktif")+'</td></tr>').join("")||'<tr><td colspan="3" class="empty">'+(studentCache.length?"Tidak ada hasil.":"Belum ada santri.")+'</td></tr>'}
+ $("studentRows").innerHTML=rows.map((s,i)=>{const active=Number(s.aktif)===1||s.aktif===true;return '<tr><td>'+(i+1)+'</td><td><b>'+esc(s.nama)+'</b></td><td>'+(active?'<span class="day-tag">Aktif</span>':'<span class="day-tag">Nonaktif</span>')+'</td><td><button class="secondary" type="button" onclick="setStudentStatus('+Number(s.id)+','+(active?'false':'true')+')">'+(active?'Nonaktifkan':'Aktifkan')+'</button></td></tr>'}).join("")||'<tr><td colspan="4" class="empty">'+(studentCache.length?"Tidak ada hasil.":"Belum ada santri.")+'</td></tr>'}
 $("studentSearch").addEventListener("input",renderStudents);
-async function loadStudents(){try{const d=await api("/students");studentCache=d.santri||[];renderStudents();$("totalSantri").textContent=studentCache.filter(s=>s.aktif).length}catch{$("studentRows").innerHTML='<tr><td colspan="3" class="empty">Data santri tidak dapat dimuat.</td></tr>'}return studentCache}
+async function addStudent(){if(!currentUser||!["admin","pengurus"].includes(currentUser.role)){alert("Akun ini tidak memiliki izin menambah santri.");return}const name=prompt("Masukkan nama santri baru:");if(name===null)return;const clean=name.trim().replace(/\\s+/g," ");if(!clean){alert("Nama santri tidak boleh kosong.");return}if(clean.length>100){alert("Nama maksimal 100 karakter.");return}if(!confirm("Tambahkan santri bernama "+clean+" sebagai santri aktif?"))return;try{const d=await api("/students",{method:"POST",body:JSON.stringify({nama:clean})});alert(d.pesan||"Santri berhasil ditambahkan.");await loadStudents()}catch(e){alert("Gagal menambahkan santri: "+e.message)}}
+async function setStudentStatus(id,active){const student=studentCache.find(x=>Number(x.id)===Number(id));if(!student)return;if(!currentUser||!["admin","pengurus"].includes(currentUser.role)){alert("Akun ini tidak memiliki izin mengubah status santri.");return}if(!confirm((active?"Aktifkan kembali":"Nonaktifkan")+" santri "+student.nama+"? "+(active?"Santri akan muncul kembali dalam daftar aktif.":"Riwayat absensi tetap tersimpan.")))return;try{const d=await api("/students/"+Number(id)+"/status",{method:"POST",body:JSON.stringify({active:Boolean(active)})});alert(d.pesan||"Status santri diperbarui.");await loadStudents();await loadDashboard()}catch(e){alert("Gagal mengubah status: "+e.message)}}
+async function loadStudents(){try{const d=await api("/students");studentCache=d.santri||[];renderStudents();$("totalSantri").textContent=studentCache.filter(s=>Number(s.aktif)===1||s.aktif===true).length}catch{$("studentRows").innerHTML='<tr><td colspan="4" class="empty">Data santri tidak dapat dimuat.</td></tr>'}return studentCache}
 function renderSchedule(items){
  const priority=["Ngaji Pagi","Sholat Dhuha","Ngaji Amm","Belajar/Musyawarah"],norm=v=>String(v||"").trim().toLocaleLowerCase("id").replace(/\s+/g," ");
  const core=new Set(items.map(x=>priority.find(n=>norm(n)===norm(x.kegiatan))).filter(Boolean));
@@ -497,20 +500,29 @@ function aiToggle(open){$("aiPanel").hidden=!open;$("aiFab").hidden=open;if(open
 $("aiFab").addEventListener("click",()=>aiToggle(true));$("aiClose").addEventListener("click",()=>aiToggle(false));
 const aiStatus=s=>({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[s]||s;
 function aiShowConfirmation(pending){
- aiPending=pending;const op=pending.operation,del=op==="delete",cs=op==="create_student",ds=op==="deactivate_student",card=document.createElement("div");card.className="ai-confirm";
- const mk=(tag,txt)=>{const el=document.createElement(tag);el.textContent=txt;return el};
- card.append(mk("strong",cs?"Konfirmasi penambahan santri":ds?"Konfirmasi penonaktifan santri":del?"Konfirmasi penghapusan absensi":"Konfirmasi pencatatan / perubahan absensi"),
-  mk("p",cs?pending.student_name+" · Aktif":ds?pending.student_name+" · Akan menjadi Nonaktif":pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(del?"":" · "+aiStatus(pending.status))),
-  mk("p",cs?"Santri akan ditambahkan dengan status Aktif.":ds?"Santri dikeluarkan dari daftar aktif. Riwayat absensi tetap tersimpan.":del?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui."));
- const act=document.createElement("div");act.className="ai-confirm-actions";
- const yes=mk("button",cs?"Ya, tambahkan santri":ds?"Ya, nonaktifkan santri":del?"Ya, hapus catatan":"Ya, simpan perubahan"),no=mk("button","Batalkan");yes.className=del?"danger":"primary";no.className="secondary";yes.type=no.type="button";
- yes.addEventListener("click",async()=>{yes.disabled=no.disabled=true;
-  try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});
-   aiBubble("assistant",cs?"Santri "+d.santri+" berhasil ditambahkan dengan status Aktif.":ds?"Santri "+d.santri+" berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.":del?"Catatan absensi berhasil dihapus: "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+".":"Absensi berhasil disimpan/diperbarui: "+d.santri+" — "+d.kegiatan+" ("+aiStatus(d.status_absensi)+") tanggal "+d.tanggal+".");
-   aiHistory.push({role:"assistant",content:d.pesan||"Perubahan berhasil."});aiPending=null;card.remove();loadDashboard()}
-  catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=no.disabled=false}});
- no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, perubahan dibatalkan.")});
- act.append(yes,no);card.appendChild(act);$("aiMessages").appendChild(card);$("aiMessages").scrollTop=1e9}
+ aiPending=pending;const op=pending.operation,card=document.createElement("div");card.className="ai-confirm";
+ const mk=(tag,txt)=>{const el=document.createElement(tag);el.textContent=String(txt??"");return el};
+ let title="Konfirmasi absensi",details=[],warning="",yesLabel="Ya, simpan perubahan",danger=false;
+ if(op==="create_student"){title="Konfirmasi penambahan santri";details=[pending.student_name,"Status: Aktif"];yesLabel="Ya, tambahkan santri"}
+ else if(op==="activate_student"){title="Konfirmasi aktivasi santri";details=[pending.student_name,"Status akan menjadi Aktif"];yesLabel="Ya, aktifkan"}
+ else if(op==="deactivate_student"){title="Konfirmasi penonaktifan santri";details=[pending.student_name,"Status akan menjadi Nonaktif"];warning="Riwayat absensi tetap tersimpan.";yesLabel="Ya, nonaktifkan"}
+ else if(op==="delete_student"){title="PENGHAPUSAN PERMANEN DATA SANTRI";details=[pending.student_name,"Riwayat absensi terkait: "+Number(pending.attendance_count||0)+" catatan"];warning="PERINGATAN: Data santri dan seluruh riwayat absensinya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.";yesLabel="Hapus permanen";danger=true}
+ else if(op==="batch_attendance"){const entries=Array.isArray(pending.entries)?pending.entries:[],absent=entries.filter(x=>x.status==="absent"),present=entries.filter(x=>x.status==="present");title="Konfirmasi rekap absensi seluruh santri";details=["Kegiatan: "+pending.activity_name,"Tanggal: "+pending.attendance_date,"Total santri: "+entries.length,"Hadir: "+present.length,"Tidak hadir: "+absent.length,"Daftar tidak hadir: "+(absent.map(x=>x.student_name).join(", ")||"Tidak ada")];warning="Rekap akan menyimpan status untuk seluruh santri aktif pada kegiatan dan tanggal tersebut.";yesLabel="Ya, simpan rekap"}
+ else if(op==="delete"){title="Konfirmasi penghapusan catatan absensi";details=[pending.student_name,pending.activity_name,pending.attendance_date];warning="Catatan absensi ini akan dihapus permanen.";yesLabel="Ya, hapus catatan";danger=true}
+ else {title="Konfirmasi pencatatan / perubahan absensi";details=[pending.student_name,pending.activity_name,pending.attendance_date,"Status: "+aiStatus(pending.status)];if(pending.note)details.push("Catatan: "+pending.note);yesLabel="Ya, simpan absensi"}
+ card.appendChild(mk("strong",title));details.forEach(x=>card.appendChild(mk("p",x)));if(warning){const w=mk("p",warning);w.className=danger?"notice danger":"notice";card.appendChild(w)}
+ const act=document.createElement("div");act.className="ai-confirm-actions";const yes=mk("button",yesLabel),no=mk("button","Batalkan");yes.className=danger?"danger":"primary";no.className="secondary";yes.type=no.type="button";
+ yes.addEventListener("click",async()=>{yes.disabled=no.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});let message=d.pesan||"Perubahan berhasil diproses.";
+  if(op==="create_student")message="Santri "+(d.santri||pending.student_name)+" berhasil ditambahkan.";
+  else if(op==="activate_student")message="Santri "+(d.santri||pending.student_name)+" berhasil diaktifkan kembali.";
+  else if(op==="deactivate_student")message="Santri "+(d.santri||pending.student_name)+" dinonaktifkan. Riwayat absensi tetap tersimpan.";
+  else if(op==="delete_student")message="Data santri "+(d.santri||pending.student_name)+" dan "+Number(d.deleted_attendance||0)+" catatan riwayat absensi berhasil dihapus permanen.";
+  else if(op==="batch_attendance")message="Rekap "+d.kegiatan+" tanggal "+d.tanggal+" berhasil disimpan. Hadir: "+d.total_hadir+"; tidak hadir: "+d.total_tidak_hadir+".";
+  else if(op==="delete")message="Catatan absensi "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+" berhasil dihapus.";
+  else message="Absensi "+d.santri+" — "+d.kegiatan+" berhasil disimpan dengan status "+aiStatus(d.status_absensi)+".";
+  aiBubble("assistant",message);aiHistory.push({role:"assistant",content:message});aiPending=null;card.remove();await loadStudents();await loadDashboard();if($("histDate"))await loadAttendanceHistory();
+ }catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=no.disabled=false}});
+ no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, tindakan dibatalkan. Tidak ada perubahan yang disimpan.")});act.append(yes,no);card.appendChild(act);$("aiMessages").appendChild(card);$("aiMessages").scrollTop=1e9}
 async function aiSend(message){const input=$("aiInput"),btn=$("aiSend");
  if(aiPending){aiBubble("assistant","Selesaikan dulu konfirmasi sebelumnya, atau batalkan.");return}
  aiBubble("user",message);input.value="";btn.disabled=true;const wait=aiBubble("assistant","Sedang berpikir…");
