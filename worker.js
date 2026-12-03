@@ -412,6 +412,10 @@ async function handle(request, env) {
       "Keluaran WAJIB berupa satu objek JSON valid dengan tepat dua kunci: reply (string untuk pengguna) dan action (objek atau null). Jangan gunakan markdown fence dan jangan menambahkan teks di luar JSON.",
       "Untuk menambahkan santri, action berisi operation=create_student dan student_name. Status awal selalu aktif. Jangan membuat action jika nama belum disebutkan dengan jelas.",
       "Untuk mengubah nama santri, action berisi operation=update_student, student_name (nama saat ini), dan new_student_name (nama baru). Jangan membuat action jika kedua nama tidak jelas.",
+      "Untuk mengubah pengaturan aplikasi, action berisi operation=update_setting, setting_key dan setting_value. Hanya Admin yang boleh melakukannya.",
+      "Untuk membuat akun, action berisi operation=create_user, username, display_name, role (admin atau pengurus). Jangan meminta atau mengeluarkan kata sandi; server akan membuat kata sandi sementara.",
+      "Untuk memblokir atau membuka blokir akun pengurus, action berisi operation=set_user_status, username, active (false untuk blokir, true untuk buka blokir). Hanya Admin.",
+      "Untuk mengubah jadwal, action berisi operation=update_schedule, activity_name, weekday (1 Senin sampai 7 Minggu), start_time, end_time, instructor, imam. Hanya Admin atau Pengurus."
       "Untuk pencatatan atau koreksi absensi satu santri, action berisi operation=upsert, student_name, activity_name, attendance_date, status, note. Untuk penghapusan absensi yang diminta jelas, action berisi operation=delete, student_name, activity_name, attendance_date.",
       "Untuk pencatatan absensi lewat percakapan: jika pengguna menyebut satu atau beberapa nama santri yang tidak ikut/tidak hadir pada kegiatan (misalnya: \"Adit tidak ikut Dhuha\"), gunakan action operation=batch_attendance_partial dengan absent_student_names hanya berisi nama yang secara eksplisit disebut tidak hadir, activity_name, dan attendance_date opsional. Operasi ini hanya mencatat santri yang disebut tidak hadir; JANGAN menganggap santri lain hadir dan JANGAN mengubah catatan santri lain. Gunakan operation=batch_attendance (rekap seluruh santri aktif) HANYA jika pengguna secara jelas meminta rekap lengkap/seluruh santri atau menyatakan status semua santri. Untuk koreksi satu catatan yang jelas gunakan operation=upsert. Pertanyaan informasi/riwayat tanpa permintaan pencatatan wajib action null.",
       "Jangan pernah menyimpan atau menghapus sendiri; semua action hanya usulan untuk dikonfirmasi pengguna. Penghapusan wajib menyebut santri, kegiatan, dan tanggal. Rekap batch wajib menampilkan seluruh hitungan dan daftar nama tidak hadir untuk dikonfirmasi sebelum disimpan.",
@@ -458,6 +462,43 @@ async function handle(request, env) {
         }
       }
       const a = parsed?.action;
+      if (!pending && a && typeof a === "object" && ["update_setting","create_user","set_user_status","update_schedule"].includes(String(a.operation||""))) {
+        if (role !== "admin" && ["update_setting","create_user","set_user_status","update_schedule"].includes(String(a.operation||""))) {
+          parsed.reply = "Maaf, tindakan ini hanya dapat dilakukan oleh Admin.";
+        } else if (a.operation === "update_setting") {
+          const allowed = ["start_date","absence_conversion","report_period_days","point_calculation","absence_carry_forward"];
+          const key = String(a.setting_key||"").trim(), value = String(a.setting_value??"").trim();
+          if (!allowed.includes(key) || !value || value.length>100 || (key==="start_date" && !validDate(value)) || (key==="report_period_days" && !["7","14","15","30"].includes(value))) parsed.reply = "Nama atau nilai pengaturan tidak valid. Pengaturan yang dapat diubah: tanggal mulai, konversi alpa, durasi laporan, perhitungan poin, dan akumulasi alpa.";
+          else { pending={operation:"update_setting",setting_key:key,setting_value:value}; parsed.reply="Periksa konfirmasi perubahan pengaturan sebelum disimpan."; }
+        } else if (a.operation === "create_user") {
+          const username=String(a.username||"").trim().toLowerCase(), display=String(a.display_name||"").trim(), newRole=String(a.role||"");
+          if (!/^[a-z0-9._-]{3,40}$/.test(username) || !display || display.length>80 || !["admin","pengurus"].includes(newRole)) parsed.reply="Data akun belum lengkap atau tidak valid. Sebutkan nama tampilan, username, dan peran.";
+          else if (await env.DB.prepare("SELECT id FROM app_users WHERE lower(auth_subject)=lower(?)").bind(username).first()) parsed.reply="Username tersebut sudah digunakan.";
+          else { pending={operation:"create_user",username,display_name:display,role:newRole}; parsed.reply="Periksa konfirmasi pembuatan akun. Kata sandi sementara akan dibuat otomatis dan hanya ditampilkan sekali setelah akun dibuat."; }
+        } else if (a.operation === "set_user_status") {
+          const username=String(a.username||"").trim().toLowerCase(), active=a.active===true;
+          if (!username || typeof a.active!=="boolean") parsed.reply="Sebutkan username dan apakah akun akan diblokir atau dibuka blokirnya.";
+          else {
+            const target=await env.DB.prepare("SELECT id,auth_subject,display_name,role,active FROM app_users WHERE lower(auth_subject)=lower(?)").bind(username).first();
+            if (!target) parsed.reply="Username akun tidak ditemukan.";
+            else if (target.role!=="pengurus" || target.id===user.id) parsed.reply="Demi keamanan, AI hanya dapat mengubah status akun Pengurus lain, bukan akun Admin atau akun sendiri.";
+            else if ((target.active===1)===active) parsed.reply=active?"Akun tersebut sudah aktif.":"Akun tersebut sudah diblokir.";
+            else { pending={operation:"set_user_status",user_id:target.id,username:target.auth_subject,display_name:target.display_name,active}; parsed.reply="Periksa konfirmasi perubahan status akun Pengurus."; }
+          }
+        } else if (a.operation === "update_schedule") {
+          const activityName=String(a.activity_name||"").trim(), weekday=Number(a.weekday);
+          const start=String(a.start_time||""), end=String(a.end_time||"");
+          const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(activityName).first();
+          if (!activity || !Number.isInteger(weekday) || weekday<1 || weekday>7 || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end) || start>=end) parsed.reply="Jadwal belum lengkap/valid. Sebutkan nama kegiatan, hari, jam mulai dan selesai.";
+          else {
+            const cols=await env.DB.prepare("PRAGMA table_info(activity_schedule)").all();
+            const names=new Set(cols.results.map(x=>x.name));
+            if (!["activity_id","weekday","instructor","imam"].every(x=>names.has(x)) || !names.has("start_time") && !names.has("end_time")) parsed.reply="Struktur tabel jadwal belum cocok; perubahan tidak dilakukan.";
+            else pending={operation:"update_schedule",activity_id:activity.id,activity_name:activity.name,weekday,start_time:start,end_time:end,instructor:String(a.instructor||"").slice(0,100),imam:String(a.imam||"").slice(0,100)};
+            if (pending?.operation==="update_schedule") parsed.reply="Periksa konfirmasi perubahan jadwal sebelum disimpan.";
+          }
+        }
+      }
       if (!pending && a && typeof a === "object") {
         const operation = String(a.operation || "");
         const sn = String(a.student_name || "").trim();
@@ -565,6 +606,56 @@ async function handle(request, env) {
     const activityId = typeof activity_id === "number" ? activity_id : Number(activity_id);
     const attendanceDate = attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     if (confirmed !== true) return json({ status: "error", pesan: "Konfirmasi pengguna diperlukan." }, 400);
+    if (operation === "update_setting") {
+      if (role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah pengaturan."},403);
+      const allowed=["start_date","absence_conversion","report_period_days","point_calculation","absence_carry_forward"], key=String(body.setting_key||""), value=String(body.setting_value||"");
+      if(!allowed.includes(key)||!value||value.length>100||(key==="start_date"&&!validDate(value))||(key==="report_period_days"&&!["7","14","15","30"].includes(value))) return json({status:"error",pesan:"Pengaturan tidak valid."},400);
+      await env.DB.prepare("INSERT INTO system_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value").bind(key,value).run();
+      const verify=await env.DB.prepare("SELECT setting_value FROM system_settings WHERE setting_key=?").bind(key).first();
+      if(verify?.setting_value!==value) return json({status:"error",pesan:"Perubahan belum terverifikasi."},500);
+      try{await audit(env,user.id,"settings.ai_update",{key});}catch(e){console.error(e)}
+      return json({status:"ok",pesan:"Pengaturan berhasil diperbarui.",setting_key:key,setting_value:value});
+    }
+    if (operation === "create_user") {
+      if(role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh membuat akun."},403);
+      const username=String(body.username||"").trim().toLowerCase(), display=String(body.display_name||"").trim(), newRole=String(body.role||"");
+      if(!/^[a-z0-9._-]{3,40}$/.test(username)||!display||display.length>80||!["admin","pengurus"].includes(newRole)) return json({status:"error",pesan:"Data akun tidak valid."},400);
+      if(await env.DB.prepare("SELECT id FROM app_users WHERE lower(auth_subject)=lower(?)").bind(username).first()) return json({status:"error",pesan:"Username sudah digunakan."},409);
+      const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#";
+      const bytes=new Uint8Array(18); crypto.getRandomValues(bytes);
+      const temporaryPassword=Array.from(bytes,x=>alphabet[x%alphabet.length]).join("");
+      const hash=await hashPassword(temporaryPassword);
+      await env.DB.prepare("INSERT INTO app_users(auth_subject,display_name,role,active,password_hash) VALUES(?,?,?,1,?)").bind(username,display,newRole,hash).run();
+      try{await audit(env,user.id,"user.ai_create",{username,role:newRole});}catch(e){console.error(e)}
+      return json({status:"ok",pesan:"Akun berhasil dibuat. Kata sandi sementara hanya ditampilkan sekali.",username,kata_sandi_sementara:temporaryPassword,role:newRole});
+    }
+    if (operation === "set_user_status") {
+      if(role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah status akun."},403);
+      const targetId=Number(body.user_id), active=body.active===true;
+      const target=await env.DB.prepare("SELECT id,auth_subject,role FROM app_users WHERE id=?").bind(targetId).first();
+      if(!target||target.role!=="pengurus"||target.id===user.id) return json({status:"error",pesan:"Akun tidak ditemukan atau tidak boleh diubah."},404);
+      await env.DB.prepare("UPDATE app_users SET active=? WHERE id=? AND role='pengurus'").bind(active?1:0,target.id).run();
+      const verify=await env.DB.prepare("SELECT active FROM app_users WHERE id=?").bind(target.id).first();
+      if(verify?.active!==(active?1:0)) return json({status:"error",pesan:"Status akun belum terverifikasi."},500);
+      try{await audit(env,user.id,active?"user.ai_unblock":"user.ai_block",{username:target.auth_subject});}catch(e){console.error(e)}
+      return json({status:"ok",pesan:active?"Akun Pengurus berhasil dibuka blokirnya.":"Akun Pengurus berhasil diblokir.",username:target.auth_subject});
+    }
+    if (operation === "update_schedule") {
+      if(role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah jadwal."},403);
+      const activityId=Number(body.activity_id), weekday=Number(body.weekday), start=String(body.start_time||""), end=String(body.end_time||"");
+      if(!Number.isSafeInteger(activityId)||weekday<1||weekday>7||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end)||start>=end) return json({status:"error",pesan:"Data jadwal tidak valid."},400);
+      const cols=await env.DB.prepare("PRAGMA table_info(activity_schedule)").all(), names=new Set(cols.results.map(x=>x.name));
+      const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activityId).first();
+      if(!activity||!["activity_id","weekday","instructor","imam","start_time","end_time"].every(x=>names.has(x))) return json({status:"error",pesan:"Struktur jadwal atau kegiatan tidak cocok; tidak ada perubahan."},409);
+      const exists=await env.DB.prepare("SELECT rowid FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activityId,weekday).first();
+      if(exists) await env.DB.prepare("UPDATE activity_schedule SET instructor=?,imam=? WHERE activity_id=? AND weekday=?").bind(String(body.instructor||""),String(body.imam||""),activityId,weekday).run();
+      else await env.DB.prepare("INSERT INTO activity_schedule(activity_id,weekday,instructor,imam) VALUES(?,?,?,?)").bind(activityId,weekday,String(body.instructor||""),String(body.imam||"")).run();
+      await env.DB.prepare("UPDATE activities SET start_time=?,end_time=? WHERE id=?").bind(start,end,activityId).run();
+      const verify=await env.DB.prepare("SELECT a.start_time,a.end_time,s.instructor,s.imam FROM activities a JOIN activity_schedule s ON s.activity_id=a.id WHERE a.id=? AND s.weekday=?").bind(activityId,weekday).first();
+      if(!verify||verify.start_time!==start||verify.end_time!==end||verify.instructor!==String(body.instructor||"")||verify.imam!==String(body.imam||"")) return json({status:"error",pesan:"Perubahan jadwal belum terverifikasi."},500);
+      try{await audit(env,user.id,"schedule.ai_update",{activity_id:activityId,weekday});}catch(e){console.error(e)}
+      return json({status:"ok",pesan:"Jadwal berhasil diperbarui.",kegiatan:activity.name,hari:weekday,mulai:start,selesai:end});
+    }
     if (operation === "create_student") {
       if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menambahkan santri."},403);
       const name = String(body.student_name || "").trim();
