@@ -356,11 +356,31 @@ async function handle(request, env) {
         return json({ status:"ok", reply: plain.slice(0,3000) || "Maaf, jawaban AI kosong. Silakan coba lagi.", pending:null });
       }
       let pending = null;
+      // Perintah menonaktifkan santri dikenali langsung agar tidak keliru dianggap absensi.
+      const deactivateMatch = message.match(/(?:hapus|nonaktifkan|keluarkan)\\s+(?:nama\\s+)?(.+?)\\s+dari\\s+(?:(?:data\\s+)?santri(?:\\s+aktif)?|daftar\\s+santri)/i);
+      if (deactivateMatch) {
+        const requestedName = deactivateMatch[1].trim().replace(/[.?!]+$/, "");
+        const matches = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(requestedName).all();
+        if (matches.results.length === 1) {
+          pending = { operation:"deactivate_student", student_id:matches.results[0].id, student_name:matches.results[0].name };
+          parsed.reply = "Periksa nama santri pada konfirmasi sebelum menonaktifkan.";
+        } else {
+          parsed.reply = matches.results.length === 0 ? "Nama santri " + requestedName + " tidak ditemukan dalam daftar santri aktif. Periksa ejaan namanya." : "Ada lebih dari satu santri dengan nama tersebut. Mohon perjelas.";
+        }
+      }
       const a = parsed?.action;
-      if (a && typeof a === "object") {
+      if (!pending && a && typeof a === "object") {
         const operation = String(a.operation || "");
         const sn = String(a.student_name || "").trim();
-        if (operation === "create_student") {
+        if (operation === "deactivate_student") {
+      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menonaktifkan santri."},403);
+      const student = await env.DB.prepare("SELECT id,name,active FROM students WHERE id=? AND active=1").bind(body.student_id).first();
+      if (!student) return json({status:"error",pesan:"Santri tidak ditemukan atau sudah nonaktif."},404);
+      await env.DB.prepare("UPDATE students SET active=0 WHERE id=? AND active=1").bind(student.id).run();
+      try { await audit(env,user.id,"student.ai_deactivated",{student_id:student.id,name:student.name}); } catch (error) { console.error("Audit student.ai_deactivated gagal:",error); }
+      return json({status:"ok",pesan:"Santri berhasil dinonaktifkan. Riwayat absensi tetap tersimpan.",santri:student.name,status_santri:"Nonaktif"});
+    }
+    if (operation === "create_student") {
           if (!sn || sn.length > 100) parsed.reply = "Sebutkan nama santri yang ingin ditambahkan terlebih dahulu.";
           else {
             const duplicate = await env.DB.prepare("SELECT id,name,active FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).first();
