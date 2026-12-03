@@ -520,7 +520,7 @@ function checkUpcomingActivities(){
  const today=jakartaDate(),sent=(()=>{try{return JSON.parse(localStorage.getItem(scheduleReminderKey())||"[]")}catch{return[]}})();
  const nowMinutes=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
  for(const item of dashboardScheduleCache){
-  if(Number(item.hari_nomor)!==dayNo||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(String(item.mulai||"")))continue;
+  if(Number(item.hari_nomor)!==dayNo||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.mulai||"")))continue;
   const [h,m]=item.mulai.split(":").map(Number),delta=h*60+m-nowMinutes;
   const id=today+"_"+item.id+"_"+item.mulai;
   if(delta<0||delta>5||sent.includes(id))continue;
