@@ -286,9 +286,16 @@ async function handle(request, env) {
     const message = String(body.message || "").trim();
     const history = Array.isArray(body.history) ? body.history.slice(-8).filter(x => x && ["user","assistant"].includes(x.role) && typeof x.content === "string").map(x => ({ role: x.role, content: x.content.slice(0, 1000) })) : [];
     if (!message || message.length > 1200) return json({ status: "error", pesan: "Pesan harus 1–1.200 karakter." }, 400);
+    const lowerMessage = message.toLocaleLowerCase("id-ID").trim();
+    if (/^(siapa kamu|kamu siapa|siapa kamu tuh|apa kamu)$/i.test(lowerMessage)) {
+      return json({ status:"ok", reply:"Saya Asisten AI MATAN PUTRA. Saya bisa membantu menjawab pertanyaan umum dan memahami data santri, absensi, kegiatan, poin, serta laporan dari database MATAN PUTRA.", pending:null });
+    }
+    if (/^(dengan apa|bisa apa|kamu bisa apa|apa yang bisa kamu bantu|bantu apa)$/i.test(lowerMessage)) {
+      return json({ status:"ok", reply:"Saya bisa membantu dengan data MATAN PUTRA—mencari santri yang tidak hadir, melihat jadwal kegiatan, memeriksa rekap absensi dan poin, serta menyusun laporan. Saya juga bisa menjawab pertanyaan umum. Untuk menyimpan atau mengubah absensi, saya akan meminta konfirmasi terlebih dahulu.", pending:null });
+    }
     const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     // Pertanyaan daftar ketidakhadiran dijawab langsung dari D1 agar tidak bergantung pada tebakan model.
-    if (/siapa|daftar|sebutkan|nama/i.test(message) && /(tidak|gak|nggak|enggak|ga)\\s*(ikut|hadir|mengikuti)|tidak hadir|alpa|absen|bolos/i.test(message)) {
+    if (/siapa|daftar|sebutkan|nama/i.test(message) && /(tidak|gak|nggak|enggak|ga)\s*(ikut|hadir|mengikuti)|tidak hadir|alpa|absen|bolos/i.test(message)) {
       const activitiesForMatch = await env.DB.prepare("SELECT id,name FROM activities WHERE active=1 ORDER BY name").all();
       const normalized = message.toLocaleLowerCase("id-ID");
       const matched = activitiesForMatch.results.filter(x => normalized.includes(String(x.name).toLocaleLowerCase("id-ID")));
@@ -296,11 +303,11 @@ async function handle(request, env) {
       const activity = matched.length === 1 ? matched[0] : null;
       if (matched.length > 1) return json({ status:"ok", reply:"Kegiatan yang dimaksud masih ambigu. Sebutkan nama kegiatan yang lebih lengkap ya.", pending:null });
       if (activity || isDhuha) {
-        const targetDate = /\\bkemarin\\b/i.test(message) ? new Date(Date.now() + 7*60*60*1000 - 86400000).toISOString().slice(0,10) : today;
+        const targetDate = /\bkemarin\b/i.test(message) ? new Date(Date.now() + 7*60*60*1000 - 86400000).toISOString().slice(0,10) : today;
         const sql = "SELECT st.name AS santri, ac.name AS kegiatan, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' AND " + (activity ? "ac.id=?" : "lower(ac.name) LIKE '%dhuha%'") + " ORDER BY st.name";
         const result = activity ? await env.DB.prepare(sql).bind(targetDate,activity.id).all() : await env.DB.prepare(sql).bind(targetDate).all();
         const activityLabel = activity ? activity.name : "Sholat Dhuha";
-        const dateLabel = /\\bkemarin\\b/i.test(message) ? "kemarin" : "hari ini";
+        const dateLabel = /\bkemarin\b/i.test(message) ? "kemarin" : "hari ini";
         const reply = result.results.length
           ? "Santri yang tercatat tidak mengikuti " + activityLabel + " " + dateLabel + " (" + targetDate + "): " + result.results.map(x => x.santri + (x.note ? " (catatan: " + x.note + ")" : "")).join(", ") + "."
           : "Belum ada santri yang tercatat berstatus tidak hadir pada " + activityLabel + " " + dateLabel + " (" + targetDate + "). Ini hanya berdasarkan absensi yang sudah tersimpan.";
@@ -325,13 +332,14 @@ async function handle(request, env) {
     const system = "Kamu adalah asisten AI MATAN PUTRA yang ramah, teliti, dan menjawab dalam Bahasa Indonesia. Kamu juga boleh menjawab pertanyaan umum tentang agama, pendidikan, sejarah, sains, dan kehidupan sehari-hari. Jangan mengarang data MATAN PUTRA; gunakan hanya konteks yang diberikan. Jika pengguna secara jelas meminta mencatat/mengubah absensi seorang santri, jangan pernah menyimpan data sendiri. Keluarkan action hanya sebagai usulan untuk dikonfirmasi pengguna. Untuk permintaan pencatatan, cocokkan nama santri dan kegiatan dengan daftar yang diberikan; jika tidak cocok/ambigu, tanyakan. Status hanya present, absent, permission, sick. Ungkapan 'tidak ikut/tidak mengikuti' berarti absent. Tanggal default tanggal hari ini pada konteks. Balas HANYA JSON valid dengan bentuk {\"reply\":\"jawaban\",\"action\":null} atau {\"reply\":\"mohon periksa usulan berikut\",\"action\":{\"student_name\":\"nama persis\",\"activity_name\":\"kegiatan persis\",\"attendance_date\":\"YYYY-MM-DD\",\"status\":\"absent\",\"note\":null}}. Jika butuh klarifikasi, action harus null dan tanyakan dalam reply.";
     const messages = [{ role: "system", content: system + (context ? "\\nKONTEKS DATA MATAN PUTRA (gunakan hanya jika relevan): " + context : "") }, ...history, { role: "user", content: message }];
     try {
-      const result = await env.AI.run("@cf/zai-org/glm-4.7-flash", { messages, max_tokens: 500, temperature: 0.2, response_format: { type: "json_object" } });
-      let raw = result?.choices?.[0]?.message?.content || result?.response || result?.output || "";
-      if (Array.isArray(raw)) raw = raw.map(x => x.text || "").join("");
+      const result = await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast", { messages, max_tokens: 350, temperature: 0.3, response_format: { type: "json_object" } });
+      let raw = result?.choices?.[0]?.message?.content ?? result?.response ?? result?.output ?? "";
+      if (raw && typeof raw === "object" && !Array.isArray(raw)) raw = JSON.stringify(raw);
+      if (Array.isArray(raw)) raw = raw.map(x => typeof x === "string" ? x : (x.text || "")).join("");
       let parsed;
       try { parsed = JSON.parse(String(raw).replace(/^\u0060\u0060\u0060(?:json)?/i, "").replace(/\u0060\u0060\u0060$/,"").trim()); }
       catch {
-        const plain = String(raw || "").replace(/^\\s*\\x60{3}(?:json)?/i,"").replace(/\\x60{3}\\s*$/,"").trim();
+        const plain = String(raw || "").replace(/^\s*\\x60{3}(?:json)?/i,"").replace(/\\x60{3}\s*$/,"").trim();
         return json({ status:"ok", reply: plain.slice(0,3000) || "Maaf, jawaban AI kosong. Silakan coba lagi.", pending:null });
       }
       let pending = null;
