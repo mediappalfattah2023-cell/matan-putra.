@@ -410,7 +410,10 @@ async function handle(request, env) {
   if (path === "/ai/confirm" && request.method === "POST") {
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "Konfirmasi tidak valid." }, 400); }
-    const { operation = "upsert", student_id, activity_id, attendance_date, status, note = null, confirmed } = body || {};
+    const { operation = "upsert", student_id, activity_id, attendance_date, status = "absent", note = null, confirmed } = body || {};
+    const studentId = typeof student_id === "number" ? student_id : Number(student_id);
+    const activityId = typeof activity_id === "number" ? activity_id : Number(activity_id);
+    const attendanceDate = attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     if (confirmed !== true) return json({ status: "error", pesan: "Konfirmasi pengguna diperlukan." }, 400);
     if (operation === "create_student") {
       if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menambahkan santri."},403);
@@ -422,21 +425,21 @@ async function handle(request, env) {
       try { await audit(env,user.id,"student.ai_created",{student_id:inserted.meta.last_row_id,name}); } catch (error) { console.error("Audit student.ai_created gagal:",error); }
       return json({status:"ok",pesan:"Santri berhasil ditambahkan.",santri:name,status_santri:"Aktif"},201);
     }
-    if (!["upsert","delete"].includes(operation) || !Number.isInteger(student_id) || !Number.isInteger(activity_id) || !validDate(attendance_date) || (operation === "upsert" && !["present","absent","permission","sick"].includes(status)) || (note !== null && (typeof note !== "string" || note.length > 500))) return json({ status: "error", pesan: "Rincian absensi tidak valid." }, 400);
+    if (!["upsert","delete"].includes(operation) || !Number.isSafeInteger(studentId) || studentId < 1 || !Number.isSafeInteger(activityId) || activityId < 1 || !validDate(attendanceDate) || (operation === "upsert" && !["present","absent","permission","sick"].includes(status)) || (note !== null && (typeof note !== "string" || note.length > 500))) return json({ status: "error", pesan: "Rincian absensi tidak valid. Periksa ID santri, kegiatan, tanggal, status, dan catatan." }, 400);
     const [student, activity] = await Promise.all([
-      env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=1").bind(student_id).first(),
-      env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activity_id).first()
+      env.DB.prepare("SELECT id,name FROM students WHERE id=? AND active=1").bind(studentId).first(),
+      env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activityId).first()
     ]);
     if (!student || !activity) return json({ status: "error", pesan: "Santri atau kegiatan tidak ditemukan/aktif." }, 404);
     if (operation === "delete") {
-      const deleted = await env.DB.prepare("DELETE FROM attendance WHERE student_id=? AND activity_id=? AND attendance_date=?").bind(student_id,activity_id,attendance_date).run();
+      const deleted = await env.DB.prepare("DELETE FROM attendance WHERE student_id=? AND activity_id=? AND attendance_date=?").bind(studentId,activityId,attendanceDate).run();
       if (!deleted.meta?.changes) return json({ status: "error", pesan: "Catatan absensi tidak ditemukan; tidak ada data yang dihapus." }, 404);
-      try { await audit(env,user.id,"attendance.ai_deleted",{student_id,activity_id,attendance_date}); } catch (error) { console.error("Audit penghapusan absensi AI gagal:",error); }
-      return json({ status: "ok", pesan: "Catatan absensi berhasil dihapus.", santri: student.name, kegiatan: activity.name, tanggal: attendance_date, operation });
+      try { await audit(env,user.id,"attendance.ai_deleted",{student_id:studentId,activity_id:activityId,attendance_date:attendanceDate}); } catch (error) { console.error("Audit penghapusan absensi AI gagal:",error); }
+      return json({ status: "ok", pesan: "Catatan absensi berhasil dihapus.", santri: student.name, kegiatan: activity.name, tanggal: attendanceDate, operation });
     }
-    await env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,?) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status=excluded.status,recorded_by=excluded.recorded_by,note=excluded.note").bind(student_id,activity_id,attendance_date,status,user.id,note).run();
-    try { await audit(env,user.id,"attendance.ai_confirmed",{student_id,activity_id,attendance_date,status,operation}); } catch (error) { console.error("Audit AI attendance gagal:",error); }
-    return json({ status: "ok", pesan: "Absensi berhasil disimpan atau diperbarui.", santri: student.name, kegiatan: activity.name, tanggal: attendance_date, status_absensi: status, operation });
+    await env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,?) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status=excluded.status,recorded_by=excluded.recorded_by,note=excluded.note").bind(studentId,activityId,attendanceDate,status,user.id,note).run();
+    try { await audit(env,user.id,"attendance.ai_confirmed",{student_id:studentId,activity_id:activityId,attendance_date:attendanceDate,status,operation}); } catch (error) { console.error("Audit AI attendance gagal:",error); }
+    return json({ status: "ok", pesan: "Absensi berhasil disimpan atau diperbarui.", santri: student.name, kegiatan: activity.name, tanggal: attendanceDate, status_absensi: status, operation });
   }
 
   if (request.method === "GET" && path === "/me") {
