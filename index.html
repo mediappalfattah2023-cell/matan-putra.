@@ -729,7 +729,18 @@ $("today").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numer
 $("dayNumber").textContent=now.toLocaleDateString("id-ID",{day:"2-digit"});
 $("monthName").textContent=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}).toUpperCase();
 function renderSchedule(items){
- const html=items.map(x=>'<div class="schedule-item"><div class="schedule-time">'+escapeHtml(x.mulai)+' – '+escapeHtml(x.selesai)+'</div><div class="schedule-info"><strong>'+escapeHtml(x.kegiatan)+'</strong><small>'+escapeHtml(x.pengajar||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+escapeHtml(x.hari||"—")+'</span></div>').join("");
+ const grouped=new Map();
+ items.forEach(x=>{
+  const key=String(x.kegiatan||"").trim().toLocaleLowerCase("id");
+  if(!key)return;
+  if(!grouped.has(key))grouped.set(key,{...x,days:[],teachers:[]});
+  const item=grouped.get(key);
+  if(x.hari&&!item.days.includes(x.hari))item.days.push(x.hari);
+  const teacher=String(x.pengajar||"").trim();
+  if(teacher&&teacher!=="Pengajar belum ditentukan"&&!item.teachers.includes(teacher))item.teachers.push(teacher);
+ });
+ const unique=[...grouped.values()];
+ const html=unique.map(x=>'<div class="schedule-item"><div class="schedule-time">'+escapeHtml(x.mulai)+' – '+escapeHtml(x.selesai)+'</div><div class="schedule-info"><strong>'+escapeHtml(x.kegiatan)+'</strong><small>'+escapeHtml(x.teachers.join(", ")||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+escapeHtml(x.days.join(", ")||"—")+'</span></div>').join("");
  const dashboardSchedule=$("dashboardSchedule");if(dashboardSchedule)dashboardSchedule.innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
  $("allSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
 }
