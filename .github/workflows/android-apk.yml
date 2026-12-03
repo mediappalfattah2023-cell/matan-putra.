@@ -52,12 +52,15 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug
 
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk MATAN-PUTRA.apk
+
       - name: Publish APK download
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v1.0.${{ github.run_number }}
           name: MATAN PUTRA Android v1.0.${{ github.run_number }}
           body: APK Android MATAN PUTRA. Unduh file MATAN-PUTRA.apk untuk memasang aplikasi.
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: MATAN-PUTRA.apk
           fail_on_unmatched_files: true
           make_latest: true
