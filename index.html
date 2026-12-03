@@ -601,7 +601,7 @@ $("aiFab").addEventListener("click",()=>aiToggle());$("aiClose").addEventListene
 function aiStatusText(status){return ({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[status]||status;}
 function aiShowConfirmation(pending){
  aiPending=pending;const host=$("aiMessages"),card=document.createElement("div");card.className="ai-confirm";
- const isDelete=pending.operation==="delete",isStudent=pending.operation==="create_student";
+ const isDelete=pending.operation==="delete",isCreateStudent=pending.operation==="create_student",isDeactivateStudent=pending.operation==="deactivate_student";
  const title=document.createElement("strong");title.textContent=isCreateStudent?"Konfirmasi penambahan santri":isDeactivateStudent?"Konfirmasi penonaktifan santri":isDelete?"Konfirmasi penghapusan absensi":"Konfirmasi pencatatan / perubahan absensi";card.appendChild(title);
  const detail=document.createElement("p");detail.textContent=isCreateStudent?pending.student_name+" · Aktif":isDeactivateStudent?pending.student_name+" · Akan menjadi Nonaktif":pending.student_name+" · "+pending.activity_name+" · "+pending.attendance_date+(isDelete?"":" · "+aiStatusText(pending.status));card.appendChild(detail);
  const note=document.createElement("p");note.textContent=isCreateStudent?"Santri akan ditambahkan ke daftar dengan status Aktif.":isDeactivateStudent?"Santri akan dikeluarkan dari daftar aktif. Riwayat absensi tetap tersimpan.":isDelete?"Catatan akan dihapus permanen. Data belum dihapus.":"Data belum disimpan. Periksa rincian sebelum menyetujui.";card.appendChild(note);
