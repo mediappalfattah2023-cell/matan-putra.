@@ -314,19 +314,23 @@ async function handle(request, env) {
         return json({ status:"ok", reply, pending:null });
       }
     }
-    const wantsData = /santri|siswa|murid|absen|absensi|hadir|alpa|izin|sakit|kegiatan|jadwal|poin|laporan|rekap|tidak ikut|tidak mengikuti/i.test(message);
+    const wantsData = /santri|siswa|murid|absen|absensi|hadir|alpa|izin|sakit|kegiatan|jadwal|poin|laporan|rekap|tidak ikut|tidak mengikuti|pengaturan|akun|statistik|monitoring|sering/i.test(message);
     let context = "";
     if (wantsData) {
       const since = new Date(Date.now() + 7*60*60*1000 - 30*86400000).toISOString().slice(0,10);
-      const [students, activities, attendance] = await Promise.all([
+      const [students, activities, schedule, attendance, settings] = await Promise.all([
         env.DB.prepare("SELECT id, name FROM students WHERE active = 1 ORDER BY name").all(),
         env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 ORDER BY name").all(),
-        env.DB.prepare("SELECT at.attendance_date AS tanggal, st.name AS santri, ac.name AS kegiatan, at.status, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date>=? AND at.attendance_date<=? ORDER BY at.attendance_date DESC, st.name, ac.name LIMIT 700").bind(since,today).all()
+        env.DB.prepare("SELECT a.id AS activity_id,a.name AS kegiatan,a.start_time AS mulai,a.end_time AS selesai,s.weekday AS hari_nomor,CASE s.weekday WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,s.instructor AS pengajar FROM activities a LEFT JOIN activity_schedule s ON s.activity_id=a.id WHERE a.active=1 ORDER BY a.id,s.weekday").all(),
+        env.DB.prepare("SELECT at.attendance_date AS tanggal, st.name AS santri, ac.name AS kegiatan, at.status, at.note FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date>=? AND at.attendance_date<=? ORDER BY at.attendance_date DESC, st.name, ac.name LIMIT 700").bind(since,today).all(),
+        env.DB.prepare("SELECT setting_key,setting_value FROM system_settings").all().catch(()=>({results:[]}))
       ]);
-      context = JSON.stringify({ tanggal_hari_ini: today, rentang_data_absensi: since + " sampai " + today, daftar_santri: students.results, daftar_kegiatan: activities.results, absensi_30_hari_terakhir: attendance.results });
-      if (/poin|alpa|pelanggaran/i.test(message)) {
+      const safeSettings = Object.fromEntries(settings.results.map(x=>[x.setting_key,x.setting_value]));
+      const baseData = {tanggal_hari_ini:today,rentang_data_absensi:since+" sampai "+today,daftar_santri:students.results,daftar_kegiatan:activities.results,jadwal_kegiatan: schedule.results,absensi_30_hari_terakhir:attendance.results,pengaturan_aplikasi:safeSettings};
+      context = JSON.stringify(baseData);
+      if (/poin|alpa|pelanggaran|statistik|monitoring|sering/i.test(message)) {
         const points = await env.DB.prepare("SELECT st.name AS santri, ac.name AS kegiatan, SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa, CAST(SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)/3 AS INTEGER) AS poin, SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)%3 AS sisa_alpa FROM students st CROSS JOIN activities ac LEFT JOIN attendance at ON at.student_id=st.id AND at.activity_id=ac.id WHERE st.active=1 AND ac.active=1 GROUP BY st.id,st.name,ac.id,ac.name HAVING total_alpa>0 ORDER BY st.name,ac.name").all();
-        context = JSON.stringify({ data_matan_putra: JSON.parse(context), rekap_poin: points.results });
+        context = JSON.stringify({data_matan_putra:baseData,rekap_poin:points.results});
       }
     }
     const system = [
