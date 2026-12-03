@@ -354,7 +354,7 @@ async function loadAttendanceHistory(){
  }catch(e){body.innerHTML='<tr><td colspan="4" class="empty">'+escapeHtml(e.message)+'</td></tr>';}
 }
 function normalizeCommand(value){
- return String(value||"").toLocaleLowerCase("id-ID").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
+ return String(value||"").toLocaleLowerCase("id-ID").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 }
 function parseAttendanceCommand(raw){
  const text=normalizeCommand(raw);
@@ -364,8 +364,8 @@ function parseAttendanceCommand(raw){
  const activityMatches=attendanceActivities.filter(x=>text.includes(normalizeCommand(x.kegiatan)));
  if(activityMatches.length!==1)return {error:activityMatches.length?"Perintah menyebut lebih dari satu kegiatan atau nama kegiatan ambigu. Sebutkan satu kegiatan saja.":"Nama kegiatan tidak ditemukan. Gunakan nama kegiatan sesuai daftar MATAN PUTRA."};
  let status=null;
- if(/\\b(izin|ijin)\\b/.test(text))status="permission";
- else if(/\\b(sakit|kurang sehat)\\b/.test(text))status="sick";
+ if(/\b(izin|ijin)\b/.test(text))status="permission";
+ else if(/\b(sakit|kurang sehat)\b/.test(text))status="sick";
  else if(/(tidak hadir|tidak mengikuti|tidak ikut|alpa|absen|bolos)/.test(text))status="absent";
  else if(/(hadir|mengikuti|ikut kegiatan)/.test(text))status="present";
  if(!status)return {error:"Status belum jelas. Sebutkan hadir, tidak mengikuti, izin, atau sakit."};
