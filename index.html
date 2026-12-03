@@ -548,8 +548,8 @@ function aiShowConfirmation(pending){
 async function aiSend(message){const input=$("aiInput"),btn=$("aiSend");
  if(aiPending){aiBubble("assistant","Selesaikan dulu konfirmasi sebelumnya, atau batalkan.");return}
  aiBubble("user",message);input.value="";btn.disabled=true;const wait=aiBubble("assistant","Sedang berpikir…");
- try{const d=await api("/ai/chat",{method:"POST",body:JSON.stringify({message,history:aiHistory.slice(-8)})});wait.remove();aiBubble("assistant",d.reply||"Ada yang bisa saya bantu?");
-  aiHistory=[...aiHistory,{role:"user",content:message},{role:"assistant",content:d.reply||""}].slice(-8);if(d.pending)aiShowConfirmation(d.pending)}
+ try{const d=await api("/ai/chat",{method:"POST",body:JSON.stringify({message,history:aiHistory.slice(-16)})});wait.remove();aiBubble("assistant",d.reply||"Ada yang bisa saya bantu?");
+  aiHistory=[...aiHistory,{role:"user",content:message},{role:"assistant",content:d.reply||""}].slice(-16);if(d.pending)aiShowConfirmation(d.pending)}
  catch(err){wait.textContent=err.message||"AI sementara tidak tersedia."}finally{btn.disabled=false;input.focus()}}
 $("aiForm").addEventListener("submit",e=>{e.preventDefault();const m=$("aiInput").value.trim();if(m)aiSend(m)});
 document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("click",()=>aiSend(b.textContent)));
