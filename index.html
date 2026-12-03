@@ -94,7 +94,7 @@ button{font:inherit;cursor:pointer}
 /* ===== Halaman ===== */
 .page{display:none}.page.active{display:block;animation:rise .5s both}
 .welcome{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:22px;padding:36px 34px;display:flex;justify-content:space-between;align-items:center;gap:20px;background:linear-gradient(120deg,var(--deep),color-mix(in srgb,var(--deep) 40%,var(--bg)))}
-.welcome:before{content:"م";position:absolute;right:30px;top:-70px;font:700 300px/1 var(--hd);color:var(--ac);opacity:.06;pointer-events:none}
+.welcome:before{content:"";position:absolute;right:30px;top:-70px;font:700 300px/1 var(--hd);color:var(--ac);opacity:.06;pointer-events:none}
 .pill{display:inline-block;background:var(--ac);color:var(--ac-ink);font-size:11px;font-weight:700;padding:5px 13px;border-radius:20px}
 .welcome h1{font:700 clamp(28px,4.4vw,46px)/1.08 var(--hd);letter-spacing:-.025em;margin:18px 0 10px}
 .welcome p{color:var(--muted);margin:0;font-size:14px;max-width:46ch}
@@ -172,7 +172,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 .sidebar{display:none!important}
 .main{margin-left:0}
 .more-wrap{position:relative}
-.more-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--text);font-size:24px;line-height:1;cursor:pointer}
+.top-heading{display:flex;flex-direction:column;gap:0;line-height:1.2}.app-brand{font:700 11px var(--hd);letter-spacing:.19em;color:var(--ac);margin-bottom:3px}.page-title{font-size:15px}.more-btn{width:42px;height:42px;border:1px solid var(--line);border-radius:11px;background:var(--card);color:var(--text);font-size:22px;line-height:1;cursor:pointer}
 .more-menu{position:absolute;right:0;top:48px;width:260px;max-height:min(72vh,620px);overflow:auto;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px #0006;z-index:30}
 .more-menu[hidden]{display:none}
 .more-menu .nav-label{padding:12px 10px 6px}
@@ -284,17 +284,17 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
 
 <div class="main">
   <header class="topbar">
-    <div class="top-left"><span class="page-title" id="pageTitle">Dashboard</span></div>
+    <div class="top-left"><div class="top-heading"><div class="app-brand">MATAN PUTRA</div><span class="page-title" id="pageTitle">Beranda</span></div></div>
     <div class="top-right">
       <span class="date" id="today"></span>
       <button class="theme-btn" type="button" onclick="toggleTheme(event)" aria-label="Ganti tema siang atau malam">☾</button>
       <button class="user-chip" type="button" onclick="showPage('profil')" aria-label="Buka profil"><span class="avatar" id="userAvatar">U</span><span id="userLabel">Pengguna</span></button>
       <button class="notify-btn" type="button" onclick="showPage('notifikasi')" aria-label="Buka notifikasi">♧<span id="notificationBadge" class="notification-badge" hidden>0</span></button>
       <div class="more-wrap">
-        <button class="more-btn" type="button" onclick="toggleMoreMenu(event)" aria-label="Buka menu navigasi" aria-expanded="false">⋮</button>
+        <button class="more-btn" type="button" onclick="toggleMoreMenu(event)" aria-label="Buka menu navigasi" aria-expanded="false">☰</button>
         <div class="more-menu" id="moreMenu" hidden>
           <div class="nav-label">MENU UTAMA</div>
-          <button type="button" onclick="navigateMenu('dashboard')"><span>◈</span>Dashboard</button>
+          <button type="button" onclick="navigateMenu('dashboard')"><span>⌂</span>Beranda</button>
           <button type="button" onclick="navigateMenu('santri')"><span>♙</span>Data Santri</button>
           <button type="button" onclick="navigateMenu('absensi')"><span>☑</span>Absensi</button>
           <button type="button" onclick="navigateMenu('jadwal')"><span>▤</span>Jadwal Kegiatan</button>
@@ -318,8 +318,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
       <div class="welcome">
         <div>
           <span class="pill">Assalamu'alaikum</span>
-          <h1>Dashboard<br>MATAN PUTRA</h1>
-          <p>Pusat pengelolaan kedisiplinan dan aktivitas santri.</p>
+          <h1>Selamat Datang<br>di MATAN PUTRA</h1>
+          <p>Kelola data santri, absensi, dan kedisiplinan dalam satu tempat.</p>
         </div>
         <div class="welcome-date"><strong id="dayNumber">03</strong><span id="monthName">DESEMBER 2026</span></div>
       </div>
@@ -332,22 +332,15 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
         <div class="stat"><div class="stat-top"><span class="stat-label">KONVERSI POIN</span><span class="stat-icon">◇</span></div><div class="stat-value">3×</div><div class="stat-note">Tidak hadir tanpa keterangan</div></div>
       </div>
 
-      <div class="section-head"><div><h2>Aktivitas Sistem</h2><p>Jadwal dan akses cepat administrasi</p></div></div>
-      <div class="columns">
-        <div class="panel">
-          <div class="panel-title"><h3>Jadwal Kegiatan</h3><span>Data terhubung dari API</span></div>
-          <div class="schedule-list" id="dashboardSchedule"><div class="empty">Memuat jadwal kegiatan...</div></div>
+      <div class="section-head"><div><h2>Akses Cepat</h2><p>Pilih fitur yang ingin dibuka</p></div></div>
+      <div class="panel">
+        <div class="quick-grid">
+          <button class="quick" onclick="showPage('absensi')"><span class="qicon">☑</span><b>Input Absensi</b><small>Pencatatan kehadiran santri</small></button>
+          <button class="quick" onclick="showPage('santri')"><span class="qicon">♙</span><b>Data Santri</b><small>Daftar santri</small></button>
+          <button class="quick" onclick="showPage('jadwal')"><span class="qicon">▤</span><b>Jadwal Kegiatan</b><small>Lihat agenda kegiatan</small></button>
+          <button class="quick" onclick="showPage('laporan')"><span class="qicon">▥</span><b>Laporan</b><small>Rekap kedisiplinan</small></button>
         </div>
-        <div class="panel">
-          <div class="panel-title"><h3>Akses Cepat</h3><span>Administrasi</span></div>
-          <div class="quick-grid">
-            <button class="quick" onclick="showPage('absensi')"><span class="qicon">☑</span><b>Input Absensi</b><small>Pencatatan kehadiran</small></button>
-            <button class="quick" onclick="showPage('santri')"><span class="qicon">♙</span><b>Data Santri</b><small>Daftar santri</small></button>
-            <button class="quick" onclick="showPage('jadwal')"><span class="qicon">▤</span><b>Jadwal</b><small>Agenda kegiatan</small></button>
-            <button class="quick" onclick="showPage('laporan')"><span class="qicon">▥</span><b>Laporan</b><small>Rekap kedisiplinan</small></button>
-          </div>
-          <div class="notice">Informasi: sistem menggunakan periode laporan 14 hari. Konversi poin dihitung terpisah untuk setiap kegiatan.</div>
-        </div>
+        <div class="notice">Gunakan menu ☰ untuk membuka seluruh fitur MATAN PUTRA.</div>
       </div>
     </section>
 
@@ -414,7 +407,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:26px}
     </section>
 
     <section class="page" id="monitoring">
-      <div class="section-head"><div><h2>Monitoring</h2><p>Pantau kedisiplinan dan laporan santri</p></div></div>
+      <div class="section-head"><div><h2>Monitoring</h2><p>Pantau kedisiplinan dan catat absensi santri dari halaman ini.</p></div></div>
+      <div class="panel" style="margin-bottom:16px"><div class="panel-title"><h3>Input Absensi</h3><span>Terhubung ke database</span></div><form id="monitorAttendanceForm"><div class="attendance-grid"><label>Nama santri<select id="monitorStudent" required><option value="">Memuat santri...</option></select></label><label>Kegiatan<select id="monitorActivity" required><option value="">Memuat kegiatan...</option></select></label><label>Tanggal<input id="monitorDate" type="date" required></label><label>Status<select id="monitorStatus" required><option value="present">Hadir</option><option value="absent">Tidak hadir / Alpa</option><option value="permission">Izin</option><option value="sick">Sakit</option></select></label><label class="attendance-note">Catatan (opsional)<input id="monitorNote" maxlength="500" placeholder="Keterangan tambahan"></label></div><div style="display:flex;gap:10px;align-items:center;margin-top:18px"><button class="primary" id="monitorSubmit" type="submit">Simpan Absensi</button><span id="monitorMessage" class="command-message" role="status"></span></div></form></div>
       <div class="quick-grid monitoring-links">
         <button class="quick" onclick="showPage('poin')"><span class="qicon">◇</span><b>Poin Kedisiplinan</b><small>Ringkasan poin dan alpa</small></button>
         <button class="quick" onclick="showPage('laporan')"><span class="qicon">▥</span><b>Laporan</b><small>Rekap per 14 hari</small></button>
@@ -598,17 +592,21 @@ function showPage(id,button,fromHistory=false){
  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
  if(button)button.classList.add("active");
  else{const nb=[...document.querySelectorAll(".nav button")].find(b=>b.getAttribute("onclick")?.includes("'"+id+"'"));if(nb)nb.classList.add("active");}
- $("pageTitle").textContent=({dashboard:"Dashboard",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",profil:"Profil Saya",monitoring:"Monitoring",notifikasi:"Notifikasi",info:"Info Aplikasi",pengaturan:"Pengaturan"})[id]||"MATAN PUTRA";
+ $("pageTitle").textContent=({dashboard:"Beranda",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",profil:"Profil Saya",monitoring:"Monitoring",notifikasi:"Notifikasi",info:"Info Aplikasi",pengaturan:"Pengaturan"})[id]||"MATAN PUTRA";
  document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
  closeMoreMenu();$("sidebar").classList.remove("open");scrollTo({top:0});
  if(id==="laporan")loadReports();
  if(id==="poin")loadPoints();
  if(id==="absensi"){const di=$("attendanceDate");if(di&&!di.value)di.value=jakartaDate();loadAttendanceOptions();loadAttendanceHistory();}
+ if(id==="monitoring")loadMonitoringAttendanceOptions();
 }
 function toggleMenu(event){closeMoreMenu();}
 function toggleMoreMenu(event){event?.stopPropagation();const menu=$("moreMenu");menu.hidden=!menu.hidden;document.querySelector(".more-btn")?.setAttribute("aria-expanded",String(!menu.hidden));}
 function closeMoreMenu(){$("moreMenu").hidden=true;document.querySelector(".more-btn")?.setAttribute("aria-expanded","false");}
 function navigateMenu(id){showPage(id);}
+const monitorDate=$("monitorDate");if(monitorDate)monitorDate.value=jakartaDate();
+async function loadMonitoringAttendanceOptions(){try{const [sd,ad]=await Promise.all([api("/students"),api("/activities")]);$("monitorStudent").innerHTML='<option value="">Pilih santri</option>'+sd.santri.filter(x=>x.aktif).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.nama)+'</option>').join("");const unique=[...new Map(ad.jadwal.map(x=>[x.id,x])).values()];$("monitorActivity").innerHTML='<option value="">Pilih kegiatan</option>'+unique.map(x=>'<option value="'+x.id+'">'+escapeHtml(x.kegiatan)+'</option>').join("");}catch(e){$("monitorMessage").textContent=e.message;}}
+$("monitorAttendanceForm").addEventListener("submit",async e=>{e.preventDefault();const student=$("monitorStudent"),activity=$("monitorActivity"),status=$("monitorStatus").value,label={present:"Hadir",absent:"Alpa",permission:"Izin",sick:"Sakit"}[status];if(!student.value||!activity.value){$("monitorMessage").textContent="Pilih santri dan kegiatan terlebih dahulu.";return;}if(!confirm("Simpan absensi "+student.options[student.selectedIndex].text+" — "+activity.options[activity.selectedIndex].text+" ("+label+") tanggal "+$("monitorDate").value+"?"))return;const btn=$("monitorSubmit"),msg=$("monitorMessage");btn.disabled=true;msg.textContent="Menyimpan...";try{await api("/attendance",{method:"POST",body:JSON.stringify({student_id:Number(student.value),activity_id:Number(activity.value),attendance_date:$("monitorDate").value,status,note:$("monitorNote").value.trim()||null})});msg.textContent="Absensi berhasil disimpan."; $("monitorNote").value="";}catch(err){msg.textContent="Gagal: "+err.message;}finally{btn.disabled=false;}});
 const profileIdentity=()=>String((currentUser&&(currentUser.id||currentUser.username||currentUser.display_name))||"local");
 const profilePhotoKey=()=> "matan_profile_photo_v1:"+profileIdentity();
 const profileSettingsKey=()=> "matan_profile_settings_v1:"+profileIdentity();
@@ -731,12 +729,12 @@ $("dayNumber").textContent=now.toLocaleDateString("id-ID",{day:"2-digit"});
 $("monthName").textContent=now.toLocaleDateString("id-ID",{month:"long",year:"numeric"}).toUpperCase();
 function renderSchedule(items){
  const html=items.map(x=>'<div class="schedule-item"><div class="schedule-time">'+escapeHtml(x.mulai)+' – '+escapeHtml(x.selesai)+'</div><div class="schedule-info"><strong>'+escapeHtml(x.kegiatan)+'</strong><small>'+escapeHtml(x.pengajar||"Pengajar belum ditentukan")+'</small></div><span class="day-tag">'+escapeHtml(x.hari||"—")+'</span></div>').join("");
- $("dashboardSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
+ const dashboardSchedule=$("dashboardSchedule");if(dashboardSchedule)dashboardSchedule.innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
  $("allSchedule").innerHTML=html||'<div class="empty">Belum ada jadwal.</div>';
 }
 async function loadSchedule(){
  try{const d=await api("/activities");if(d.status==="ok")renderSchedule(d.jadwal);else throw new Error();}
- catch{const m='<div class="empty">Jadwal tidak dapat dimuat. Coba muat ulang halaman atau masuk kembali.</div>';$("dashboardSchedule").innerHTML=m;$("allSchedule").innerHTML=m;}
+ catch{const m='<div class="empty">Jadwal tidak dapat dimuat. Coba muat ulang halaman atau masuk kembali.</div>';const dashboardSchedule=$("dashboardSchedule");if(dashboardSchedule)dashboardSchedule.innerHTML=m;$("allSchedule").innerHTML=m;}
 }
 async function loadStudents(){
  try{
