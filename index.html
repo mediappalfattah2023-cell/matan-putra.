@@ -53,7 +53,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:color-mix(in srgb,var(--bg) 88%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(18px)}
 .bottom-nav button{border:0;background:transparent;color:var(--muted);border-radius:12px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:500}.bottom-nav button span{font-size:19px;line-height:1.1}.bottom-nav button.active{color:var(--ac);background:color-mix(in srgb,var(--ac) 11%,transparent);font-weight:700}
 .content{max-width:1200px;margin:auto;padding:26px 28px calc(110px + env(safe-area-inset-bottom,0px))}
-.page{display:none}.page.active{display:block;animation:rise .35s both}
+.page{display:none}.page.active{display:block;animation:rise .35s both}.page[hidden]{display:none!important}
 .hero{border:1px solid var(--line);border-radius:24px;padding:30px;display:flex;justify-content:space-between;align-items:center;gap:18px;background:linear-gradient(120deg,var(--deep),color-mix(in srgb,var(--deep) 35%,var(--bg)));position:relative;overflow:hidden}
 .hero:after{content:"";position:absolute;right:-40px;top:-60px;width:220px;height:220px;border-radius:50%;border:1px solid color-mix(in srgb,var(--gold) 35%,transparent);box-shadow:0 0 0 28px color-mix(in srgb,var(--gold) 6%,transparent),0 0 0 56px color-mix(in srgb,var(--gold) 3%,transparent);pointer-events:none}
 .pill{display:inline-block;background:color-mix(in srgb,var(--gold) 16%,transparent);color:var(--gold);font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px}
@@ -425,7 +425,7 @@ const TITLES={dashboard:"Beranda",santri:"Data Santri",absensi:"Absensi",jadwal:
 function showPage(id,_b,fromHistory=false){
  if(!$(id)||!TITLES[id])return;
  if(!fromHistory){try{history.pushState({matanPage:id},"","#"+id)}catch{}}
- document.querySelectorAll("#appRoot .page").forEach(p=>{const selected=p.id===id;p.classList.toggle("active",selected);p.style.display=selected?"block":"none"});
+ document.querySelectorAll("#appRoot .page").forEach(p=>{const selected=p.id===id;p.classList.toggle("active",selected);p.hidden=!selected;p.style.display=selected?"block":"none"});
  $("pageTitle").textContent=TITLES[id];
  document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
  closeMoreMenu();scrollTo({top:0});
