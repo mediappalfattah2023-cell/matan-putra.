@@ -528,7 +528,7 @@ function checkUpcomingActivities(){
   const message=String(item.kegiatan||"Kegiatan")+" dimulai pukul "+item.mulai+".";
   pushNotification(title,message,"schedule_"+id);
   if("Notification" in window&&Notification.permission==="granted"){try{new Notification("MATAN",{body:message,tag:id,renotify:false})}catch{}}
-  if("speechSynthesis" in window){try{const utter=new SpeechSynthesisUtterance("Matan. "+String(item.kegiatan||"Kegiatan")+" akan segera dimulai.");utter.lang="id-ID";utter.rate=1.05;window.speechSynthesis.cancel();window.speechSynthesis.speak(utter)}catch{}}
+  if(localStorage.getItem(notifSoundKey())==="on"&&"speechSynthesis" in window){try{const utter=new SpeechSynthesisUtterance("Matan. "+String(item.kegiatan||"Kegiatan")+" akan segera dimulai.");utter.lang="id-ID";utter.rate=1.05;window.speechSynthesis.cancel();window.speechSynthesis.speak(utter)}catch{}}
   sent.push(id);
  }
  localStorage.setItem(scheduleReminderKey(),JSON.stringify(sent.slice(-100)));
