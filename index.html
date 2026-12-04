@@ -351,7 +351,7 @@ addEventListener("load",()=>setTimeout(hideLoader,700));setTimeout(hideLoader,25
 
 /* ===== API & login ===== */
 async function api(path,options={}){const h={"Content-Type":"application/json",...(options.headers||{})};if(authToken)h.Authorization="Bearer "+authToken;
- const r=await fetch(API+path,{...options,headers:h});const d=await r.json().catch(()=>({status:"error",pesan:"Respons server tidak valid."}));if(!r.ok)throw new Error(d.pesan||"Permintaan gagal.");return d}
+ const r=await fetch(API+path,{...options,headers:h});const raw=await r.text();let d;try{d=JSON.parse(raw)}catch{const type=r.headers.get("content-type")||"tanpa content-type";const sample=raw.replace(/\\s+/g," ").slice(0,180);throw new Error("Balasan server bukan JSON (HTTP "+r.status+", "+type+"). "+(sample||"Respons kosong"))}if(!r.ok)throw new Error(d.pesan||"Permintaan gagal (HTTP "+r.status+").");return d}
 const showAuthError=m=>$("authError").textContent=m||"";
 const roleName=u=>u&&u.role==="admin"?"Admin":"Pengurus";
 function setAuthenticated(user){
