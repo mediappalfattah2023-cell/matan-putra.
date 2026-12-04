@@ -1014,19 +1014,7 @@ async function handle(request, env) {
   }
   return json({ status: "error", pesan: "Endpoint tidak ditemukan." }, 404);
 }
-async function resetMonthlyAttendance(env, now = new Date()) {
-  const jakarta = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
-  if (jakarta.getDate() !== 1) return { skipped: true };
-  const cutoff = jakarta.getFullYear() + "-" + String(jakarta.getMonth() + 1).padStart(2, "0") + "-01";
-  const result = await env.DB.prepare("DELETE FROM attendance WHERE attendance_date < ?").bind(cutoff).run();
-  console.log("MATAN PUTRA monthly attendance reset", { cutoff, deleted: result.meta?.changes || 0 });
-  return { cutoff, deleted: result.meta?.changes || 0 };
-}
-
 export default {
-  async scheduled(controller, env, ctx) {
-    ctx.waitUntil(resetMonthlyAttendance(env));
-  },
   async fetch(request, env) {
     try { if (new URL(request.url).pathname.replace(/\/$/, "") === "/mcp") return await handleMcp(request, env); return await handle(request, env); }
     catch (error) {
