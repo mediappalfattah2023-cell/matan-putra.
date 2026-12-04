@@ -597,8 +597,29 @@ async function prepareNativeNotificationChannel(){
  return true;
 }
 function notificationIdFor(text){let h=2166136261;for(let i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0)%2000000000+1}
+async function scheduleNativeReportReminders(){
+ const plugin=nativeLocalNotifications();if(!plugin||!currentUser)return;
+ try{
+  const perm=await plugin.checkPermissions();if(perm.display!=="granted")return;
+  await prepareNativeNotificationChannel();
+  const pending=await plugin.getPending();
+  const old=(pending.notifications||[]).filter(n=>["matan_report","matan_monthly_reset"].includes(n.extra?.kind)).map(n=>({id:n.id}));
+  if(old.length)await plugin.cancel({notifications:old});
+  const notifications=[],now=new Date();
+  for(let offset=0;offset<12;offset++){
+   const month=new Date(now.getFullYear(),now.getMonth()+offset,1,9,0,0,0),year=month.getFullYear(),monthNo=month.getMonth();
+   const reportAt=new Date(year,monthNo,15,8,0,0,0);
+   if(reportAt>now)notifications.push({id:notificationIdFor("report-ready-"+year+"-"+monthNo),title:"MATAN — rekap 2 mingguan siap",body:"Rekap tanggal 1–14 sudah siap diunduh. Buka menu Laporan untuk mengunduh PDF atau Word.",schedule:{at:reportAt,allowWhileIdle:true},channelId:MATAN_CHANNEL_ID,extra:{kind:"matan_report",month:year+"-"+String(monthNo+1).padStart(2,"0")}});
+   const resetAt=new Date(year,monthNo,30,20,0,0,0);
+   if(resetAt.getMonth()===monthNo&&resetAt>now)notifications.push({id:notificationIdFor("monthly-close-"+year+"-"+monthNo),title:"MATAN — pengingat penutupan bulanan",body:"Periksa dan unduh rekap bulanan sebelum pergantian bulan. Riwayat absensi tetap tersimpan.",schedule:{at:resetAt,allowWhileIdle:true},channelId:MATAN_CHANNEL_ID,extra:{kind:"matan_monthly_reset",month:year+"-"+String(monthNo+1).padStart(2,"0")}});
+  }
+  if(notifications.length)await plugin.schedule({notifications});
+ }catch(e){console.warn("Jadwal notifikasi laporan:",e)}
+}
 async function scheduleNativeActivityReminders(){
- const plugin=nativeLocalNotifications();if(!plugin||!currentUser||!dashboardScheduleCache.length)return;
+ const plugin=nativeLocalNotifications();if(!plugin||!currentUser)return;
+ await scheduleNativeReportReminders();
+ if(!dashboardScheduleCache.length)return;
  try{
   const perm=await plugin.checkPermissions();if(perm.display!=="granted")return;
   await prepareNativeNotificationChannel();
