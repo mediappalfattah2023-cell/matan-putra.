@@ -195,7 +195,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
   <div class="section-head"><div><h2>Aktivitas</h2><p>Dihitung dari data absensi hari ini</p></div></div>
   <div class="columns">
    <div class="panel"><div class="ptitle"><h3>Statistik kehadiran</h3><span id="dTotalRec"></span></div><div class="bars" id="dBars"><div class="empty">Memuat...</div></div></div>
-   <div class="panel"><div class="ptitle"><h3>Kegiatan hari ini</h3><span id="dNext"></span></div><div class="list" id="dSchedule"><div class="empty">Memuat...</div></div></div>
+   <div class="panel" id="todaySchedulePanel" hidden><div class="ptitle"><h3>Kegiatan hari ini</h3><span id="dNext"></span></div><div class="list" id="dSchedule"><div class="empty">Memuat...</div></div></div>
   </div>
   <div class="panel" style="margin-top:14px"><div class="ptitle"><h3>Absensi terbaru</h3><span>Hari ini</span></div><div class="list" id="dRecent"><div class="empty">Memuat...</div></div></div>
   <div class="section-head"><div><h2>Akses cepat</h2></div></div>
@@ -466,21 +466,26 @@ function renderSchedule(items){
  $("jadwalCount").textContent="Agenda rutin · "+items.length+" baris jadwal";
  $("allSchedule").innerHTML=items.length?items.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar?("Pengajar: "+x.pengajar):"")+(x.imam?((x.pengajar?" · ":"")+"Imam: "+x.imam):"")+(Number(x.id)===4?" · Peserta: semua santri":"")+'</small></div><span class="day-tag">'+esc(x.hari||"—")+'</span></div>').join(""):'<div class="empty">Belum ada jadwal terdaftar.</div>'}
 function renderTodaySchedule(){
- const dayName=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(new Date()).toLowerCase();
+ const panel=$("todaySchedulePanel"),list=$("dSchedule"),label=$("dNext");
+ if(!currentUser||!Array.isArray(dashboardScheduleCache)){if(panel)panel.hidden=true;return}
+ const now=new Date();
+ const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);
+ const minutes=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
+ const inDisplayWindow=minutes>=5*60&&minutes<21*60;
+ if(panel)panel.hidden=!inDisplayWindow;
+ if(!inDisplayWindow){if(label)label.textContent="";if(list)list.innerHTML="";return}
+ const dayName=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(now).toLowerCase();
  const dayNo=({senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7})[dayName];
- const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
  const todays=dashboardScheduleCache.filter(x=>Number(x.hari_nomor)===dayNo).sort((a,b)=>String(a.mulai||"").localeCompare(String(b.mulai||"")));
- const firstStart=todays.length?String(todays[0].mulai||"00:00"):"23:59";
- const visible=hm<firstStart?[]:todays.filter(x=>String(x.selesai||"23:59")>hm);
- const next=todays.find(x=>String(x.mulai||"")>hm);
- $("dNext").textContent=next?"Berikutnya: "+next.kegiatan:"";
- $("dSchedule").innerHTML=visible.length?visible.map(x=>{
+ if(label)label.textContent=todays.length?todays.length+" kegiatan":"";
+ if(!list)return;
+ list.innerHTML=todays.length?todays.map(x=>{
   const details=[];
   if(x.pengajar)details.push("Pengajar: "+x.pengajar);
   if(x.imam)details.push("Imam: "+x.imam);
   if(Number(x.id)===4||/belajar|musyawarah/i.test(x.kegiatan||""))details.push("Peserta: semua santri");
-  return '<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(details.join(" · ")||"Petugas belum ditentukan")+'</small></div></div>';
- }).join(""):'<div class="empty">'+(todays.length?"Belum ada kegiatan aktif pada waktu ini.":"Tidak ada jadwal kegiatan hari ini.")+'</div>';
+  return '<div class="item"><div class="time">'+esc((x.mulai||"")+ " – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(details.join(" · ")||"Petugas belum ditentukan")+'</small></div></div>';
+ }).join(""):'<div class="empty">Tidak ada jadwal kegiatan hari ini.</div>';
 }
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
 
