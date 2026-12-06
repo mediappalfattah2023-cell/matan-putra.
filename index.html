@@ -716,7 +716,9 @@ function aiShowConfirmation(pending){
   else if(op==="batch_attendance")message="Rekap "+d.kegiatan+" tanggal "+d.tanggal+" berhasil disimpan. Hadir: "+d.total_hadir+"; tidak hadir: "+d.total_tidak_hadir+".";
   else if(op==="delete")message="Catatan absensi "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+" berhasil dihapus.";
   else message="Absensi "+d.santri+" — "+d.kegiatan+" berhasil disimpan dengan status "+aiStatus(d.status_absensi)+".";
-  aiBubble("assistant",message);aiHistory.push({role:"assistant",content:message});pushNotification("Perubahan berhasil disimpan",message,"action_"+Date.now());aiPending=null;card.remove();await loadStudents();await loadDashboard();if($("histDate"))await loadAttendanceHistory();
+  aiBubble("assistant",message);aiHistory.push({role:"assistant",content:message});pushNotification("Perubahan berhasil disimpan",message,"action_"+Date.now());aiPending=null;card.remove();
+  try{await loadStudents();await loadDashboard();if($("histDate"))await loadAttendanceHistory();}
+  catch(refreshError){aiBubble("assistant","Data sudah tersimpan. Namun tampilan belum berhasil diperbarui. Muat ulang halaman untuk melihat data terbaru.");}
  }catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=no.disabled=false}});
  no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, tindakan dibatalkan. Tidak ada perubahan yang disimpan.")});act.append(yes,no);card.appendChild(act);$("aiMessages").appendChild(card);$("aiMessages").scrollTop=1e9}
 async function aiSend(message){const input=$("aiInput"),btn=$("aiSend");
