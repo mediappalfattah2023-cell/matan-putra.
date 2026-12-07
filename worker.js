@@ -549,8 +549,15 @@ async function handle(request, env) {
       if(asksSettings) baseData.pengaturan_aplikasi=Object.fromEntries(settings.results.map(x=>[x.setting_key,x.setting_value]));
       context=JSON.stringify(baseData);
       if (/poin|alpa|pelanggaran|statistik|monitoring|sering/i.test(message)) {
-        const points = await env.DB.prepare("SELECT st.name AS santri, ac.name AS kegiatan, SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa, CAST(SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)/3 AS INTEGER) AS poin, SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)%3 AS sisa_alpa FROM students st CROSS JOIN activities ac LEFT JOIN attendance at ON at.student_id=st.id AND at.activity_id=ac.id WHERE st.active=1 AND ac.active=1 GROUP BY st.id,st.name,ac.id,ac.name HAVING total_alpa>0 ORDER BY st.name,ac.name").all();
-        context=JSON.stringify({data_matan_putra:baseData,rekap_poin:points.results});
+        const settingRows = await env.DB.prepare("SELECT setting_key,setting_value FROM system_settings").all();
+        const pointConfig = Object.fromEntries(settingRows.results.map(x=>[x.setting_key,x.setting_value]));
+        const pointStart = validDate(pointConfig.start_date) ? pointConfig.start_date : "2026-12-01";
+        const conversion = Number(pointConfig.absence_conversion || 3);
+        if (!Number.isInteger(conversion) || conversion < 1 || conversion > 100) {
+          return json({status:"ok",reply:"Pengaturan konversi poin di MATAN PUTRA belum valid. Minta Admin memeriksa Pengaturan Sistem.",pending:null});
+        }
+        const points = await env.DB.prepare("SELECT st.id AS student_id,st.name AS santri,ac.id AS activity_id,ac.name AS kegiatan,SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa,CAST(SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)/? AS INTEGER) AS poin,SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)%? AS sisa_alpa FROM students st CROSS JOIN activities ac LEFT JOIN attendance at ON at.student_id=st.id AND at.activity_id=ac.id AND at.attendance_date>=? WHERE st.active=1 AND ac.active=1 GROUP BY st.id,st.name,ac.id,ac.name HAVING total_alpa>0 ORDER BY st.name,ac.name").bind(conversion,conversion,pointStart).all();
+        context=JSON.stringify({data_matan_putra:baseData,aturan_poin:{mulai:pointStart,konversi_alpa:conversion,perhitungan:pointConfig.point_calculation||"per_activity",sisa_dibawa:pointConfig.absence_carry_forward||"true"},rekap_poin:points.results});
       }
     }
     const system = [
