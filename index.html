@@ -759,7 +759,9 @@ else if(op==="update_schedule"){title="Konfirmasi perubahan jadwal";details=["Ke
   else if(op==="update_setting")message="Pengaturan "+d.setting_key+" berhasil diubah menjadi "+d.setting_value+".";
   else if(op==="create_user")message="Akun "+d.username+" berhasil dibuat. Kata sandi sementara (tampilkan dan simpan sekarang): "+d.kata_sandi_sementara;
   else if(op==="set_user_status")message=d.pesan+" Username: "+d.username;
-  else if(op==="create_schedule")message="Jadwal "+d.kegiatan+" berhasil dibuat untuk "+weekdayLabel(d.hari)+", pukul "+d.mulai+" sampai "+d.selesai+".";\n  else if(op==="delete_schedule")message="Jadwal "+d.kegiatan+" pada hari "+weekdayLabel(d.hari)+" berhasil dihapus.";\n  else if(op==="update_schedule")message="Jadwal "+d.kegiatan+" berhasil diperbarui untuk "+weekdayLabel(d.hari)+", pukul "+d.mulai+" sampai "+d.selesai+".";
+  else if(op==="create_schedule")message="Jadwal "+d.kegiatan+" berhasil dibuat untuk "+weekdayLabel(d.hari)+", pukul "+d.mulai+" sampai "+d.selesai+".";
+  else if(op==="delete_schedule")message="Jadwal "+d.kegiatan+" pada hari "+weekdayLabel(d.hari)+" berhasil dihapus.";
+  else if(op==="update_schedule")message="Jadwal "+d.kegiatan+" berhasil diperbarui untuk "+weekdayLabel(d.hari)+", pukul "+d.mulai+" sampai "+d.selesai+".";
 
   else if(op==="deactivate_student")message="Santri "+(d.santri||pending.student_name)+" dinonaktifkan. Riwayat absensi tetap tersimpan.";
   else if(op==="delete_student")message="Data santri "+(d.santri||pending.student_name)+" dan "+Number(d.deleted_attendance||0)+" catatan riwayat absensi berhasil dihapus permanen.";
