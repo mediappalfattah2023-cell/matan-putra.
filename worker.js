@@ -562,12 +562,13 @@ async function handle(request, env) {
         const pointStart=validDate(cfg.start_date)?cfg.start_date:"2026-12-01";
         const conversion=Number(cfg.absence_conversion||3);
         if (!Number.isInteger(conversion)||conversion<1||conversion>100) return json({status:"ok",reply:"Pengaturan konversi poin belum valid. Minta Admin memeriksanya.",pending:null});
-        const pointRows=await env.DB.prepare("SELECT ac.name AS kegiatan,SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa,CAST(SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)/? AS INTEGER) AS poin,SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)%? AS sisa_alpa FROM activities ac LEFT JOIN attendance at ON at.activity_id=ac.id AND at.student_id=? AND at.attendance_date>=? WHERE ac.active=1 GROUP BY ac.id,ac.name HAVING total_alpa>0 ORDER BY ac.name").bind(conversion,conversion,student.id,pointStart).all();
+        const calculatedPoints=await calculatePoints(env,cfg);
+        const studentPointRows=calculatedPoints.poin.filter(r=>Number(r.student_id)===Number(student.id));
         const labels={present:"Hadir",absent:"Alpa",permission:"Izin",sick:"Sakit"};
         const count={present:0,absent:0,permission:0,sick:0};
         for(const r of records.results) if(Object.prototype.hasOwnProperty.call(count,r.status)) count[r.status]++;
-        const totalPoints=pointRows.results.reduce((n,r)=>n+Number(r.poin||0),0);
-        const totalRemainder=pointRows.results.reduce((n,r)=>n+Number(r.sisa_alpa||0),0);
+        const totalPoints=studentPointRows.reduce((n,r)=>n+Number(r.poin||0),0);
+        const totalRemainder=studentPointRows.reduce((n,r)=>n+Number(r.sisa_alpa||0),0);
         const absentByActivity=new Map();
         for(const r of records.results.filter(x=>x.status==="absent")){
           if(!absentByActivity.has(r.kegiatan))absentByActivity.set(r.kegiatan,[]);
@@ -575,8 +576,10 @@ async function handle(request, env) {
         }
         const absentActivities=[...absentByActivity.entries()].sort((a,b)=>a[0].localeCompare(b[0],"id"))
           .map(([activity,dates])=>"- "+activity+": "+dates.join(", ")).join("\n")||"Tidak ada catatan alpa pada rentang ini.";
-        const pointsByActivity=pointRows.results.map(r=>"- "+r.kegiatan+": "+Number(r.total_alpa)+" alpa → "+Number(r.poin)+" poin (sisa "+Number(r.sisa_alpa)+")").join("\n")||"Belum ada alpa yang menghasilkan poin.";
-        const reply="REKAP SANTRI: "+student.name+"\nPeriode: "+periodLabel+" ("+from+" s.d. "+to+")\n\nRingkasan periode ini: Hadir "+count.present+", Alpa "+count.absent+", Izin "+count.permission+", Sakit "+count.sick+".\n\nKegiatan yang tidak diikuti (dikelompokkan per kegiatan):\n"+absentActivities+"\n\nPoin saat ini per kegiatan (dihitung sejak "+pointStart+"):\n"+pointsByActivity+"\nTotal poin: "+totalPoints+"; total sisa alpa per kegiatan: "+totalRemainder+". Konversi: "+conversion+" alpa pada kegiatan yang sama = 1 poin.\nCatatan: hanya catatan yang tersimpan dihitung; absensi yang belum dicatat tidak dianggap hadir atau alpa.";
+        const pointsByActivity=studentPointRows.map(r=>"- "+r.kegiatan+": "+Number(r.total_alpa)+" alpa → "+Number(r.poin)+" poin (sisa "+Number(r.sisa_alpa)+")"+(r.rincian_periode?.length?" ["+r.rincian_periode.map(x=>x.periode+": "+x.alpa+" alpa, "+x.poin+" poin, sisa "+x.sisa_alpa).join("; ")+"]":"")).join("\n")||"Belum ada alpa yang menghasilkan poin.";
+        const calculationLabel=calculatedPoints.point_calculation==="per_activity"?"terpisah per kegiatan":"digabung seluruh kegiatan";
+        const carryLabel=calculatedPoints.absence_carry_forward?"sisa alpa dibawa ke periode berikutnya":"sisa alpa direset setiap bulan";
+        const reply="REKAP SANTRI: "+student.name+"\nPeriode: "+periodLabel+" ("+from+" s.d. "+to+")\n\nRingkasan periode ini: Hadir "+count.present+", Alpa "+count.absent+", Izin "+count.permission+", Sakit "+count.sick+".\n\nKegiatan yang tidak diikuti (dikelompokkan per kegiatan):\n"+absentActivities+"\n\nPoin saat ini (dihitung sejak "+calculatedPoints.mulai_perhitungan+"):\n"+pointsByActivity+"\nTotal poin: "+totalPoints+"; total sisa alpa: "+totalRemainder+". Konversi: "+calculatedPoints.konversi_alpa+" alpa = 1 poin; perhitungan "+calculationLabel+"; "+carryLabel+".\nCatatan: hanya catatan yang tersimpan dihitung; absensi yang belum dicatat tidak dianggap hadir atau alpa.";
         return json({status:"ok",reply,pending:null});
       }
     }
