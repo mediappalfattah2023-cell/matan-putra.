@@ -124,7 +124,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 </style>
 <style>
 /* Ai Matan Putra — penyempurnaan panel percakapan */
-.ai-panel{height:min(900px,calc(100dvh - var(--nav) - 22px - env(safe-area-inset-bottom,0px)));}
+.ai-panel{height:min(900px,calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));transition:transform .24s ease,opacity .24s ease;}
 .ai-head{min-height:58px;touch-action:pan-y;user-select:none;cursor:grab;padding:10px 14px;}
 .ai-head-title{display:flex;align-items:center;gap:10px;min-width:0}.ai-head-title strong{font-size:15px;letter-spacing:.1px}
 .ai-drag-handle{width:30px;height:4px;border-radius:9px;background:var(--muted);opacity:.45;display:none}
@@ -135,7 +135,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 .ai-info-sheet{position:absolute;inset:0;z-index:60;background:#07130fc9;display:flex;align-items:center;justify-content:center;padding:18px;}
 .ai-info-sheet[hidden]{display:none}.ai-info-card{width:100%;max-height:82%;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 16px 45px #0007;color:var(--text)}
 .ai-info-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.ai-info-title strong{font-size:16px}.ai-info-title button{border:0;background:transparent;color:var(--muted);font-size:19px;padding:4px 8px}.ai-info-card h3{font-size:15px;margin:0 0 10px;color:var(--ac)}.ai-info-card p{font-size:13px;line-height:1.65;margin:0 0 10px;color:var(--text)}
-@media(max-width:700px){.ai-panel{left:8px;right:8px;bottom:calc(var(--nav) + 5px + env(safe-area-inset-bottom,0px));width:auto;height:calc(100dvh - var(--nav) - 16px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 12px)}.ai-head{min-height:62px;padding:10px 14px}.ai-drag-handle{display:block}.ai-compose textarea{min-height:48px;max-height:86px}.ai-messages{flex:1;min-height:0}}
+@media(max-width:700px){.ai-panel{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;width:auto;height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:none;border-radius:24px;box-shadow:0 22px 70px #0009}.ai-head{min-height:62px;padding:10px 14px}.ai-drag-handle{display:block}.ai-compose textarea{min-height:48px;max-height:86px}.ai-messages{flex:1;min-height:0}}
 </style>
 </head>
 <body>
@@ -874,8 +874,8 @@ function aiApplyWallpaper(){const key=aiWallpaperKey();let data="";try{data=loca
 $("aiWallpaper").addEventListener("click",()=>{$("aiMoreMenu").hidden=true;$("aiMore").setAttribute("aria-expanded","false");$("aiWallpaperFile").click()});
 $("aiWallpaperRemove").addEventListener("click",()=>{try{localStorage.removeItem(aiWallpaperKey())}catch{}aiApplyWallpaper();$("aiMoreMenu").hidden=true;$("aiMore").setAttribute("aria-expanded","false")});
 $("aiWallpaperFile").addEventListener("change",e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith("image/")||file.size>1800000){alert("Pilih gambar maksimal 1,8 MB.");e.target.value="";return}const reader=new FileReader();reader.onload=()=>{try{localStorage.setItem(aiWallpaperKey(),String(reader.result));aiApplyWallpaper()}catch{alert("Gambar terlalu besar untuk disimpan. Pilih gambar yang lebih kecil.")}};reader.readAsDataURL(file);e.target.value=""});
-// Tarik ke bawah dari bilah judul untuk menutup panel; kolom pesan tetap bisa digulir normal.
-let aiDragStartY=null;const aiHeader=$("aiDragHeader");aiHeader.addEventListener("touchstart",e=>{if(e.touches.length===1)aiDragStartY=e.touches[0].clientY},{passive:true});aiHeader.addEventListener("touchend",e=>{if(aiDragStartY===null)return;const delta=e.changedTouches[0].clientY-aiDragStartY;aiDragStartY=null;if(delta>75)aiToggle(false)},{passive:true});
+// Geser turun dari area judul Ai Matan Putra untuk menutup panel; isi chat dan kolom pesan tidak menjadi area tarik.
+let aiDragStartY=null;const aiHeader=$("aiDragHeader");aiHeader.addEventListener("touchstart",e=>{if(e.touches.length===1)aiDragStartY=e.touches[0].clientY},{passive:true});aiHeader.addEventListener("touchend",e=>{if(aiDragStartY===null)return;const delta=e.changedTouches[0].clientY-aiDragStartY;aiDragStartY=null;if(delta>65)aiToggle(false)},{passive:true});
 
 const aiStatus=s=>({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[s]||s;
 function aiShowConfirmation(pending){
