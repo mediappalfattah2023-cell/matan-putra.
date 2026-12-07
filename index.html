@@ -87,7 +87,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .info-content h3{margin:20px 0 6px;color:var(--ac);font-size:15px}.info-content h3:first-child{margin-top:0}.info-content p{margin:0 0 10px;font-size:13px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 .ai-fab{position:fixed;right:18px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px));z-index:40;width:54px;height:54px;border:0;border-radius:50%;background:linear-gradient(145deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#000));color:var(--ac-ink);font-size:24px;box-shadow:0 8px 28px #0006}
-.ai-panel{position:fixed;right:18px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px));z-index:41;width:min(480px,calc(100vw - 24px));height:min(680px,calc(100dvh - var(--nav) - 80px));background:var(--bg);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 60px #0008;display:flex;flex-direction:column;overflow:hidden}.ai-panel[hidden],.ai-fab[hidden]{display:none}
+.ai-panel{position:fixed;right:18px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px));z-index:41;width:min(560px,calc(100vw - 24px));height:min(640px,calc(100dvh - var(--nav) - 110px));background:var(--bg);border:1px solid var(--line);border-radius:22px;box-shadow:0 18px 60px #0008;display:flex;flex-direction:column;overflow:hidden}.ai-panel[hidden],.ai-fab[hidden]{display:none}
 .ai-head{padding:11px 13px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);background:var(--deep)}.ai-head strong{display:block;font-size:14px}.ai-head small{display:block;color:var(--muted);font-size:10px;line-height:1.35;max-width:230px}.ai-head-actions{display:flex;align-items:center;gap:7px;flex:none}.ai-clear{border:1px solid color-mix(in srgb,var(--danger) 45%,var(--line));background:transparent;color:var(--danger);border-radius:9px;padding:7px 9px;font-size:11px;font-weight:700}.ai-clear:hover{background:color-mix(in srgb,var(--danger) 10%,transparent)}.ai-close{border:0;background:transparent;color:var(--muted);font-size:24px;line-height:1}
 .ai-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
 .ai-bubble{max-width:88%;padding:10px 13px;border-radius:16px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.ai-bubble.assistant{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:5px}.ai-bubble.user{align-self:flex-end;background:var(--ac);color:var(--ac-ink);border-bottom-right-radius:5px}
@@ -96,7 +96,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 .ai-confirm{align-self:stretch;border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));border-radius:14px;padding:12px;background:color-mix(in srgb,var(--gold) 8%,var(--card));font-size:12px}.ai-confirm p{margin:4px 0;color:var(--muted)}.ai-confirm-actions{display:flex;gap:8px;margin-top:10px}.ai-confirm-actions button{flex:1}
 @media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}.quick-grid{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:701px){.bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(520px,calc(100% - 40px));border:1px solid var(--line);border-bottom:0;border-radius:18px 18px 0 0}}
-@media(max-width:700px){.topbar{padding-left:12px;padding-right:12px}.date,.user-chip span:last-child{display:none}.top-right{gap:7px}.content{padding:16px 14px calc(110px + env(safe-area-inset-bottom,0px))}.hero{padding:22px 18px;flex-direction:column;align-items:flex-start}.form-grid{grid-template-columns:1fr}.more-menu{width:min(270px,calc(100vw - 24px));right:-2px}.item{grid-template-columns:minmax(0,1fr)}.day-tag{grid-column:1}.time{justify-self:start}.ai-panel{right:10px;left:10px;width:auto}.stat-value{font-size:28px}}
+@media(max-width:700px){.topbar{padding-left:12px;padding-right:12px}.date,.user-chip span:last-child{display:none}.top-right{gap:7px}.content{padding:16px 14px calc(110px + env(safe-area-inset-bottom,0px))}.hero{padding:22px 18px;flex-direction:column;align-items:flex-start}.form-grid{grid-template-columns:1fr}.more-menu{width:min(270px,calc(100vw - 24px));right:-2px}.item{grid-template-columns:minmax(0,1fr)}.day-tag{grid-column:1}.time{justify-self:start}.ai-panel{right:10px;left:10px;width:auto;height:min(68dvh,calc(100dvh - var(--nav) - 90px))}.stat-value{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 /* Poles desain */
@@ -321,7 +321,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 <div id="aiWidget" style="display:none">
  <button id="aiFab" class="ai-fab" type="button" aria-label="Buka Ai Matan putra">✦</button>
  <section id="aiPanel" class="ai-panel" hidden aria-label="Ai Matan putra">
-  <div class="ai-head"><div><strong>Ai Matan putra</strong><small id="aiRetentionInfo">Percakapan tersimpan · otomatis dibersihkan setelah 14 hari tidak aktif</small></div><div class="ai-head-actions"><button class="ai-clear" id="aiClear" type="button" title="Bersihkan percakapan">Bersihkan</button><button class="ai-close" id="aiClose" type="button" aria-label="Tutup">×</button></div></div>
+  <div class="ai-head"><div><strong>Ai Matan putra</strong><small id="aiRetentionInfo">Riwayat tersimpan · otomatis dibersihkan setiap 14 hari</small></div><div class="ai-head-actions"><button class="ai-clear" id="aiClear" type="button" title="Bersihkan percakapan">Bersihkan</button><button class="ai-close" id="aiClose" type="button" aria-label="Tutup">×</button></div></div>
   <div class="ai-messages" id="aiMessages" aria-live="polite"><div class="ai-bubble assistant">Assalamu'alaikum! Silakan tanya apa saja atau minta saya menyiapkan pencatatan absensi. Saya akan meminta konfirmasi sebelum menyimpan data.</div></div>
   <div class="ai-chips"><button type="button">Tampilkan rekap absensi hari ini</button><button type="button">Siapa saja yang tidak mengikuti ngaji pagi?</button><button type="button">Berapa jumlah santri yang hadir?</button></div>
   <form class="ai-compose" id="aiForm"><textarea id="aiInput" rows="2" maxlength="1200" autocomplete="off" placeholder="Tulis pesan..." aria-label="Pesan untuk AI" required></textarea><button class="ai-send" id="aiSend" type="submit" aria-label="Kirim">↑</button></form>
@@ -784,7 +784,7 @@ function aiSaveHistory(){
 function aiLoadHistory(){
  aiHistory=[];aiTranscript=[];aiConversationStartedAt=0;const key=aiStorageKey(),host=$("aiMessages");if(!key||!host)return;
  let saved=null;try{saved=JSON.parse(localStorage.getItem(key)||"null")}catch{}
- if(saved&&Date.now()-Number(saved.updatedAt||saved.createdAt||0)>=AI_HISTORY_TTL){localStorage.removeItem(key);saved=null}
+ if(saved&&Date.now()-Number(saved.createdAt||saved.updatedAt||0)>=AI_HISTORY_TTL){localStorage.removeItem(key);saved=null}
  host.innerHTML="";
  if(saved&&Array.isArray(saved.messages)){
   aiConversationStartedAt=Number(saved.createdAt||saved.updatedAt||Date.now());
@@ -794,11 +794,23 @@ function aiLoadHistory(){
  }
  if(!aiTranscript.length)aiBubble("assistant","Assalamu'alaikum! Saya Ai Matan Putra. Silakan tanya atau sampaikan tugas dengan bahasa sehari-hari. Saya akan membantu dengan ringkas, teliti, dan meminta konfirmasi sebelum mengubah data.",false);
 }
+function aiCheckHistoryExpiry(){
+ const key=aiStorageKey();if(!key)return;
+ let saved=null;try{saved=JSON.parse(localStorage.getItem(key)||"null")}catch{}
+ const started=Number(saved&&(saved.createdAt||saved.updatedAt)||0);
+ if(saved&&started&&Date.now()-started>=AI_HISTORY_TTL){
+  localStorage.removeItem(key);aiHistory=[];aiTranscript=[];aiConversationStartedAt=0;aiPending=null;
+  const host=$("aiMessages");if(host){host.innerHTML="";aiBubble("assistant","Riwayat percakapan telah dibersihkan otomatis setelah 14 hari. Kita mulai percakapan baru, ya.",false)}
+ }
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)aiCheckHistoryExpiry()});
+window.addEventListener("focus",aiCheckHistoryExpiry);
+setInterval(aiCheckHistoryExpiry,60000);
 function aiClearHistory(){
  if(!currentUser)return;
  if(!confirm("Bersihkan seluruh percakapan AI pada akun ini di perangkat ini? Data absensi dan data santri tidak akan terhapus."))return;
  const key=aiStorageKey();if(key)localStorage.removeItem(key);
- aiHistory=[];aiTranscript=[];aiConversationStartedAt=0;$("aiMessages").innerHTML="";
+ aiHistory=[];aiTranscript=[];aiConversationStartedAt=0;aiPending=null;$("aiMessages").innerHTML="";
  aiBubble("assistant","Percakapan sudah dibersihkan. Data santri dan absensi tetap aman.",false);
 }
 $("aiClear").addEventListener("click",aiClearHistory);
