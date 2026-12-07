@@ -501,7 +501,7 @@ async function handle(request, env) {
       if (statusFilter) { clauses.push("at.status = ?"); params.push(statusFilter); }
       const whereSql = clauses.length ? " WHERE "+clauses.join(" AND ") : "";
       const baseSql = " FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id";
-      const count = await env.DB.prepare("SELECT COUNT(*) AS total"+baseSql+whereSql).bind(...params).first();
+      const count = await env.DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN at.status='present' THEN 1 ELSE 0 END) AS hadir, SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS alpa, SUM(CASE WHEN at.status='permission' THEN 1 ELSE 0 END) AS izin, SUM(CASE WHEN at.status='sick' THEN 1 ELSE 0 END) AS sakit"+baseSql+whereSql).bind(...params).first();
       const rows = await env.DB.prepare(
         "SELECT st.name AS santri,ac.name AS kegiatan,at.attendance_date AS tanggal,"+
         "CASE ((CAST(strftime('%w',at.attendance_date) AS INTEGER)+6)%7)+1 WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,"+
@@ -510,13 +510,7 @@ async function handle(request, env) {
       if (studentMatches.length === 1 && !rows.results.length) return json({status:"ok",reply:"Belum ada catatan absensi tersimpan untuk "+studentMatches[0].name+" dengan filter yang diminta. Data kosong tidak berarti otomatis hadir atau alpa.",pending:null});
       if (!rows.results.length) return json({status:"ok",reply:"Belum ditemukan catatan absensi yang cocok dengan filter tersebut. Data yang tidak tercatat tidak bisa dianggap hadir atau alpa.",pending:null});
       const labels = {present:"Hadir",absent:"Alpa/tidak hadir",permission:"Izin",sick:"Sakit"};
-      const totals = {hadir:0,alpa:0,izin:0,sakit:0};
-      for (const row of rows.results) {
-        if (row.status==="present") totals.hadir++;
-        else if (row.status==="absent") totals.alpa++;
-        else if (row.status==="permission") totals.izin++;
-        else if (row.status==="sick") totals.sakit++;
-      }
+      const totals = {hadir:Number(count?.hadir||0),alpa:Number(count?.alpa||0),izin:Number(count?.izin||0),sakit:Number(count?.sakit||0)};
       const filterParts = [];
       if (requestedDate) filterParts.push("tanggal "+requestedDate);
       if (startDate && endDate) filterParts.push("periode "+startDate+" sampai "+endDate);
@@ -527,7 +521,7 @@ async function handle(request, env) {
       const detail = rows.results.slice(0,80).map(x=>x.tanggal+" ("+x.hari+") — "+x.santri+" — "+x.kegiatan+" — "+labels[x.status]+(x.catatan?" — catatan: "+x.catatan:""));
       let reply = "Rekap absensi"+(filterParts.length?" untuk "+filterParts.join(", "):" seluruh riwayat yang tersimpan")+":\\n"+
         "Total catatan yang cocok: "+Number(count?.total||0)+". Data ditampilkan: "+rows.results.length+".\\n"+
-        "Ringkasan data yang ditampilkan: Hadir "+totals.hadir+", Alpa "+totals.alpa+", Izin "+totals.izin+", Sakit "+totals.sakit+".\\n"+
+        "Ringkasan seluruh data cocok: Hadir "+totals.hadir+", Alpa "+totals.alpa+", Izin "+totals.izin+", Sakit "+totals.sakit+".\\n"+
         detail.join("\\n");
       if (Number(count?.total||0)>rows.results.length) reply += "\\nSebagian hasil belum ditampilkan karena batas tampilan 200 catatan.";
       reply += "\\nCatatan: hanya absensi yang benar-benar tersimpan yang dihitung; data kosong tidak dianggap hadir atau alpa.";
@@ -1127,17 +1121,27 @@ async function handle(request, env) {
     return json({ status: "ok", pesan: "Absensi berhasil disimpan." });
   }
   if (request.method === "GET" && path === "/points") {
+    const settingRows = await env.DB.prepare("SELECT setting_key,setting_value FROM system_settings").all();
+    const config = Object.fromEntries(settingRows.results.map(x => [x.setting_key, x.setting_value]));
+    const startDate = validDate(config.start_date) ? config.start_date : "2026-12-01";
+    const conversion = Number(config.absence_conversion || 3);
+    if (!Number.isInteger(conversion) || conversion < 1 || conversion > 100) {
+      return json({ status:"error", pesan:"Pengaturan konversi alpa tidak valid. Minta Admin memeriksa Pengaturan Sistem." }, 409);
+    }
     const result = await env.DB.prepare(`
       SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
         SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) AS total_alpa,
-        CAST(SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) / 3 AS INTEGER) AS poin,
-        SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) % 3 AS sisa_alpa
+        CAST(SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) / ? AS INTEGER) AS poin,
+        SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) % ? AS sisa_alpa
       FROM students st CROSS JOIN activities ac
       LEFT JOIN attendance at ON at.student_id = st.id AND at.activity_id = ac.id
+        AND at.attendance_date >= ?
       WHERE st.active = 1 AND ac.active = 1
       GROUP BY st.id, st.name, ac.id, ac.name ORDER BY st.name, ac.name
-    `).all();
-    return json({ status: "ok", aturan: "3 kali alpa pada kegiatan yang sama = 1 poin; sisa dibawa ke periode berikutnya.", poin: result.results });
+    `).bind(conversion, conversion, startDate).all();
+    return json({ status:"ok", mulai_perhitungan:startDate, konversi_alpa:conversion,
+      aturan:conversion+" kali alpa pada kegiatan yang sama = 1 poin; sisa alpa dibawa ke perhitungan berikutnya.",
+      poin:result.results });
   }
   if (request.method === "GET" && path === "/reports") {
     const settings = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings").all();
