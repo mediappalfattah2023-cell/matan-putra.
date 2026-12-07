@@ -600,7 +600,9 @@ async function handle(request, env) {
       if (deleteMatch && /\b(hapus|hapus permanen)\b/i.test(message)) {
         const requestedName = String(deleteMatch[1] || deleteMatch[2] || "").trim().replace(/[.?!]+$/, "");
         const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(requestedName).all();
-        if (matches.results.length === 1) {
+        if (role !== "admin") {
+          parsed.reply = "Hanya Admin yang boleh menghapus permanen data santri beserta seluruh riwayat absensinya.";
+        } else if (matches.results.length === 1) {
           const st = matches.results[0];
           const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE student_id=?").bind(st.id).first();
           pending = { operation:"delete_student", student_id:st.id, student_name:st.name, attendance_count:Number(count?.total||0) };
