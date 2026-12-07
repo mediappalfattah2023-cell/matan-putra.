@@ -948,7 +948,7 @@ else if(op==="update_schedule"){title="Konfirmasi perubahan jadwal";details=["Ke
  no.addEventListener("click",()=>{if(aiPending===actionPending)aiPending=null;card.remove();aiBubble("assistant","Baik, tindakan dibatalkan. Tidak ada perubahan yang disimpan.")});act.append(yes,no);card.appendChild(act);$("aiMessages").appendChild(card);$("aiMessages").scrollTop=1e9}
 async function aiSend(message){const input=$("aiInput"),btn=$("aiSend");
  aiBubble("user",message);input.value="";input.style.height="";btn.disabled=true;const wait=aiBubble("assistant","Sedang berpikir…",false);
- try{const d=await api("/ai/chat",{method:"POST",body:JSON.stringify({message,history:aiHistory.slice(-16)})});wait.remove();aiBubble("assistant",d.reply||"Ada yang bisa saya bantu?");
+ try{let selectedLanguage="id";try{selectedLanguage=JSON.parse(localStorage.getItem("matan_app_preferences_v1")||"{}").language||"id"}catch{}const d=await api("/ai/chat",{method:"POST",body:JSON.stringify({message,history:aiHistory.slice(-16),language:selectedLanguage})});wait.remove();aiBubble("assistant",d.reply||"Ada yang bisa saya bantu?");
   aiHistory=[...aiHistory,{role:"user",content:message},{role:"assistant",content:d.reply||""}].slice(-16);aiSaveHistory();if(d.pending)aiShowConfirmation(d.pending)}
  catch(err){wait.textContent=err.message||"AI sementara tidak tersedia."}finally{btn.disabled=false;input.focus()}}
 $("aiInput").addEventListener("input",()=>{const el=$("aiInput");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,132)+"px"});
@@ -976,15 +976,30 @@ document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("cli
   document.documentElement.lang=code==="jv"?"jv":code;
   document.documentElement.dir=code==="ar"?"rtl":"ltr";
   captureTextNodes(document.body);
+  const entries=Object.entries(dict).sort((a,b)=>b[0].length-a[0].length);
+  const translateText=(source)=>{
+   if(code==="id")return source;
+   let result=source;
+   for(const [from,to] of entries){
+    if(!from)continue;
+    result=result.split(from).join(to);
+   }
+   return result;
+  };
   for(const [node,original] of originalTexts){
    if(!node.isConnected)continue;
-   const trimmed=original.trim();
-   if(dict[trimmed])node.nodeValue=original.replace(trimmed,dict[trimmed]);
-   else if(code==="id")node.nodeValue=original;
+   node.nodeValue=translateText(original);
   }
-  document.querySelectorAll("[placeholder]").forEach(el=>{
-   if(!el.dataset.originalPlaceholder)el.dataset.originalPlaceholder=el.placeholder;
-   el.placeholder=dict[el.dataset.originalPlaceholder]||el.dataset.originalPlaceholder;
+  const attrs=["placeholder","title","aria-label"];
+  document.querySelectorAll("body *").forEach(el=>{
+   for(const attr of attrs){
+    const current=el.getAttribute(attr);
+    if(current!==null){
+     const key="original"+attr.replace(/(^|-)([a-z])/g,(_,a,c)=>c.toUpperCase());
+     if(!el.dataset[key])el.dataset[key]=current;
+     el.setAttribute(attr,translateText(el.dataset[key]));
+    }
+   }
   });
  }
  function apply(){
