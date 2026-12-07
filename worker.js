@@ -452,6 +452,23 @@ async function handle(request, env) {
       const rows = await env.DB.prepare("SELECT DISTINCT ac.name AS kegiatan FROM attendance at JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' ORDER BY ac.name").bind(today).all();
       return json({status:"ok",reply:rows.results.length ? "Kegiatan yang memiliki catatan santri tidak hadir hari ini: "+rows.results.map(x=>x.kegiatan).join(", ")+".": "Tidak ada catatan berstatus tidak hadir pada rekap hari ini.",pending:null});
     }
+    // Peringkat ketidakhadiran/kehadiran dihitung dari seluruh catatan yang tersimpan.
+    const rankingAbsent = /(?:paling sering|terbanyak|tertinggi|ranking|peringkat).*(?:alpa|tidak hadir|absen)|(?:alpa|tidak hadir|absen).*(?:paling sering|terbanyak|tertinggi|ranking|peringkat)/i.test(message);
+    const rankingPresent = /(?:paling sering|terbanyak|tertinggi|ranking|peringkat).*(?:hadir|kehadiran)|(?:hadir|kehadiran).*(?:paling sering|terbanyak|tertinggi|ranking|peringkat)/i.test(message);
+    if (rankingAbsent || rankingPresent) {
+      const allActivities = await env.DB.prepare("SELECT id,name FROM activities WHERE active=1 ORDER BY name").all();
+      const norm = value => String(value||"").toLocaleLowerCase("id-ID").normalize("NFKC").trim();
+      const activityMatches = allActivities.results.filter(x=>norm(message).includes(norm(x.name)));
+      if (activityMatches.length > 1) return json({status:"ok",reply:"Ada lebih dari satu kegiatan yang cocok. Sebutkan nama kegiatan yang lebih lengkap agar peringkatnya tepat.",pending:null});
+      const filters = ["at.status = ?"], values = [rankingAbsent ? "absent" : "present"];
+      if (activityMatches.length === 1) { filters.push("at.activity_id = ?"); values.push(activityMatches[0].id); }
+      const rows = await env.DB.prepare("SELECT st.name AS santri,COUNT(*) AS jumlah FROM attendance at JOIN students st ON st.id=at.student_id WHERE "+filters.join(" AND ")+" GROUP BY st.id,st.name ORDER BY jumlah DESC,st.name LIMIT 10").bind(...values).all();
+      const kind = rankingAbsent ? "alpa/tidak hadir" : "hadir";
+      const scope = activityMatches.length===1 ? " pada "+activityMatches[0].name : " pada seluruh kegiatan";
+      if (!rows.results.length) return json({status:"ok",reply:"Belum ada catatan "+kind+scope+".",pending:null});
+      const lines = rows.results.map((x,i)=>(i+1)+". "+x.santri+" — "+Number(x.jumlah)+" catatan");
+      return json({status:"ok",reply:"Peringkat 10 santri berdasarkan catatan "+kind+scope+" (seluruh riwayat tersimpan):\\n"+lines.join("\\n")+"\\nCatatan: peringkat hanya menghitung absensi yang tercatat; data kosong tidak dihitung.",pending:null});
+    }
     // Pertanyaan rekap/riwayat kehadiran dijawab langsung dari D1, bukan dari tebakan model.
     const asksAttendanceReport = /(rekap|riwayat|laporan|absensi|kehadiran|berapa kali|pernah|hari apa|siapa saja|siapa yang|sering alpa|sering tidak)/i.test(message)
       && /(santri|siswa|murid|hadir|absen|alpa|izin|sakit|kegiatan|ikut|mengikuti|nama|rekap|riwayat|laporan|kehadiran)/i.test(message);
