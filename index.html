@@ -773,20 +773,21 @@ function changeAuditPage(direction){const next=auditOffset+(direction*AUDIT_LIMI
 $("auditActionFilter").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyAuditFilter()}});
 
 /* ===== Chat AI ===== */
-let aiHistory=[],aiPending=null,aiTranscript=[];
+let aiHistory=[],aiPending=null,aiTranscript=[],aiConversationStartedAt=0;
 const AI_HISTORY_TTL=14*24*60*60*1000;
 function aiStorageKey(){const id=currentUser&&(currentUser.id??currentUser.username);return id==null?null:"matan_ai_chat_"+String(id)}
 function aiSaveHistory(){
  const key=aiStorageKey();if(!key)return;
- try{localStorage.setItem(key,JSON.stringify({updatedAt:Date.now(),messages:aiTranscript.slice(-300),history:aiHistory.slice(-16)}))}
+ try{if(!aiConversationStartedAt)aiConversationStartedAt=Date.now();localStorage.setItem(key,JSON.stringify({createdAt:aiConversationStartedAt,updatedAt:Date.now(),messages:aiTranscript.slice(-300),history:aiHistory.slice(-16)}))}
  catch(e){console.warn("Riwayat AI tidak dapat disimpan di perangkat ini.",e)}
 }
 function aiLoadHistory(){
- aiHistory=[];aiTranscript=[];const key=aiStorageKey(),host=$("aiMessages");if(!key||!host)return;
+ aiHistory=[];aiTranscript=[];aiConversationStartedAt=0;const key=aiStorageKey(),host=$("aiMessages");if(!key||!host)return;
  let saved=null;try{saved=JSON.parse(localStorage.getItem(key)||"null")}catch{}
- if(saved&&Date.now()-Number(saved.updatedAt||0)>=AI_HISTORY_TTL){localStorage.removeItem(key);saved=null}
+ if(saved&&Date.now()-Number(saved.createdAt||saved.updatedAt||0)>=AI_HISTORY_TTL){localStorage.removeItem(key);saved=null}
  host.innerHTML="";
  if(saved&&Array.isArray(saved.messages)){
+  aiConversationStartedAt=Number(saved.createdAt||saved.updatedAt||Date.now());
   aiTranscript=saved.messages.filter(x=>x&&(x.role==="user"||x.role==="assistant")&&typeof x.content==="string").slice(-300);
   aiHistory=Array.isArray(saved.history)?saved.history.filter(x=>x&&typeof x.content==="string"&&(x.role==="user"||x.role==="assistant")).slice(-16):[];
   aiTranscript.forEach(x=>aiBubble(x.role,x.content,false));
@@ -797,7 +798,7 @@ function aiClearHistory(){
  if(!currentUser)return;
  if(!confirm("Bersihkan seluruh percakapan AI pada akun ini di perangkat ini? Data absensi dan data santri tidak akan terhapus."))return;
  const key=aiStorageKey();if(key)localStorage.removeItem(key);
- aiHistory=[];aiTranscript=[];$("aiMessages").innerHTML="";
+ aiHistory=[];aiTranscript=[];aiConversationStartedAt=0;$("aiMessages").innerHTML="";
  aiBubble("assistant","Percakapan sudah dibersihkan. Data santri dan absensi tetap aman.",false);
 }
 $("aiClear").addEventListener("click",aiClearHistory);
