@@ -758,8 +758,15 @@ async function handle(request, env) {
         if (!Number.isSafeInteger(id) || seen.has(id) || !byId.has(id) || entry.status !== "absent" || String(entry.student_name||"").trim() !== byId.get(id).name) return json({status:"error",pesan:"Daftar santri berubah atau rincian absensi tidak cocok. Tidak ada data yang disimpan."},409);
         seen.add(id);
       }
-      const statements = entries.map(entry=>env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,NULL) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status='absent',recorded_by=excluded.recorded_by,note=NULL").bind(Number(entry.student_id),batchActivityId,batchDate,user.id));
-      await env.DB.batch(statements);
+      // Use individually awaited D1 writes; this avoids batch execution failures
+      // and verifies every row before reporting success.
+      for (const entry of entries) {
+        await env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,NULL) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status='absent',recorded_by=excluded.recorded_by,note=NULL")
+          .bind(Number(entry.student_id),batchActivityId,batchDate,user.id).run();
+      }
+      const saved = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE activity_id=? AND attendance_date=? AND status='absent' AND student_id IN ("+entries.map(()=>"?").join(",")+")")
+        .bind(batchActivityId,batchDate,...entries.map(x=>Number(x.student_id))).first();
+      if (Number(saved?.total||0) !== entries.length) return json({status:"error",pesan:"Penyimpanan belum terverifikasi. Periksa ulang sebelum mencoba kembali."},500);
       try { await audit(env,user.id,"attendance.ai_partial_absent_confirmed",{activity_id:batchActivityId,attendance_date:batchDate,student_ids:[...seen]}); } catch(error) { console.error("Audit absensi parsial gagal:",error); }
       return json({status:"ok",pesan:"Catatan tidak hadir berhasil disimpan. Catatan santri lain tidak diubah.",total_tidak_hadir:entries.length,kegiatan:activity.name,tanggal:batchDate});
     }
@@ -790,10 +797,14 @@ async function handle(request, env) {
       if (submittedIds.size !== currentById.size || [...currentById.keys()].some(id=>!submittedIds.has(id))) {
         return json({status:"error",pesan:"Rekap harus mencakup seluruh santri aktif. Tidak ada data yang disimpan."},409);
       }
-      const statements = entries.map(entry => env.DB.prepare(
-        "INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,NULL) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status=excluded.status,recorded_by=excluded.recorded_by,note=NULL"
-      ).bind(Number(entry.student_id),batchActivityId,batchDate,entry.status,user.id));
-      await env.DB.batch(statements);
+      // Execute and verify each row so failures are surfaced at the exact write.
+      for (const entry of entries) {
+        await env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,NULL) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status=excluded.status,recorded_by=excluded.recorded_by,note=NULL")
+          .bind(Number(entry.student_id),batchActivityId,batchDate,entry.status,user.id).run();
+      }
+      const saved = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE activity_id=? AND attendance_date=? AND student_id IN ("+entries.map(()=>"?").join(",")+")")
+        .bind(batchActivityId,batchDate,...entries.map(x=>Number(x.student_id))).first();
+      if (Number(saved?.total||0) !== entries.length) return json({status:"error",pesan:"Penyimpanan rekap belum terverifikasi. Periksa ulang sebelum mencoba kembali."},500);
       const totalTidakHadir = entries.filter(x=>x.status==="absent").length;
       const totalHadir = entries.length-totalTidakHadir;
       try { await audit(env,user.id,"attendance.ai_batch_confirmed",{activity_id:batchActivityId,attendance_date:batchDate,total_santri:entries.length,total_hadir:totalHadir,total_tidak_hadir:totalTidakHadir}); }
