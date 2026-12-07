@@ -849,7 +849,7 @@ async function handle(request, env) {
           const key = String(a.setting_key||"").trim(), value = String(a.setting_value??"").trim();
           if (!allowed.includes(key) || !value || value.length>100 ||
               (key==="start_date" && !validDate(value)) ||
-              (key==="absence_conversion" && (!/^\\d+$/.test(value) || Number(value)<1 || Number(value)>100)) ||
+              (key==="absence_conversion" && (!Number.isInteger(Number(value)) || Number(value)<1 || Number(value)>100)) ||
               (key==="report_period_days" && !["7","14","15","30"].includes(value)) ||
               (key==="point_calculation" && !["per_activity","overall"].includes(value)) ||
               (key==="absence_carry_forward" && !["true","false"].includes(value.toLowerCase()))) parsed.reply = "Nilai pengaturan tidak valid. Perhitungan poin: per_activity atau overall; akumulasi sisa alpa: true atau false.";
@@ -1001,7 +1001,7 @@ async function handle(request, env) {
     if (operation === "update_setting") {
       if (role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah pengaturan."},403);
       const allowed=["start_date","absence_conversion","report_period_days","point_calculation","absence_carry_forward"], key=String(body.setting_key||""), value=String(body.setting_value||"");
-      if(!allowed.includes(key)||!value||value.length>100||(key==="start_date"&&!validDate(value))||(key==="absence_conversion"&&(!/^\\d+$/.test(value)||Number(value)<1||Number(value)>100))||(key==="report_period_days"&&![ "7","14","15","30" ].includes(value))||(key==="point_calculation"&&![ "per_activity","overall" ].includes(value))||(key==="absence_carry_forward"&&![ "true","false" ].includes(value.toLowerCase())))
+      if(!allowed.includes(key)||!value||value.length>100||(key==="start_date"&&!validDate(value))||(key==="absence_conversion"&&(!Number.isInteger(Number(value))||Number(value)<1||Number(value)>100))||(key==="report_period_days"&&![ "7","14","15","30" ].includes(value))||(key==="point_calculation"&&![ "per_activity","overall" ].includes(value))||(key==="absence_carry_forward"&&![ "true","false" ].includes(value.toLowerCase())))
       await env.DB.prepare("INSERT INTO system_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value").bind(key,value).run();
       const verify=await env.DB.prepare("SELECT setting_value FROM system_settings WHERE setting_key=?").bind(key).first();
       if(verify?.setting_value!==value) return json({status:"error",pesan:"Perubahan belum terverifikasi."},500);
@@ -1394,7 +1394,7 @@ async function handle(request, env) {
     for (const [key, value] of Object.entries(body || {})) {
       if (!allowed.includes(key) || typeof value !== "string" || value.length > 100 ||
           (key === "start_date" && !validDate(value)) ||
-          (key === "absence_conversion" && (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > 100)) ||
+          (key === "absence_conversion" && (!Number.isInteger(Number(value)) || Number(value) < 1 || Number(value) > 100)) ||
           (key === "report_period_days" && !["7", "14", "15", "30"].includes(value)) ||
           (key === "point_calculation" && !["per_activity", "overall"].includes(value)) ||
           (key === "absence_carry_forward" && !["true", "false"].includes(value.toLowerCase()))) {
