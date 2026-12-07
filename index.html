@@ -464,7 +464,7 @@ function renderSchedule(items){
  const core=new Set(items.map(x=>priority.find(n=>norm(n)===norm(x.kegiatan))).filter(Boolean));
  $("dCore").textContent=core.size;
  $("jadwalCount").textContent="Agenda rutin · "+items.length+" baris jadwal";
- $("allSchedule").innerHTML=items.length?items.map(x=>'<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(x.pengajar?("Pengajar: "+x.pengajar):"")+(x.imam?((x.pengajar?" · ":"")+"Imam: "+x.imam):"")+(Number(x.id)===4?" · Peserta: semua santri":"")+'</small></div><span class="day-tag">'+esc(x.hari||"—")+'</span></div>').join(""):'<div class="empty">Belum ada jadwal terdaftar.</div>'}
+ $("allSchedule").innerHTML=items.length?items.map(x=>{const holiday=String(x.pengajar||"").trim().toUpperCase()==="LIBUR";return '<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+(holiday?'<b class="day-tag">LIBUR</b>':esc(x.pengajar?("Pengajar: "+x.pengajar):"")+(x.imam?((x.pengajar?" · ":"")+"Imam: "+x.imam):"")+(Number(x.id)===4?" · Peserta: semua santri":""))+'</small></div><span class="day-tag">'+esc(x.hari||"—")+'</span></div>'}).join(""):'<div class="empty">Belum ada jadwal terdaftar.</div>'}
 function renderTodaySchedule(){
  const panel=$("todaySchedulePanel"),list=$("dSchedule"),label=$("dNext");
  if(!currentUser||!Array.isArray(dashboardScheduleCache)){if(panel)panel.hidden=true;return}
@@ -480,11 +480,12 @@ function renderTodaySchedule(){
  if(label)label.textContent=todays.length?todays.length+" kegiatan":"";
  if(!list)return;
  list.innerHTML=todays.length?todays.map(x=>{
+  const holiday=String(x.pengajar||"").trim().toUpperCase()==="LIBUR";
   const details=[];
-  if(x.pengajar)details.push("Pengajar: "+x.pengajar);
-  if(x.imam)details.push("Imam: "+x.imam);
-  if(Number(x.id)===4||/belajar|musyawarah/i.test(x.kegiatan||""))details.push("Peserta: semua santri");
-  return '<div class="item"><div class="time">'+esc((x.mulai||"")+ " – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+esc(details.join(" · ")||"Petugas belum ditentukan")+'</small></div></div>';
+  if(!holiday&&x.pengajar)details.push("Pengajar: "+x.pengajar);
+  if(!holiday&&x.imam)details.push("Imam: "+x.imam);
+  if(!holiday&&(Number(x.id)===4||/belajar|musyawarah/i.test(x.kegiatan||"")))details.push("Peserta: semua santri");
+  return '<div class="item"><div class="time">'+esc((x.mulai||"")+ " – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+(holiday?'<b class="day-tag">LIBUR</b>':esc(details.join(" · ")||"Petugas belum ditentukan"))+'</small></div></div>';
  }).join(""):'<div class="empty">Tidak ada jadwal kegiatan hari ini.</div>';
 }
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
@@ -501,7 +502,7 @@ async function loadDashboard(){
   const col={present:"var(--ac)",absent:"var(--danger)",permission:"var(--gold)",sick:"#6fb3ff"};
   $("dBars").innerHTML=Object.keys(c).map(k=>'<div class="bar-row"><span>'+STATUS[k]+'</span><div class="bar"><i style="width:'+(total?c[k]/total*100:0)+'%;background:'+col[k]+'"></i></div><b>'+c[k]+'</b></div>').join("");
   $("dPoints").textContent=pts?"Total poin: "+(pts.poin||[]).reduce((n,x)=>n+Number(x.poin||0),0):"Poin kedisiplinan";
-  const jakartaHour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",hourCycle:"h23"}).format(new Date()));const hariWib=new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date());const libur=[{p:/dhuha/i,h:["Fri"]},{p:/gus ridho/i,h:["Mon"]},{p:/ngaji pagi/i,h:["Fri","Sat"]},{p:/belajar|musyawarah/i,h:["Thu"]}];const grouped=Object.values(rows.reduce((acc,x)=>{const key=String(x.activity_id||x.kegiatan);(acc[key]??={name:x.kegiatan,items:[]}).items.push(x);return acc},{})).filter(g=>!libur.some(r=>r.p.test(g.name)&&r.h.includes(hariWib)));$("dRecent").innerHTML=jakartaHour>=21?'<div class="empty">Tampilan absensi harian direset pukul 21.00 WIB. Riwayat tetap tersimpan di menu Absensi.</div>':grouped.length?grouped.map(g=>'<div class="item" style="grid-template-columns:1fr"><div class="info"><strong>'+esc(g.name)+'</strong><small>'+g.items.length+' catatan santri</small><small>'+g.items.map(x=>esc(x.santri)+" — "+esc(STATUS[x.status]||x.status)).join(" · ") +'</small></div></div>').join(''):'<div class="empty">Belum ada absensi hari ini. Jika belum ada kegiatan yang dicatat, bagian ini tetap kosong.</div>';
+  const jakartaHour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",hourCycle:"h23"}).format(new Date()));const grouped=Object.values(rows.reduce((acc,x)=>{const key=String(x.activity_id||x.kegiatan);(acc[key]??={name:x.kegiatan,items:[]}).items.push(x);return acc},{}));$("dRecent").innerHTML=jakartaHour>=21?'<div class="empty">Tampilan absensi harian direset pukul 21.00 WIB. Riwayat tetap tersimpan di menu Absensi.</div>':grouped.length?grouped.map(g=>'<div class="item" style="grid-template-columns:1fr"><div class="info"><strong>'+esc(g.name)+'</strong><small>'+g.items.length+' catatan santri</small><small>'+g.items.map(x=>esc(x.santri)+" — "+esc(STATUS[x.status]||x.status)).join(" · ") +'</small></div></div>').join(''):'<div class="empty">Belum ada absensi hari ini. Jika belum ada kegiatan yang dicatat, bagian ini tetap kosong.</div>';
   dashboardScheduleCache=jadwal||[];renderTodaySchedule();scheduleNativeActivityReminders();
  }catch(e){$("dToday").textContent="Sebagian data gagal dimuat: "+e.message}
 }
@@ -630,7 +631,7 @@ async function scheduleNativeActivityReminders(){
    const day=new Date(now);day.setHours(0,0,0,0);day.setDate(day.getDate()+offset);
    const dayNo=day.getDay()===0?7:day.getDay();
    for(const item of dashboardScheduleCache){
-    if(Number(item.hari_nomor)!==dayNo||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.mulai||"")))continue;
+    if(String(item.pengajar||"").trim().toUpperCase()==="LIBUR"||Number(item.hari_nomor)!==dayNo||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.mulai||"")))continue;
     const [h,m]=String(item.mulai).split(":").map(Number),at=new Date(day);at.setHours(h,m-5,0,0);if(at<=now)continue;
     const key=day.toISOString().slice(0,10)+"_"+item.id+"_"+item.mulai;
     upcoming.push({id:notificationIdFor(key),title:"MATAN — kegiatan segera dimulai",body:String(item.kegiatan||"Kegiatan")+" dimulai pukul "+item.mulai+".",schedule:{at,allowWhileIdle:true},channelId:MATAN_CHANNEL_ID,extra:{kind:"matan_schedule",key}});
@@ -654,7 +655,7 @@ function checkUpcomingActivities(){
  const now=new Date(),dayName=new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",weekday:"long"}).format(now).toLowerCase(),dayNo=({senin:1,selasa:2,rabu:3,kamis:4,jumat:5,sabtu:6,minggu:7})[dayName];
  const hm=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hour12:false}).format(now),today=jakartaDate(),sent=(()=>{try{return JSON.parse(localStorage.getItem(scheduleReminderKey())||"[]")}catch{return[]}})(),nowMinutes=Number(hm.slice(0,2))*60+Number(hm.slice(3,5));
  for(const item of dashboardScheduleCache){
-  if(Number(item.hari_nomor)!==dayNo||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.mulai||"")))continue;
+  if(String(item.pengajar||"").trim().toUpperCase()==="LIBUR"||Number(item.hari_nomor)!==dayNo||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(item.mulai||"")))continue;
   const [h,m]=item.mulai.split(":").map(Number),delta=h*60+m-nowMinutes,id=today+"_"+item.id+"_"+item.mulai;if(delta<0||delta>5||sent.includes(id))continue;
   const message=String(item.kegiatan||"Kegiatan")+" dimulai pukul "+item.mulai+".";pushNotification("MATAN — kegiatan segera dimulai",message,"schedule_"+id);
   if(!nativeLocalNotifications()&&"Notification" in window&&Notification.permission==="granted"){try{new Notification("MATAN",{body:message,tag:id,renotify:false})}catch{}}
