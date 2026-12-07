@@ -201,6 +201,67 @@ async function handle(request, env) {
       const result = await env.DB.prepare("SELECT id, name AS kegiatan FROM activities WHERE active = 1 ORDER BY name").all();
       return json({ status: "ok", kegiatan: result.results });
     }
+    if (request.method === "GET" && path === "/gpt/report") {
+      const date = url.searchParams.get("date");
+      const start = url.searchParams.get("start");
+      const end = url.searchParams.get("end");
+      const weekdayText = url.searchParams.get("weekday");
+      const studentName = (url.searchParams.get("student_name") || "").trim();
+      const activityName = (url.searchParams.get("activity_name") || "").trim();
+      const status = url.searchParams.get("status");
+      const limitText = url.searchParams.get("limit") || "500";
+      const limit = Number(limitText);
+      if ((date && !validDate(date)) || (start && !validDate(start)) || (end && !validDate(end)) ||
+          (date && (start || end)) || (!!start !== !!end) || (start && end && start > end) ||
+          (weekdayText && (!/^\\d+$/.test(weekdayText) || Number(weekdayText) < 1 || Number(weekdayText) > 7)) ||
+          studentName.length > 100 || activityName.length > 100 ||
+          (status && !["present","absent","permission","sick"].includes(status)) ||
+          !Number.isInteger(limit) || limit < 1 || limit > 1000) {
+        return json({ status: "error", pesan: "Filter laporan tidak valid. Gunakan date atau pasangan start/end, weekday 1-7, nama, kegiatan, status, dan limit 1-1000." }, 400);
+      }
+      const where = [];
+      const values = [];
+      if (date) { where.push("at.attendance_date = ?"); values.push(date); }
+      if (start && end) { where.push("at.attendance_date >= ? AND at.attendance_date <= ?"); values.push(start, end); }
+      if (weekdayText) { where.push("((CAST(strftime('%w', at.attendance_date) AS INTEGER) + 6) % 7) + 1 = ?"); values.push(Number(weekdayText)); }
+      if (studentName) { where.push("lower(trim(st.name)) = lower(trim(?))"); values.push(studentName); }
+      if (activityName) { where.push("lower(trim(ac.name)) = lower(trim(?))"); values.push(activityName); }
+      if (status) { where.push("at.status = ?"); values.push(status); }
+      const whereSql = where.length ? " WHERE " + where.join(" AND ") : "";
+      const base = `
+        FROM attendance at
+        JOIN students st ON st.id = at.student_id
+        JOIN activities ac ON ac.id = at.activity_id
+      `;
+      const totalRow = await env.DB.prepare("SELECT COUNT(*) AS total " + base + whereSql).bind(...values).first();
+      const rows = await env.DB.prepare(`
+        SELECT at.id, st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
+          at.attendance_date AS tanggal,
+          CASE ((CAST(strftime('%w', at.attendance_date) AS INTEGER) + 6) % 7) + 1
+            WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu'
+            WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,
+          at.status, at.note AS catatan
+        ` + base + whereSql + " ORDER BY at.attendance_date DESC, st.name, ac.name LIMIT ?"
+      ).bind(...values, limit).all();
+      const summary = { hadir: 0, alpa: 0, izin: 0, sakit: 0 };
+      for (const row of rows.results) {
+        if (row.status === "present") summary.hadir++;
+        else if (row.status === "absent") summary.alpa++;
+        else if (row.status === "permission") summary.izin++;
+        else if (row.status === "sick") summary.sakit++;
+      }
+      return json({
+        status: "ok",
+        filter: { tanggal: date || null, mulai: start || null, sampai: end || null,
+          hari_nomor: weekdayText ? Number(weekdayText) : null, santri: studentName || null,
+          kegiatan: activityName || null, status: status || null },
+        total_data_cocok: Number(totalRow?.total || 0),
+        data_ditampilkan: rows.results.length,
+        ringkasan_data_ditampilkan: summary,
+        absensi: rows.results,
+        catatan: "Rekap hanya menghitung catatan absensi yang tersimpan. Data yang tidak tercatat tidak otomatis dianggap hadir atau alpa."
+      });
+    }
     if (request.method === "POST" && path === "/gpt/attendance") {
       let body;
       try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
