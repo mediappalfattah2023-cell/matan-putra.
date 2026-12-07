@@ -44,6 +44,31 @@ async function hmac(secret, message) {
     { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(message)));
 }
+function canonicalJson(value) {
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map(key => JSON.stringify(key) + ":" + canonicalJson(value[key])).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
+async function makeConfirmationToken(userId, pending, secret) {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const signature = b64url(await hmac(secret, String(userId) + "|" + issuedAt + "|" + canonicalJson(pending)));
+  return issuedAt + "." + signature;
+}
+async function verifyConfirmationToken(userId, body, secret) {
+  const token = String(body?.confirmation_token || "");
+  const match = token.match(/^(\d{10})\.([A-Za-z0-9_-]{40,50})$/);
+  if (!match) return false;
+  const issuedAt = Number(match[1]), now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(issuedAt) || issuedAt > now + 30 || now - issuedAt > 600) return false;
+  const payload = { ...body };
+  delete payload.confirmed;
+  delete payload.confirmation_token;
+  const expected = b64url(await hmac(secret, String(userId) + "|" + issuedAt + "|" + canonicalJson(payload)));
+  return constantTimeEqual(expected, match[2]);
+}
+
 async function issueToken(user, secret) {
   const payload = b64url(new TextEncoder().encode(JSON.stringify({
     sub: user.id, role: user.role, name: user.display_name,
@@ -799,6 +824,7 @@ async function handle(request, env) {
           else parsed.reply = students.results.length === 0 ? "Nama santri belum cocok dengan data aktif. Tolong sebutkan nama persisnya." : activities.results.length === 0 ? "Nama kegiatan belum cocok dengan jadwal aktif. Tolong sebutkan nama kegiatan persisnya." : "Ada nama yang sama. Tolong perjelas santri atau kegiatannya.";
         }
       }
+      if (pending) pending.confirmation_token = await makeConfirmationToken(user.id, pending, env.SESSION_SECRET);
       return json({ status: "ok", reply: String(parsed?.reply || "Ada yang bisa saya bantu?").slice(0,3000), pending });
     } catch (error) {
       console.error("Workers AI request gagal:", error?.message || "AI error");
@@ -814,6 +840,9 @@ async function handle(request, env) {
     const activityId = typeof activity_id === "number" ? activity_id : Number(activity_id);
     const attendanceDate = attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     if (confirmed !== true) return json({ status: "error", pesan: "Konfirmasi pengguna diperlukan." }, 400);
+    if (!(await verifyConfirmationToken(user.id, body, env.SESSION_SECRET))) {
+      return json({ status: "error", pesan: "Konfirmasi tidak cocok atau sudah kedaluwarsa. Minta AI menyiapkan ulang rincian tindakan." }, 409);
+    }
     if (operation === "update_setting") {
       if (role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah pengaturan."},403);
       const allowed=["start_date","absence_conversion","report_period_days","point_calculation","absence_carry_forward"], key=String(body.setting_key||""), value=String(body.setting_value||"");
