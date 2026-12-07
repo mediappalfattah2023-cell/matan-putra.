@@ -222,7 +222,20 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 
  <section class="page" id="jadwal">
   <div class="section-head"><div><h2>Jadwal Kegiatan</h2><p id="jadwalCount">Agenda rutin Matan Putra</p></div></div>
-  <div class="notice">Jadwal ditampilkan langsung dari database. Admin dapat menambah, mengubah, atau menghapus jadwal melalui Asisten AI MATAN PUTRA dengan perintah yang jelas. Setiap perubahan akan meminta konfirmasi sebelum disimpan.</div>
+  <div class="notice">Jadwal ditampilkan langsung dari database. Pengurus dapat melihat jadwal; hanya Admin yang dapat menambah atau mengedit melalui formulir manual atau Asisten AI.</div>
+  <div class="panel" id="adminScheduleEditor" style="display:none">
+   <div class="ptitle"><h3 id="scheduleEditorTitle">Tambah Jadwal Manual</h3><span>Admin</span></div>
+   <form id="scheduleEditorForm" class="form-grid">
+    <input type="hidden" id="scheduleEditorMode" value="create">
+    <label class="fld">Kegiatan<select id="scheduleActivity" required></select></label>
+    <label class="fld">Hari<select id="scheduleWeekday" required><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option><option value="7">Minggu</option></select></label>
+    <label class="fld">Jam mulai<input id="scheduleStart" type="time" required></label>
+    <label class="fld">Jam selesai<input id="scheduleEnd" type="time" required></label>
+    <label class="fld">Pengajar<input id="scheduleInstructor" maxlength="100" placeholder="Nama pengajar atau LIBUR"></label>
+    <label class="fld">Imam<input id="scheduleImam" maxlength="100" placeholder="Nama imam (opsional)"></label>
+    <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="scheduleSaveButton" type="submit">Simpan Jadwal</button><button class="secondary" id="scheduleCancelEdit" type="button" hidden>Batal edit</button><span id="scheduleEditorMessage" class="muted" role="status" style="align-self:center;font-size:12px"></span></div>
+   </form>
+  </div>
   <div class="panel"><div class="list" id="allSchedule"><div class="empty">Memuat jadwal...</div></div></div>
  </section>
 
@@ -374,6 +387,7 @@ function setAuthenticated(user){
  $("profileDisplayName").value=name;$("profileJobTitle").value=job;$("profileAvatarFallback").textContent=name.charAt(0).toUpperCase();
  loadProfilePhoto();renderNotifications();
  $("adminAccountManagement").style.display=user.role==="admin"?"":"none";
+ $("adminScheduleEditor").style.display=user.role==="admin"?"":"none";
  $("adminAuditNav").style.display=user.role==="admin"?"":"none";if(user.role==="admin")loadUsers();
  loadDashboard();
 }
@@ -476,10 +490,13 @@ async function deleteStudent(id){if(!currentUser||currentUser.role!=="admin"){al
 async function loadStudents(){try{const d=await api("/students");studentCache=d.santri||[];renderStudents();$("totalSantri").textContent=studentCache.filter(s=>Number(s.aktif)===1||s.aktif===true).length}catch{$("studentRows").innerHTML='<tr><td colspan="4" class="empty">Data santri tidak dapat dimuat.</td></tr>'}return studentCache}
 function renderSchedule(items){
  const priority=["Ngaji Pagi","Sholat Dhuha","Ngaji Amm","Belajar/Musyawarah"],norm=v=>String(v||"").trim().toLocaleLowerCase("id").replace(/\s+/g," ");
- const core=new Set(items.map(x=>priority.find(n=>norm(n)===norm(x.kegiatan))).filter(Boolean));
- $("dCore").textContent=core.size;
- $("jadwalCount").textContent="Agenda rutin · "+items.length+" baris jadwal";
- $("allSchedule").innerHTML=items.length?items.map(x=>{const holiday=String(x.pengajar||"").trim().toUpperCase()==="LIBUR";return '<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+(holiday?'<b class="day-tag">LIBUR</b>':esc(x.pengajar?("Pengajar: "+x.pengajar):"")+(x.imam?((x.pengajar?" · ":"")+"Imam: "+x.imam):"")+(Number(x.id)===4?" · Peserta: semua santri":""))+'</small></div><span class="day-tag">'+esc(x.hari||"—")+'</span></div>'}).join(""):'<div class="empty">Belum ada jadwal terdaftar.</div>'}
+ const core=new Set(items.map(x=>priority.find(n=>norm(n)===norm(x.kegiatan))).filter(Boolean));$("dCore").textContent=core.size;
+ $("jadwalCount").textContent="Agenda rutin · "+items.filter(x=>x.hari_nomor).length+" baris jadwal";
+ const activities=[...new Map(items.map(x=>[Number(x.id),{id:Number(x.id),name:x.kegiatan}])).values()].filter(x=>x.id&&x.name).sort((a,b)=>a.name.localeCompare(b.name,"id"));
+ const select=$("scheduleActivity"),selected=select.value;select.innerHTML=activities.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");if(activities.some(x=>String(x.id)===selected))select.value=selected;
+ const admin=currentUser?.role==="admin",rows=items.filter(x=>x.hari_nomor);
+ $("allSchedule").innerHTML=rows.length?rows.map(x=>{const holiday=String(x.pengajar||"").trim().toUpperCase()==="LIBUR";return '<div class="item"><div class="time">'+esc((x.mulai||"")+" – "+(x.selesai||""))+'</div><div class="info"><strong>'+esc(x.kegiatan)+'</strong><small>'+(holiday?'<b class="day-tag">LIBUR</b>':esc(x.pengajar?("Pengajar: "+x.pengajar):"")+(x.imam?((x.pengajar?" · ":"")+"Imam: "+x.imam):""))+'</small></div><span class="day-tag">'+esc(x.hari||"—")+'</span>'+(admin?'<button class="secondary schedule-edit-action" type="button" data-activity-id="'+Number(x.id)+'" data-weekday="'+Number(x.hari_nomor)+'" data-start="'+esc(x.mulai||"") +'" data-end="'+esc(x.selesai||"") +'" data-instructor="'+esc(x.pengajar||"") +'" data-imam="'+esc(x.imam||"") +'">✎ Edit</button>':"")+'</div>'}).join(""):'<div class="empty">Belum ada jadwal terdaftar.</div>';
+}
 function renderTodaySchedule(){
  const panel=$("todaySchedulePanel"),list=$("dSchedule"),label=$("dNext");
  if(!currentUser||!Array.isArray(dashboardScheduleCache)){if(panel)panel.hidden=true;return}
@@ -504,6 +521,11 @@ function renderTodaySchedule(){
  }).join(""):'<div class="empty">Tidak ada jadwal kegiatan hari ini.</div>';
 }
 async function loadSchedule(){try{const d=await api("/activities");if(d.status!=="ok")throw 0;renderSchedule(d.jadwal);return d.jadwal}catch{$("allSchedule").innerHTML='<div class="empty">Jadwal tidak dapat dimuat. Muat ulang halaman atau masuk kembali.</div>';return[]}}
+function resetScheduleEditor(){ $("scheduleEditorForm").reset();$("scheduleEditorMode").value="create";$("scheduleEditorTitle").textContent="Tambah Jadwal Manual";$("scheduleSaveButton").textContent="Simpan Jadwal";$("scheduleCancelEdit").hidden=true;$("scheduleEditorMessage").textContent="";$("scheduleActivity").disabled=false; }
+function editScheduleFromButton(button){if(currentUser?.role!=="admin")return;$("scheduleEditorMode").value="update_schedule";$("scheduleEditorTitle").textContent="Edit Jadwal Manual";$("scheduleActivity").value=button.dataset.activityId;$("scheduleActivity").disabled=true;$("scheduleWeekday").value=button.dataset.weekday;$("scheduleStart").value=button.dataset.start;$("scheduleEnd").value=button.dataset.end;$("scheduleInstructor").value=button.dataset.instructor;$("scheduleImam").value=button.dataset.imam;$("scheduleSaveButton").textContent="Simpan Perubahan";$("scheduleCancelEdit").hidden=false;$("scheduleEditorMessage").textContent="Mode edit jadwal";$("adminScheduleEditor").scrollIntoView({behavior:"smooth",block:"start"});}
+$("allSchedule").addEventListener("click",e=>{const b=e.target.closest(".schedule-edit-action");if(b)editScheduleFromButton(b)});
+$("scheduleCancelEdit").addEventListener("click",resetScheduleEditor);
+$("scheduleEditorForm").addEventListener("submit",async e=>{e.preventDefault();if(currentUser?.role!=="admin"){alert("Hanya Admin yang dapat mengubah jadwal.");return}const mode=$("scheduleEditorMode").value,operation=mode==="update_schedule"?"update_schedule":"create_schedule",payload={operation,activity_id:Number($("scheduleActivity").value),weekday:Number($("scheduleWeekday").value),start_time:$("scheduleStart").value,end_time:$("scheduleEnd").value,instructor:$("scheduleInstructor").value.trim(),imam:$("scheduleImam").value.trim()},msg=$("scheduleEditorMessage"),save=$("scheduleSaveButton");if(!payload.activity_id||!payload.start_time||!payload.end_time||payload.start_time>=payload.end_time){msg.textContent="Periksa kegiatan dan rentang jam.";return}save.disabled=true;msg.textContent="Menyiapkan konfirmasi…";try{const prepared=await api("/schedule/prepare",{method:"POST",body:JSON.stringify(payload)}),p=prepared.pending;if(!p)throw new Error("Konfirmasi jadwal tidak berhasil disiapkan.");const days={1:"Senin",2:"Selasa",3:"Rabu",4:"Kamis",5:"Jumat",6:"Sabtu",7:"Minggu"},summary=(operation==="create_schedule"?"Tambah":"Ubah")+" jadwal "+p.activity_name+"?\nHari: "+days[p.weekday]+"\nJam: "+p.start_time+"–"+p.end_time+"\nPengajar: "+(p.instructor||"-")+"\nImam: "+(p.imam||"-")+"\n\nSimpan perubahan ini?";if(!confirm(summary)){msg.textContent="Dibatalkan. Tidak ada perubahan disimpan.";return}const result=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...p,confirmed:true})});msg.textContent=result.pesan||"Jadwal berhasil disimpan.";await loadDashboard();resetScheduleEditor()}catch(err){msg.textContent="Gagal: "+err.message}finally{save.disabled=false}});
 
 /* ===== Beranda (data asli dari API) ===== */
 async function loadDashboard(){
