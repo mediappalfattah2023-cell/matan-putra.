@@ -6,9 +6,6 @@
 <meta name="theme-color" content="#06291C" id="metaTheme">
 <link rel="icon" type="image/svg+xml" href="brand-icon.svg">
 <title>Matan Putra | Sistem Kedisiplinan Santri</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>try{var t=localStorage.getItem("matan_theme")||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{--bg:#070b09;--card:rgba(17,27,22,.74);--deep:#12301f;--line:rgba(110,220,165,.14);--text:#e9f2ed;--muted:#8fa89c;--ac:#3ddc97;--ac-ink:#03231a;--gold:#d8b46a;--danger:#ff8f84;--shadow:0 14px 40px -22px #000;--f:'Plus Jakarta Sans',system-ui,sans-serif;--nav:78px}
@@ -373,7 +370,7 @@ function toggleTheme(e){const next=document.documentElement.dataset.theme==="dar
  tr.ready.then(()=>{const r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));document.documentElement.animate({clipPath:["circle(0px at "+x+"px "+y+"px)","circle("+r+"px at "+x+"px "+y+"px)"]},{duration:600,easing:"ease-in-out",pseudoElement:"::view-transition-new(root)"})}).catch(()=>{})}
 paintTheme(document.documentElement.dataset.theme);
 const hideLoader=()=>$("loader").classList.add("done");
-addEventListener("load",()=>setTimeout(hideLoader,700));setTimeout(hideLoader,2500);
+addEventListener("load",()=>setTimeout(hideLoader,250));setTimeout(hideLoader,1200);
 
 /* ===== API & login ===== */
 async function api(path,options={}){const h={"Content-Type":"application/json",...(options.headers||{})};if(authToken)h.Authorization="Bearer "+authToken;
