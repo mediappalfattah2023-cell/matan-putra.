@@ -965,15 +965,17 @@ document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("cli
   ar:{"Pengaturan Sistem":"إعدادات النظام","Preferensi Tampilan Aplikasi":"تفضيلات مظهر التطبيق","Ukuran teks aplikasi":"حجم نص التطبيق","Bahasa aplikasi":"لغة التطبيق","Kecil":"صغير","Sedang":"متوسط","Besar":"كبير","Pengaturan":"الإعدادات","Beranda":"الرئيسية","Data Santri":"بيانات الطلاب","Absensi":"الحضور","Jadwal Kegiatan":"جدول الأنشطة","Poin Kedisiplinan":"نقاط الانضباط","Laporan":"التقارير","Notifikasi":"الإشعارات","Info Aplikasi":"معلومات التطبيق","Profil Saya":"ملفي الشخصي","Keluar":"تسجيل الخروج","Simpan profil":"حفظ الملف الشخصي","Muat ulang":"تحديث","Ringkasan hari ini":"ملخص اليوم","Total santri aktif":"إجمالي الطلاب النشطين","Tandai dibaca":"تحديد كمقروء"},
   jv:{"Pengaturan Sistem":"Pangaturan Sistem","Preferensi Tampilan Aplikasi":"Pangaturan Tampilan Aplikasi","Ukuran teks aplikasi":"Ukuran tulisan aplikasi","Bahasa aplikasi":"Basa aplikasi","Kecil":"Cilik","Sedang":"Sedheng","Besar":"Gedhe","Pengaturan":"Pangaturan","Beranda":"Ngarep","Data Santri":"Data Santri","Absensi":"Presensi","Jadwal Kegiatan":"Jadwal Kegiatan","Poin Kedisiplinan":"Poin Kedisiplinan","Laporan":"Laporan","Notifikasi":"Kabar","Info Aplikasi":"Info Aplikasi","Profil Saya":"Profil Kula","Keluar":"Metu","Simpan profil":"Simpen profil","Muat ulang":"Muat maneh","Ringkasan hari ini":"Ringkesan dina iki","Total santri aktif":"Cacah santri aktif","Tandai dibaca":"Tandhani wis diwaca"}
  };
- let originalTexts=[];
+ let originalTexts=[];const knownTextNodes=new WeakSet();let activeLanguage="id";
+ function captureTextNodes(root){
+  if(root.nodeType===Node.TEXT_NODE){if(root.nodeValue.trim()&&!knownTextNodes.has(root)){knownTextNodes.add(root);originalTexts.push([root,root.nodeValue])}return}
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=walker.nextNode()))if(n.nodeValue.trim()&&!knownTextNodes.has(n)){knownTextNodes.add(n);originalTexts.push([n,n.nodeValue])}
+ }
  function applyLanguage(code){
+  activeLanguage=code;
   const dict=dictionaries[code]||{};
   document.documentElement.lang=code==="jv"?"jv":code;
   document.documentElement.dir=code==="ar"?"rtl":"ltr";
-  if(!originalTexts.length){
-   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-   let n;while((n=walker.nextNode())){if(n.nodeValue.trim())originalTexts.push([n,n.nodeValue])}
-  }
+  captureTextNodes(document.body);
   for(const [node,original] of originalTexts){
    if(!node.isConnected)continue;
    const trimmed=original.trim();
@@ -1001,6 +1003,11 @@ document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("cli
  if(sizeEl)sizeEl.addEventListener("change",apply);
  if(langEl)langEl.addEventListener("change",apply);
  apply();
+ const textObserver=new MutationObserver(records=>{
+  let found=false;for(const record of records)for(const node of record.addedNodes){const before=originalTexts.length;captureTextNodes(node);if(originalTexts.length!==before)found=true}
+  if(found)applyLanguage(activeLanguage);
+ });
+ textObserver.observe(document.body,{childList:true,subtree:true});
 })();
 
 restoreSession();
