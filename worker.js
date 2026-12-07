@@ -463,6 +463,11 @@ async function handle(request, env) {
         const shift = (iso,n) => { const d=new Date(iso+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
         const dateMatches = [...message.matchAll(/\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})\b|\b(\d{4})-(\d{2})-(\d{2})\b/g)];
         const parsedDates = dateMatches.map(m => m[4] ? m[4]+"-"+m[5]+"-"+m[6] : m[3]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0")).filter(validDate);
+        const monthNames={januari:"01",februari:"02",maret:"03",april:"04",mei:"05",juni:"06",juli:"07",agustus:"08",september:"09",oktober:"10",november:"11",desember:"12"};
+        const monthRange=message.match(/\b(\d{1,2})\s*(?:sampai|s\/d|hingga|-)\s*(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)(?:\s+(\d{4}))?\b/i);
+        if(monthRange){const yr=monthRange[4]||today.slice(0,4),mo=monthNames[monthRange[3].toLocaleLowerCase("id-ID")];parsedDates.splice(0,parsedDates.length,yr+"-"+mo+"-"+String(monthRange[1]).padStart(2,"0"),yr+"-"+mo+"-"+String(monthRange[2]).padStart(2,"0"));}
+        else {const namedDates=[...message.matchAll(/\b(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)(?:\s+(\d{4}))?\b/gi)].map(m=>(m[3]||today.slice(0,4))+"-"+monthNames[m[2].toLocaleLowerCase("id-ID")]+"-"+String(m[1]).padStart(2,"0")).filter(validDate);if(namedDates.length)parsedDates.splice(0,parsedDates.length,...namedDates);}
+
         let from=today,to=today,periodLabel="hari ini";
         if (/\b(minggu ini|pekan ini)\b/i.test(message)) {
           const dow=new Date(today+"T00:00:00Z").getUTCDay();
@@ -495,7 +500,7 @@ async function handle(request, env) {
         const totalPoints=pointRows.results.reduce((n,r)=>n+Number(r.poin||0),0);
         const totalRemainder=pointRows.results.reduce((n,r)=>n+Number(r.sisa_alpa||0),0);
         const detail=records.results.length?records.results.map(r=>"- "+r.tanggal+" | "+r.kegiatan+" | "+(labels[r.status]||r.status)+(r.note?" | Catatan: "+r.note:"")).join("\n"):"Belum ada catatan absensi pada rentang ini.";
-        const absentActivities=pointRows.results.map(r=>"- "+r.kegiatan+": "+Number(r.total_alpa)+" alpa").join("\n")||"Tidak ada alpa tercatat sejak "+pointStart+".";
+        const absentActivities=pointRows.results.map(r=>"- "+r.kegiatan+": "+Number(r.total_alpa)+" alpa → "+Number(r.poin)+" poin (sisa "+Number(r.sisa_alpa)+" alpa)").join("\n")||"Tidak ada alpa tercatat sejak "+pointStart+".";
         const reply="REKAP SANTRI: "+student.name+"\nPeriode: "+periodLabel+" ("+from+" s.d. "+to+")\n\nRingkasan periode ini: Hadir "+count.present+", Alpa "+count.absent+", Izin "+count.permission+", Sakit "+count.sick+".\n\nRincian absensi:\n"+detail+"\n\nRincian alpa per kegiatan (sejak "+pointStart+"):\n"+absentActivities+"\n\nPoin saat ini: "+totalPoints+" poin; sisa alpa: "+totalRemainder+". Aturan yang tersimpan: "+conversion+" alpa pada kegiatan yang sama = 1 poin. Poin dihitung dari riwayat sejak tanggal mulai pengaturan.\nCatatan: hanya catatan yang tersimpan dihitung; absensi yang belum dicatat tidak dianggap hadir atau alpa.";
         return json({status:"ok",reply,pending:null});
       }
