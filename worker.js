@@ -1366,7 +1366,7 @@ async function handle(request, env) {
   }
 
   if (request.method === "POST" && path === "/students") {
-    if (!["admin", "pengurus"].includes(role)) return json({ status: "error", pesan: "Tidak memiliki izin mengelola data santri." }, 403);
+    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat menambahkan santri." }, 403);
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
     const name = String(body.nama || "").trim().replace(/\s+/g, " ");
@@ -1376,6 +1376,23 @@ async function handle(request, env) {
     const inserted = await env.DB.prepare("INSERT INTO students (name, active) VALUES (?, 1)").bind(name).run();
     try { await audit(env, user.id, "student.create", { student_id: inserted.meta?.last_row_id, name }); } catch (error) { console.error("Audit student.create gagal:", error); }
     return json({ status: "ok", pesan: "Data santri berhasil ditambahkan.", id: inserted.meta?.last_row_id, nama: name }, 201);
+  }
+  if (request.method === "DELETE" && /^\\/students\\/\\d+$/.test(path)) {
+    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat menghapus permanen data santri." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "Konfirmasi penghapusan tidak valid." }, 400); }
+    const studentId = Number(path.split("/")[2]);
+    if (!Number.isSafeInteger(studentId) || studentId < 1) return json({ status: "error", pesan: "ID santri tidak valid." }, 400);
+    const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=?").bind(studentId).first();
+    if (!student) return json({ status: "error", pesan: "Santri tidak ditemukan." }, 404);
+    if (String(body.confirm_name || "").trim().toLocaleLowerCase("id-ID") !== student.name.trim().toLocaleLowerCase("id-ID")) return json({ status: "error", pesan: "Nama konfirmasi tidak cocok. Data tidak dihapus." }, 409);
+    const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE student_id=?").bind(studentId).first();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM attendance WHERE student_id=?").bind(studentId),
+      env.DB.prepare("DELETE FROM students WHERE id=?").bind(studentId)
+    ]);
+    try { await audit(env, user.id, "student.manual_deleted", { student_id: studentId, name: student.name, deleted_attendance: Number(count?.total || 0) }); } catch (error) { console.error("Audit student.manual_deleted gagal:", error); }
+    return json({ status: "ok", pesan: "Data santri dan seluruh riwayat absensinya berhasil dihapus permanen.", santri: student.name, deleted_attendance: Number(count?.total || 0) });
   }
   if (request.method === "POST" && path.startsWith("/students/") && path.endsWith("/status")) {
     if (!["admin", "pengurus"].includes(role)) return json({ status: "error", pesan: "Tidak memiliki izin mengelola data santri." }, 403);
