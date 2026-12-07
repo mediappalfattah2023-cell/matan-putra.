@@ -122,6 +122,21 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 .login-card #loginForm button.primary{animation:loginButtonShine 4s ease-in-out infinite!important}
 @keyframes btnSweep{0%{left:-60%}55%,100%{left:130%}}
 </style>
+<style>
+/* Ai Matan Putra — penyempurnaan panel percakapan */
+.ai-panel{height:min(900px,calc(100dvh - var(--nav) - 22px - env(safe-area-inset-bottom,0px)));}
+.ai-head{min-height:58px;touch-action:pan-y;user-select:none;cursor:grab;padding:10px 14px;}
+.ai-head-title{display:flex;align-items:center;gap:10px;min-width:0}.ai-head-title strong{font-size:15px;letter-spacing:.1px}
+.ai-drag-handle{width:30px;height:4px;border-radius:9px;background:var(--muted);opacity:.45;display:none}
+.ai-menu{width:min(280px,calc(100vw - 48px));}
+.ai-menu button{color:var(--text);font-weight:600;font-size:13px;padding:11px 10px}.ai-menu button:last-child{color:var(--danger)}
+.ai-messages{background-color:var(--bg);background-position:center;background-size:cover;background-repeat:no-repeat;}
+.ai-compose textarea{min-height:50px;max-height:96px;resize:none;}
+.ai-info-sheet{position:absolute;inset:0;z-index:60;background:#07130fc9;display:flex;align-items:center;justify-content:center;padding:18px;}
+.ai-info-sheet[hidden]{display:none}.ai-info-card{width:100%;max-height:82%;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 16px 45px #0007;color:var(--text)}
+.ai-info-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.ai-info-title strong{font-size:16px}.ai-info-title button{border:0;background:transparent;color:var(--muted);font-size:19px;padding:4px 8px}.ai-info-card h3{font-size:15px;margin:0 0 10px;color:var(--ac)}.ai-info-card p{font-size:13px;line-height:1.65;margin:0 0 10px;color:var(--text)}
+@media(max-width:700px){.ai-panel{left:8px;right:8px;bottom:calc(var(--nav) + 5px + env(safe-area-inset-bottom,0px));width:auto;height:calc(100dvh - var(--nav) - 16px - env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 12px)}.ai-head{min-height:62px;padding:10px 14px}.ai-drag-handle{display:block}.ai-compose textarea{min-height:48px;max-height:86px}.ai-messages{flex:1;min-height:0}}
+</style>
 </head>
 <body>
 <div id="bg" aria-hidden="true"><canvas id="fx"></canvas></div>
@@ -333,7 +348,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 <div id="aiWidget" style="display:none">
  <button id="aiFab" class="ai-fab" type="button" aria-label="Buka Ai Matan putra">✦</button>
  <section id="aiPanel" class="ai-panel" hidden aria-label="Ai Matan putra">
-  <div class="ai-head"><div><strong>Ai Matan putra</strong></div><div class="ai-head-actions"><div class="ai-more-wrap"><button class="ai-more" id="aiMore" type="button" aria-label="Menu percakapan" aria-expanded="false">⋮</button><div class="ai-menu" id="aiMoreMenu" hidden><small>Riwayat tersimpan · otomatis dibersihkan setiap 14 hari</small><button id="aiClear" type="button">Hapus percakapan / histori</button></div></div><button class="ai-close" id="aiClose" type="button" aria-label="Tutup">×</button></div></div>
+  <div class="ai-head" id="aiDragHeader"><div class="ai-head-title"><span class="ai-drag-handle" aria-hidden="true"></span><strong>Ai Matan Putra</strong></div><div class="ai-head-actions"><div class="ai-more-wrap"><button class="ai-more" id="aiMore" type="button" aria-label="Menu percakapan" aria-expanded="false">⋮</button><div class="ai-menu" id="aiMoreMenu" hidden><small>Riwayat tersimpan · otomatis dibersihkan setiap 14 hari</small><button id="aiInfo" type="button">Info Ai Matan Putra</button><button id="aiWallpaper" type="button">Ubah wallpaper percakapan</button><button id="aiWallpaperRemove" type="button">Hapus wallpaper</button><button id="aiClear" type="button">Hapus percakapan / histori</button></div></div></div></div><input id="aiWallpaperFile" type="file" accept="image/*" hidden><div class="ai-info-sheet" id="aiInfoSheet" hidden><div class="ai-info-card"><div class="ai-info-title"><strong id="aiInfoTitle">Info Ai Matan Putra</strong><button type="button" id="aiInfoClose" aria-label="Tutup info">✕</button></div><div id="aiInfoBody"></div></div></div>
   <div class="ai-messages" id="aiMessages" aria-live="polite"><div class="ai-bubble assistant">Assalamu'alaikum! Silakan tanya apa saja atau minta saya menyiapkan pencatatan absensi. Saya akan meminta konfirmasi sebelum menyimpan data.</div></div>
   <div class="ai-chips"><button type="button">Tampilkan rekap absensi hari ini</button><button type="button">Siapa saja yang tidak mengikuti ngaji pagi?</button><button type="button">Berapa jumlah santri yang hadir?</button></div>
   <form class="ai-compose" id="aiForm"><textarea id="aiInput" rows="2" maxlength="1200" autocomplete="off" placeholder="Tulis pesan..." aria-label="Pesan untuk AI" required></textarea><button class="ai-send" id="aiSend" type="submit" aria-label="Kirim">↑</button></form>
@@ -848,8 +863,20 @@ function aiBubble(role,text,persist=true){
  if(persist&&(role==="user"||role==="assistant")){aiTranscript.push({role,content});aiTranscript=aiTranscript.slice(-300);aiSaveHistory()}
  return el
 }
-function aiToggle(open){$("aiPanel").hidden=!open;$("aiFab").hidden=open;if(open)setTimeout(()=>$("aiInput").focus(),50)}
-$("aiFab").addEventListener("click",()=>aiToggle(true));$("aiClose").addEventListener("click",()=>aiToggle(false));
+function aiToggle(open){$("aiPanel").hidden=!open;$("aiFab").hidden=open;if(open){aiApplyWallpaper();$("aiMoreMenu").hidden=true;setTimeout(()=>$("aiInput").focus(),50)}else{$("aiMoreMenu").hidden=true;$("aiInfoSheet").hidden=true}}
+$("aiFab").addEventListener("click",()=>aiToggle(true));
+// Menu informasi menampilkan penjelasan yang sesuai dengan peran akun aktif.
+$("aiInfo").addEventListener("click",()=>{const role=currentUser&&currentUser.role==="admin"?"admin":"pengurus";const source=document.querySelector('[data-ai-role="'+role+'"]');$("aiInfoTitle").textContent=role==="admin"?"Info Ai Matan Putra · Admin":"Info Ai Matan Putra · Pengurus";$("aiInfoBody").innerHTML=source?source.innerHTML:"<p>Ai Matan Putra membantu aktivitas sesuai hak akses akun.</p>";$("aiMoreMenu").hidden=true;$("aiMore").setAttribute("aria-expanded","false");$("aiInfoSheet").hidden=false});
+$("aiInfoClose").addEventListener("click",()=>{$("aiInfoSheet").hidden=true});$("aiInfoSheet").addEventListener("click",e=>{if(e.target===$("aiInfoSheet"))$("aiInfoSheet").hidden=true});
+// Wallpaper hanya mengubah latar area pesan dan tersimpan pada perangkat akun ini.
+function aiWallpaperKey(){return "matan_ai_wallpaper_"+String(currentUser&&(currentUser.id??currentUser.username)||"")}
+function aiApplyWallpaper(){const key=aiWallpaperKey();let data="";try{data=localStorage.getItem(key)||""}catch{}$("aiMessages").style.backgroundImage=data?'linear-gradient(#ffffff18,#ffffff18),url("'+data+'")':"none"}
+$("aiWallpaper").addEventListener("click",()=>{$("aiMoreMenu").hidden=true;$("aiMore").setAttribute("aria-expanded","false");$("aiWallpaperFile").click()});
+$("aiWallpaperRemove").addEventListener("click",()=>{try{localStorage.removeItem(aiWallpaperKey())}catch{}aiApplyWallpaper();$("aiMoreMenu").hidden=true;$("aiMore").setAttribute("aria-expanded","false")});
+$("aiWallpaperFile").addEventListener("change",e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(!file.type.startsWith("image/")||file.size>1800000){alert("Pilih gambar maksimal 1,8 MB.");e.target.value="";return}const reader=new FileReader();reader.onload=()=>{try{localStorage.setItem(aiWallpaperKey(),String(reader.result));aiApplyWallpaper()}catch{alert("Gambar terlalu besar untuk disimpan. Pilih gambar yang lebih kecil.")}};reader.readAsDataURL(file);e.target.value=""});
+// Tarik ke bawah dari bilah judul untuk menutup panel; kolom pesan tetap bisa digulir normal.
+let aiDragStartY=null;const aiHeader=$("aiDragHeader");aiHeader.addEventListener("touchstart",e=>{if(e.touches.length===1)aiDragStartY=e.touches[0].clientY},{passive:true});aiHeader.addEventListener("touchend",e=>{if(aiDragStartY===null)return;const delta=e.changedTouches[0].clientY-aiDragStartY;aiDragStartY=null;if(delta>75)aiToggle(false)},{passive:true});
+
 const aiStatus=s=>({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[s]||s;
 function aiShowConfirmation(pending){
  aiPending=pending;const actionPending=pending;const op=pending.operation,card=document.createElement("div");card.className="ai-confirm";
