@@ -777,7 +777,7 @@ async function handle(request, env) {
       "Untuk mengubah pengaturan aplikasi, action berisi operation=update_setting, setting_key dan setting_value. Hanya Admin yang boleh melakukannya.",
       "Untuk membuat akun, action berisi operation=create_user, username, display_name, role (admin atau pengurus). Jangan meminta atau mengeluarkan kata sandi; server akan membuat kata sandi sementara.",
       "Untuk memblokir atau membuka blokir akun pengurus, action berisi operation=set_user_status, username, active (false untuk blokir, true untuk buka blokir). Hanya Admin.",
-      "Untuk mengubah jadwal, action berisi operation=update_schedule, activity_name, weekday (1 Senin sampai 7 Minggu), start_time, end_time, instructor, imam. Hanya Admin.",
+      "Untuk membuat jadwal baru pada kegiatan yang sudah ada, gunakan operation=create_schedule dengan activity_name, weekday, start_time, end_time, instructor, imam. Untuk menghapus jadwal satu hari gunakan operation=delete_schedule dengan activity_name dan weekday. Untuk mengubah jadwal gunakan operation=update_schedule. Ketiganya hanya untuk Admin.",
       "Untuk pencatatan atau koreksi absensi satu santri, action berisi operation=upsert, student_name, activity_name, attendance_date, status, note. Untuk penghapusan absensi yang diminta jelas, action berisi operation=delete, student_name, activity_name, attendance_date.",
       "Untuk pencatatan absensi lewat percakapan: jika pengguna menyebut satu atau beberapa nama santri yang tidak ikut/tidak hadir pada kegiatan (misalnya: \"Adit tidak ikut Dhuha\"), gunakan action operation=batch_attendance_partial dengan absent_student_names hanya berisi nama yang secara eksplisit disebut tidak hadir, activity_name, dan attendance_date opsional. Operasi ini hanya mencatat santri yang disebut tidak hadir; JANGAN menganggap santri lain hadir dan JANGAN mengubah catatan santri lain. Gunakan operation=batch_attendance (rekap seluruh santri aktif) hanya jika pengguna secara jelas meminta rekap lengkap/seluruh santri ATAU menyatakan semua hadir/semuanya masuk/tidak ada yang tidak hadir DAN tidak ada daftar/nama santri yang secara eksplisit disebut tidak hadir dalam pesan yang sama. Jika satu pesan memuat daftar santri tidak hadir sekaligus kalimat umum seperti \"semuanya hadir\", \"semua ikut\", atau \"semua masuk\", anggap informasi bertentangan: action wajib null dan tanyakan klarifikasi; jangan memilih salah satu, jangan membuat rekap, dan jangan mengubah data. Jika percakapan sebelumnya sudah menyebut nama kegiatan dan pengguna menjawab bahwa semua masuk atau tidak ada yang tidak hadir, gunakan nama kegiatan dari konteks percakapan dan buat rekap semua santri berstatus present, kecuali masih ada nama yang secara eksplisit disebut tidak hadir. Jangan menjawab bahwa absensi sudah dicatat jika action tidak menghasilkan pending; jangan pernah mengklaim tersimpan sebelum pengguna menekan tombol konfirmasi dan server mengembalikan sukses. Untuk koreksi satu catatan yang jelas gunakan operation=upsert. Pertanyaan informasi/riwayat tanpa permintaan pencatatan wajib action null.",
       "Jangan pernah menyimpan atau menghapus sendiri; semua action hanya usulan untuk dikonfirmasi pengguna. Penghapusan wajib menyebut santri, kegiatan, dan tanggal. Rekap batch wajib menampilkan seluruh hitungan dan daftar nama tidak hadir untuk dikonfirmasi sebelum disimpan.",
@@ -841,8 +841,8 @@ async function handle(request, env) {
         }
       }
       const a = parsed?.action;
-      if (!pending && a && typeof a === "object" && ["update_setting","create_user","set_user_status","update_schedule"].includes(String(a.operation||""))) {
-        if (role !== "admin" && ["update_setting","create_user","set_user_status","update_schedule"].includes(String(a.operation||""))) {
+      if (!pending && a && typeof a === "object" && ["update_setting","create_user","set_user_status","update_schedule","create_schedule","delete_schedule"].includes(String(a.operation||""))) {
+        if (role !== "admin" && ["update_setting","create_user","set_user_status","update_schedule","create_schedule","delete_schedule"].includes(String(a.operation||""))) {
           parsed.reply = "Maaf, tindakan ini hanya dapat dilakukan oleh Admin.";
         } else if (a.operation === "update_setting") {
           const allowed = ["start_date","absence_conversion","report_period_days","point_calculation","absence_carry_forward"];
@@ -868,6 +868,24 @@ async function handle(request, env) {
             else if (target.role!=="pengurus" || target.id===user.id) parsed.reply="Demi keamanan, AI hanya dapat mengubah status akun Pengurus lain, bukan akun Admin atau akun sendiri.";
             else if ((target.active===1)===active) parsed.reply=active?"Akun tersebut sudah aktif.":"Akun tersebut sudah diblokir.";
             else { pending={operation:"set_user_status",user_id:target.id,username:target.auth_subject,display_name:target.display_name,active}; parsed.reply="Periksa konfirmasi perubahan status akun Pengurus."; }
+          }
+        } else if (a.operation === "create_schedule" || a.operation === "delete_schedule") {
+          const activityName=String(a.activity_name||"").trim(), weekday=Number(a.weekday);
+          const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(activityName).first();
+          const cols=await env.DB.prepare("PRAGMA table_info(activity_schedule)").all(), names=new Set(cols.results.map(x=>x.name));
+          if (!activity || !Number.isInteger(weekday) || weekday<1 || weekday>7 || !["activity_id","weekday","instructor","imam"].every(x=>names.has(x))) parsed.reply="Kegiatan, hari, atau struktur tabel jadwal belum valid. Tidak ada perubahan.";
+          else if (a.operation === "create_schedule") {
+            const start=String(a.start_time||""), end=String(a.end_time||"");
+            if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(end) || start>=end) parsed.reply="Jam mulai dan selesai tidak valid.";
+            else {
+              const exists=await env.DB.prepare("SELECT rowid FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activity.id,weekday).first();
+              if (exists) parsed.reply="Jadwal pada hari itu sudah ada. Gunakan perintah ubah jadwal.";
+              else { pending={operation:"create_schedule",activity_id:activity.id,activity_name:activity.name,weekday,start_time:start,end_time:end,instructor:String(a.instructor||"").trim().slice(0,100),imam:String(a.imam||"").trim().slice(0,100)}; parsed.reply="Periksa konfirmasi pembuatan jadwal baru sebelum disimpan."; }
+            }
+          } else {
+            const exists=await env.DB.prepare("SELECT rowid FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activity.id,weekday).first();
+            if (!exists) parsed.reply="Jadwal pada hari itu tidak ditemukan.";
+            else { pending={operation:"delete_schedule",activity_id:activity.id,activity_name:activity.name,weekday}; parsed.reply="Periksa konfirmasi penghapusan jadwal sebelum dihapus."; }
           }
         } else if (a.operation === "update_schedule") {
           const activityName=String(a.activity_name||"").trim(), weekday=Number(a.weekday);
@@ -1031,6 +1049,39 @@ async function handle(request, env) {
       if(verify?.active!==(active?1:0)) return json({status:"error",pesan:"Status akun belum terverifikasi."},500);
       try{await audit(env,user.id,active?"user.ai_unblock":"user.ai_block",{username:target.auth_subject});}catch(e){console.error(e)}
       return json({status:"ok",pesan:active?"Akun Pengurus berhasil dibuka blokirnya.":"Akun Pengurus berhasil diblokir.",username:target.auth_subject});
+    }
+    if (operation === "create_schedule") {
+      if (role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh membuat jadwal."},403);
+      const activityId=Number(body.activity_id), weekday=Number(body.weekday), start=String(body.start_time||""), end=String(body.end_time||"");
+      if(!Number.isSafeInteger(activityId)||activityId<1||!Number.isInteger(weekday)||weekday<1||weekday>7||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[5]\d$/.test(end)||start>=end) return json({status:"error",pesan:"Data jadwal baru tidak valid."},400);
+      const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activityId).first();
+      const exists=await env.DB.prepare("SELECT rowid FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activityId,weekday).first();
+      if(!activity) return json({status:"error",pesan:"Kegiatan tidak ditemukan atau nonaktif."},404);
+      if(exists) return json({status:"error",pesan:"Jadwal pada hari itu sudah ada. Gunakan ubah jadwal."},409);
+      const cols=await env.DB.prepare("PRAGMA table_info(activity_schedule)").all(), names=new Set(cols.results.map(x=>x.name));
+      const activityCols=await env.DB.prepare("PRAGMA table_info(activities)").all(), activityNames=new Set(activityCols.results.map(x=>x.name));
+      if(!["activity_id","weekday","instructor","imam"].every(x=>names.has(x))||!["start_time","end_time"].every(x=>activityNames.has(x))) return json({status:"error",pesan:"Struktur tabel jadwal tidak cocok."},409);
+      const instructor=String(body.instructor||"").trim().slice(0,100), imam=String(body.imam||"").trim().slice(0,100);
+      await env.DB.prepare("INSERT INTO activity_schedule(activity_id,weekday,instructor,imam) VALUES(?,?,?,?)").bind(activityId,weekday,instructor,imam).run();
+      await env.DB.prepare("UPDATE activities SET start_time=?,end_time=? WHERE id=?").bind(start,end,activityId).run();
+      const verify=await env.DB.prepare("SELECT a.start_time,a.end_time,s.instructor,s.imam FROM activities a JOIN activity_schedule s ON s.activity_id=a.id WHERE a.id=? AND s.weekday=?").bind(activityId,weekday).first();
+      if(!verify||verify.start_time!==start||verify.end_time!==end||verify.instructor!==instructor||verify.imam!==imam) return json({status:"error",pesan:"Pembuatan jadwal belum terverifikasi."},500);
+      try{await audit(env,user.id,"schedule.ai_created",{activity_id:activityId,weekday});}catch(e){console.error(e)}
+      return json({status:"ok",pesan:"Jadwal baru berhasil dibuat dan diverifikasi.",kegiatan:activity.name,hari:weekday,mulai:start,selesai:end});
+    }
+    if (operation === "delete_schedule") {
+      if (role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh menghapus jadwal."},403);
+      const activityId=Number(body.activity_id), weekday=Number(body.weekday);
+      if(!Number.isSafeInteger(activityId)||activityId<1||!Number.isInteger(weekday)||weekday<1||weekday>7) return json({status:"error",pesan:"Kegiatan atau hari jadwal tidak valid."},400);
+      const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE id=?").bind(activityId).first();
+      if(!activity) return json({status:"error",pesan:"Kegiatan tidak ditemukan."},404);
+      const exists=await env.DB.prepare("SELECT rowid FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activityId,weekday).first();
+      if(!exists) return json({status:"error",pesan:"Jadwal pada hari itu tidak ditemukan."},404);
+      await env.DB.prepare("DELETE FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activityId,weekday).run();
+      const verify=await env.DB.prepare("SELECT rowid FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activityId,weekday).first();
+      if(verify) return json({status:"error",pesan:"Penghapusan jadwal belum terverifikasi."},500);
+      try{await audit(env,user.id,"schedule.ai_deleted",{activity_id:activityId,weekday});}catch(e){console.error(e)}
+      return json({status:"ok",pesan:"Jadwal berhasil dihapus.",kegiatan:activity.name,hari:weekday});
     }
     if (operation === "update_schedule") {
       if(role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah jadwal."},403);
