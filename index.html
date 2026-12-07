@@ -165,6 +165,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
     <button type="button" onclick="showPage('jadwal')"><span>▤</span>Jadwal Kegiatan</button>
     <div class="nav-label">Monitoring</div>
     <button type="button" onclick="showPage('poin')"><span>◇</span>Poin Kedisiplinan</button>
+     <button type="button" id="adminAuditNav" style="display:none" onclick="showPage('audit')"><span>▤</span>Riwayat Aktivitas</button>
     <button type="button" onclick="showPage('laporan')"><span>▥</span>Laporan</button>
     <div class="nav-label">Pengaturan</div>
     <button type="button" onclick="showPage('pengaturan')"><span>⚙</span>Pengaturan</button>
@@ -238,7 +239,19 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
   <div id="reportList" class="list"><div class="empty">Memuat periode laporan...</div></div>
  </section>
 
- <section class="page" id="profil">
+ <section class="page" id="audit">
+   <div class="section-head"><div><h2>Riwayat Aktivitas</h2><p>Catatan tindakan akun di sistem. Halaman ini hanya tersedia untuk Admin.</p></div><button class="secondary" type="button" onclick="loadAuditLogs()">Muat ulang</button></div>
+   <div class="panel"><div class="form-grid" style="align-items:end">
+    <label class="fld full">Filter aktivitas (nama aksi persis, opsional)<input id="auditActionFilter" maxlength="100" placeholder="Contoh: attendance.upsert"></label>
+    <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" type="button" onclick="applyAuditFilter()">Terapkan filter</button><button class="secondary" type="button" onclick="clearAuditFilter()">Hapus filter</button><span id="auditStatus" class="muted" role="status" style="align-self:center;font-size:12px"></span></div>
+   </div></div>
+   <div class="panel"><div class="ptitle"><h3 id="auditCount">Riwayat terbaru</h3><span id="auditPageLabel">Halaman 1</span></div>
+    <div class="table-wrap"><table style="min-width:680px"><thead><tr><th>Waktu</th><th>Pengguna</th><th>Aktivitas</th><th>Rincian</th></tr></thead><tbody id="auditRows"><tr><td colspan="4" class="empty">Memuat riwayat...</td></tr></tbody></table></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px"><button class="secondary" id="auditPrev" type="button" onclick="changeAuditPage(-1)" disabled>Sebelumnya</button><button class="secondary" id="auditNext" type="button" onclick="changeAuditPage(1)" disabled>Berikutnya</button></div>
+   </div>
+  </section>
+
+  <section class="page" id="profil">
   <div class="section-head"><div><h2>Pengaturan Profil</h2><p>Kelola identitas dan tampilan profil akun Anda</p></div></div>
   <div class="panel profile-panel">
    <div class="pa-wrap"><img class="profile-avatar" id="profileAvatar" alt="Foto profil" hidden><div class="profile-avatar" id="profileAvatarFallback">U</div><label class="secondary" for="profilePhotoInput" style="cursor:pointer;font-size:12px">＋ Ganti foto</label><input id="profilePhotoInput" type="file" accept="image/*" hidden><small class="muted">JPG, PNG, atau WebP · maks. 3 MB</small></div>
@@ -360,7 +373,8 @@ function setAuthenticated(user){
  $("userLabel").textContent=name+" · "+roleName(user);$("profileName").textContent=name;$("profileRole").textContent=roleName(user)+(job?" · "+job:"");
  $("profileDisplayName").value=name;$("profileJobTitle").value=job;$("profileAvatarFallback").textContent=name.charAt(0).toUpperCase();
  loadProfilePhoto();renderNotifications();
- $("adminAccountManagement").style.display=user.role==="admin"?"":"none";if(user.role==="admin")loadUsers();
+ $("adminAccountManagement").style.display=user.role==="admin"?"":"none";
+ $("adminAuditNav").style.display=user.role==="admin"?"":"none";if(user.role==="admin")loadUsers();
  loadDashboard();
 }
 async function restoreSession(){if(!authToken)return;try{const d=await api("/me");setAuthenticated(d.user)}catch{localStorage.removeItem("matan_token");authToken=""}}
@@ -374,15 +388,16 @@ $("setupForm").addEventListener("submit",async e=>{e.preventDefault();showAuthEr
  const res=await r.json().catch(()=>({}));if(!r.ok)throw new Error(res.pesan||"Setup gagal.");$("setupForm").reset();$("toggleSetup").click();$("loginUsername").value=username;showAuthError("Akun Admin berhasil dibuat. Silakan masuk.")}catch(err){showAuthError(err.message)}});
 
 /* ===== Navigasi ===== */
-const TITLES={dashboard:"Beranda",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",profil:"Profil Saya",monitoring:"Monitoring",notifikasi:"Notifikasi",info:"Info Aplikasi",pengaturan:"Pengaturan"};
+const TITLES={dashboard:"Beranda",santri:"Data Santri",absensi:"Absensi",jadwal:"Jadwal Kegiatan",poin:"Poin Kedisiplinan",laporan:"Laporan",audit:"Riwayat Aktivitas",profil:"Profil Saya",monitoring:"Monitoring",notifikasi:"Notifikasi",info:"Info Aplikasi",pengaturan:"Pengaturan"};
 function showPage(id,_b,fromHistory=false){
  if(!$(id)||!TITLES[id])return;
+  if(id==="audit"&&currentUser?.role!=="admin"){alert("Hanya Admin yang dapat membuka riwayat aktivitas.");return;}
  if(!fromHistory){try{history.pushState({matanPage:id},"","#"+id)}catch{}}
  document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));
  $("pageTitle").textContent=TITLES[id];
  document.querySelectorAll(".bottom-nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));
  closeMoreMenu();scrollTo({top:0});
- if(id==="dashboard")loadDashboard();if(id==="laporan")loadReports();if(id==="poin")loadPoints();
+ if(id==="dashboard")loadDashboard();if(id==="laporan")loadReports();if(id==="poin")loadPoints();if(id==="audit")loadAuditLogs();
  if(id==="absensi"){loadAttendanceOptions("attendance");loadAttendanceHistory()}if(id==="monitoring")loadAttendanceOptions("monitor");
 }
 function toggleMoreMenu(e){e?.stopPropagation();const m=$("moreMenu");m.hidden=!m.hidden;document.querySelector(".more-btn").setAttribute("aria-expanded",String(!m.hidden))}
@@ -724,6 +739,38 @@ async function setOfficerBlocked(id,active){if(!confirm("Yakin ingin "+(active?"
  try{const d=await api("/users/"+id+"/status",{method:"POST",body:JSON.stringify({active:!active})});$("officerMessage").textContent=d.pesan||"Status akun diperbarui.";await loadUsers()}catch(e){alert("Status akun gagal diubah: "+e.message)}}
 $("createOfficerForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentUser||currentUser.role!=="admin")return;const btn=$("createOfficerButton"),msg=$("officerMessage");btn.disabled=true;msg.textContent="Membuat akun...";
  try{const d=await api("/users",{method:"POST",body:JSON.stringify({username:$("officerUsername").value.trim().toLowerCase(),display_name:$("officerName").value.trim(),password:$("officerPassword").value,role:"pengurus"})});msg.textContent=d.pesan||"Akun pengurus berhasil dibuat.";e.target.reset();await loadUsers()}catch(err){msg.textContent="Gagal membuat akun: "+err.message}finally{btn.disabled=false}});
+
+/* ===== Riwayat aktivitas Admin ===== */
+let auditOffset=0,auditTotal=0,auditAction="";
+const AUDIT_LIMIT=50;
+function auditTime(value){if(!value)return "—";const d=new Date(String(value).replace(" ","T")+"Z");return Number.isNaN(d.getTime())?String(value):d.toLocaleString("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"})}
+async function loadAuditLogs(){
+ if(!currentUser||currentUser.role!=="admin")return;
+ const rows=$("auditRows"),status=$("auditStatus");
+ rows.innerHTML='<tr><td colspan="4" class="empty">Memuat riwayat aktivitas...</td></tr>';status.textContent="Mengambil data...";
+ $("auditPrev").disabled=true;$("auditNext").disabled=true;
+ try{
+  const params=new URLSearchParams({limit:String(AUDIT_LIMIT),offset:String(auditOffset)});
+  if(auditAction)params.set("action",auditAction);
+  const d=await api("/audit-logs?"+params.toString());
+  const items=Array.isArray(d.riwayat)?d.riwayat:[];
+  auditTotal=Number(d.total)||0;
+  $("auditCount").textContent=auditTotal+" catatan aktivitas";
+  $("auditPageLabel").textContent="Halaman "+(Math.floor(auditOffset/AUDIT_LIMIT)+1);
+  rows.innerHTML=items.length?items.map(x=>{
+   const details=JSON.stringify(x.details??{},null,2);
+   const actor=(x.actor_name||"Akun tidak tersedia")+(x.actor_role?" ("+(x.actor_role==="admin"?"Admin":"Pengurus")+")":"");
+   return '<tr><td>'+esc(auditTime(x.created_at))+'</td><td>'+esc(actor)+'</td><td><b>'+esc(x.action||"—")+'</b><small class="muted" style="display:block">ID '+esc(x.id)+'</small></td><td><details><summary style="cursor:pointer;color:var(--ac)">Lihat rincian</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font:11px/1.5 ui-monospace,monospace;max-width:420px">'+esc(details)+'</pre></details></td></tr>';
+  }).join(""):'<tr><td colspan="4" class="empty">Tidak ada catatan untuk filter ini.</td></tr>';
+  $("auditPrev").disabled=auditOffset===0;
+  $("auditNext").disabled=auditOffset+items.length>=auditTotal;
+  status.textContent="Menampilkan "+(items.length?auditOffset+1:0)+"–"+(auditOffset+items.length)+" dari "+auditTotal+" catatan.";
+ }catch(e){rows.innerHTML='<tr><td colspan="4" class="empty">'+esc(e.message)+'</td></tr>';status.textContent="Gagal memuat riwayat."}
+}
+function applyAuditFilter(){auditAction=$("auditActionFilter").value.trim();auditOffset=0;loadAuditLogs()}
+function clearAuditFilter(){$("auditActionFilter").value="";auditAction="";auditOffset=0;loadAuditLogs()}
+function changeAuditPage(direction){const next=auditOffset+(direction*AUDIT_LIMIT);if(next<0||next>=auditTotal)return;auditOffset=next;loadAuditLogs()}
+$("auditActionFilter").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();applyAuditFilter()}});
 
 /* ===== Chat AI ===== */
 let aiHistory=[],aiPending=null;
