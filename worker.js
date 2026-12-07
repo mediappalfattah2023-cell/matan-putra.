@@ -213,7 +213,7 @@ async function handle(request, env) {
       const limit = Number(limitText);
       if ((date && !validDate(date)) || (start && !validDate(start)) || (end && !validDate(end)) ||
           (date && (start || end)) || (!!start !== !!end) || (start && end && start > end) ||
-          (weekdayText && (!/^\\d+$/.test(weekdayText) || Number(weekdayText) < 1 || Number(weekdayText) > 7)) ||
+          (weekdayText && (!/^\d+$/.test(weekdayText) || Number(weekdayText) < 1 || Number(weekdayText) > 7)) ||
           studentName.length > 100 || activityName.length > 100 ||
           (status && !["present","absent","permission","sick"].includes(status)) ||
           !Number.isInteger(limit) || limit < 1 || limit > 1000) {
@@ -391,7 +391,7 @@ async function handle(request, env) {
       const isDhuha = /dhuha/i.test(message);
       const activity = matched.length === 1 ? matched[0] : null;
       if (matched.length > 1) return json({ status:"ok", reply:"Kegiatan yang dimaksud masih ambigu. Sebutkan nama kegiatan yang lebih lengkap ya.", pending:null });
-      const hasHistoricalFilter = /\\b(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)\\b|\\btanggal\\b|\\b(\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{4}-\\d{2}-\\d{2})\\b|\\b(bulan ini|bulan lalu|minggu ini)\\b/i.test(message);
+      const hasHistoricalFilter = /\b(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)\b|\btanggal\\b|\b(\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{4}-\\d{2}-\\d{2})\b|\b(bulan ini|bulan lalu|minggu ini)\b/i.test(message);
       if ((activity || isDhuha) && !hasHistoricalFilter) {
         const targetDate = /\bkemarin\b/i.test(message) ? new Date(Date.now() + 7*60*60*1000 - 86400000).toISOString().slice(0,10) : today;
         const activityCondition = activity ? "ac.id=?" : "lower(ac.name) LIKE '%dhuha%'";
@@ -401,7 +401,7 @@ async function handle(request, env) {
         const unrecordedSql = "SELECT st.name AS santri FROM students st WHERE st.active=1 AND NOT EXISTS (SELECT 1 FROM attendance at JOIN activities ac ON ac.id=at.activity_id WHERE at.student_id=st.id AND at.attendance_date=? AND " + activityCondition + ") ORDER BY st.name";
         const unrecordedRows = await env.DB.prepare(unrecordedSql).bind(...bindValues).all();
         const activityLabel = activity ? activity.name : "Sholat Dhuha";
-        const dateLabel = /\\bkemarin\\b/i.test(message) ? "kemarin" : "hari ini";
+        const dateLabel = /\bkemarin\\b/i.test(message) ? "kemarin" : "hari ini";
         let reply = absentRows.results.length
           ? "Santri yang tercatat tidak hadir pada " + activityLabel + " " + dateLabel + " (" + targetDate + "): " + absentRows.results.map(x => x.santri + (x.note ? " (catatan: " + x.note + ")" : "")).join(", ") + "."
           : "Tidak ada santri yang tercatat berstatus tidak hadir pada " + activityLabel + " " + dateLabel + " (" + targetDate + ").";
@@ -436,7 +436,7 @@ async function handle(request, env) {
       return json({status:"ok",reply:"Rekap absensi hari ini ("+today+"):\\n"+lines.join("\\n")+"\\nTotal catatan: "+rows.results.length+".",pending:null});
     }
     // Pertanyaan lanjutan tentang kegiatan yang menyebabkan ketidakhadiran merujuk pada rekap sebelumnya.
-    if (/^(?:itu|yang tadi|tadi)\\b.*(?:kegiatan|absen|tidak hadir)|^(?:kegiatan\\s+apa\\s+saja|itu\\s+kegiatan\\s+apa)$/i.test(lowerMessage) &&
+    if (/^(?:itu|yang tadi|tadi)\b.*(?:kegiatan|absen|tidak hadir)|^(?:kegiatan\\s+apa\\s+saja|itu\\s+kegiatan\\s+apa)$/i.test(lowerMessage) &&
         history.some(x=>x.role==="assistant" && /rekap absensi hari ini/i.test(x.content))) {
       const rows = await env.DB.prepare("SELECT DISTINCT ac.name AS kegiatan FROM attendance at JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' ORDER BY ac.name").bind(today).all();
       return json({status:"ok",reply:rows.results.length ? "Kegiatan yang memiliki catatan santri tidak hadir hari ini: "+rows.results.map(x=>x.kegiatan).join(", ")+".": "Tidak ada catatan berstatus tidak hadir pada rekap hari ini.",pending:null});
@@ -462,8 +462,8 @@ async function handle(request, env) {
       if (explicitDate) requestedDate = explicitDate[0];
       else if (numericDate) requestedDate = numericDate[3]+"-"+String(Number(numericDate[2])).padStart(2,"0")+"-"+String(Number(numericDate[1])).padStart(2,"0");
       else if (namedDate) requestedDate = String(namedDate[3] || today.slice(0,4))+"-"+String(monthNames[namedDate[2].toLocaleLowerCase("id-ID")]).padStart(2,"0")+"-"+String(Number(namedDate[1])).padStart(2,"0");
-      if (!requestedDate && /\\bhari ini\\b/i.test(message)) requestedDate = today;
-      if (!requestedDate && /\\bkemarin\\b/i.test(message)) requestedDate = new Date(Date.parse(today+"T00:00:00Z")-86400000).toISOString().slice(0,10);
+      if (!requestedDate && /\bhari ini\\b/i.test(message)) requestedDate = today;
+      if (!requestedDate && /\bkemarin\\b/i.test(message)) requestedDate = new Date(Date.parse(today+"T00:00:00Z")-86400000).toISOString().slice(0,10);
       if (requestedDate && !validDate(requestedDate)) return json({status:"ok",reply:"Tanggal yang disebut tidak valid. Gunakan tanggal yang benar, misalnya 7 Desember 2026.",pending:null});
       let startDate = null, endDate = null;
       if (requestedDate) { clauses.push("at.attendance_date = ?"); params.push(requestedDate); }
@@ -602,7 +602,7 @@ async function handle(request, env) {
       let pending = null;
       // Perintah hapus permanen santri harus dikonfirmasi sebelum data diubah.
       const deleteMatch = message.match(/(?:hapus(?:\\s+permanen)?\\s+(?:data\\s+)?santri(?:\\s+bernama)?\\s+(.+?)|hapus(?:\\s+permanen)?\\s+(.+?)\\s+dari\\s+(?:data\\s+)?santri)[.?!]*$/i);
-      if (deleteMatch && /\\b(hapus|hapus permanen)\\b/i.test(message)) {
+      if (deleteMatch && /\b(hapus|hapus permanen)\b/i.test(message)) {
         const requestedName = String(deleteMatch[1] || deleteMatch[2] || "").trim().replace(/[.?!]+$/, "");
         const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(requestedName).all();
         if (matches.results.length === 1) {
