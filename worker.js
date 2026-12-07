@@ -391,7 +391,8 @@ async function handle(request, env) {
       const isDhuha = /dhuha/i.test(message);
       const activity = matched.length === 1 ? matched[0] : null;
       if (matched.length > 1) return json({ status:"ok", reply:"Kegiatan yang dimaksud masih ambigu. Sebutkan nama kegiatan yang lebih lengkap ya.", pending:null });
-      if (activity || isDhuha) {
+      const hasHistoricalFilter = /\\b(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)\\b|\\btanggal\\b|\\b(\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{4}-\\d{2}-\\d{2})\\b|\\b(bulan ini|bulan lalu|minggu ini)\\b/i.test(message);
+      if ((activity || isDhuha) && !hasHistoricalFilter) {
         const targetDate = /\bkemarin\b/i.test(message) ? new Date(Date.now() + 7*60*60*1000 - 86400000).toISOString().slice(0,10) : today;
         const activityCondition = activity ? "ac.id=?" : "lower(ac.name) LIKE '%dhuha%'";
         const bindValues = activity ? [targetDate, activity.id] : [targetDate];
