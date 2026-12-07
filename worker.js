@@ -452,6 +452,54 @@ async function handle(request, env) {
       return json({ status:"ok", reply:"Saya bisa membantu dengan data MATAN PUTRA—mencari santri yang tidak hadir, melihat jadwal kegiatan, memeriksa rekap absensi dan poin, serta menyusun laporan. Saya juga bisa menjawab pertanyaan umum. Untuk menyimpan atau mengubah absensi, saya akan meminta konfirmasi terlebih dahulu.", pending:null });
     }
     const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    // Rekap individual santri: baca rentang tanggal langsung dari D1; rincian ini hanya dikirim lewat AI.
+    if (/(rekap|riwayat|rincian|detail|alpa|poin|tidak ikut|tidak hadir)/i.test(message)) {
+      const roster = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 ORDER BY name").all();
+      const normName = v => String(v||"").toLocaleLowerCase("id-ID").normalize("NFKC").replace(/\s+/g," ").trim();
+      const nameMatches = roster.results.filter(st => normName(message).includes(normName(st.name)));
+      if (nameMatches.length > 1) return json({status:"ok",reply:"Ada lebih dari satu nama santri yang cocok. Sebutkan nama lengkap satu santri agar rekapnya tepat.",pending:null});
+      if (nameMatches.length === 1) {
+        const student = nameMatches[0];
+        const shift = (iso,n) => { const d=new Date(iso+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+        const dateMatches = [...message.matchAll(/\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})\b|\b(\d{4})-(\d{2})-(\d{2})\b/g)];
+        const parsedDates = dateMatches.map(m => m[4] ? m[4]+"-"+m[5]+"-"+m[6] : m[3]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[1]).padStart(2,"0")).filter(validDate);
+        let from=today,to=today,periodLabel="hari ini";
+        if (/\b(minggu ini|pekan ini)\b/i.test(message)) {
+          const dow=new Date(today+"T00:00:00Z").getUTCDay();
+          from=shift(today,-((dow+6)%7)); to=today; periodLabel="minggu ini";
+        } else if (/\b(bulan ini)\b/i.test(message)) {
+          from=today.slice(0,8)+"01"; to=today; periodLabel="bulan ini";
+        } else if (parsedDates.length>=2) {
+          from=parsedDates[0]; to=parsedDates[1]; periodLabel="tanggal "+from+" sampai "+to;
+        } else if (parsedDates.length===1) {
+          from=parsedDates[0]; to=parsedDates[0]; periodLabel="tanggal "+from;
+        } else if (/\b(semua|seluruh|riwayat|sejak awal)\b/i.test(message)) {
+          from="0001-01-01"; to=today; periodLabel="seluruh riwayat tersimpan";
+        } else {
+          const dow=new Date(today+"T00:00:00Z").getUTCDay();
+          from=shift(today,-((dow+6)%7)); to=today; periodLabel="minggu ini";
+        }
+        if (from>to) return json({status:"ok",reply:"Rentang tanggal terbalik. Sebutkan tanggal awal lalu tanggal akhir.",pending:null});
+        const [records,settings] = await Promise.all([
+          env.DB.prepare("SELECT at.attendance_date AS tanggal,ac.name AS kegiatan,at.status,at.note FROM attendance at JOIN activities ac ON ac.id=at.activity_id WHERE at.student_id=? AND at.attendance_date>=? AND at.attendance_date<=? ORDER BY at.attendance_date,ac.name").bind(student.id,from,to).all(),
+          env.DB.prepare("SELECT setting_key,setting_value FROM system_settings").all()
+        ]);
+        const cfg=Object.fromEntries(settings.results.map(x=>[x.setting_key,x.setting_value]));
+        const pointStart=validDate(cfg.start_date)?cfg.start_date:"2026-12-01";
+        const conversion=Number(cfg.absence_conversion||3);
+        if (!Number.isInteger(conversion)||conversion<1||conversion>100) return json({status:"ok",reply:"Pengaturan konversi poin belum valid. Minta Admin memeriksanya.",pending:null});
+        const pointRows=await env.DB.prepare("SELECT ac.name AS kegiatan,SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa,CAST(SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)/? AS INTEGER) AS poin,SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)%? AS sisa_alpa FROM activities ac LEFT JOIN attendance at ON at.activity_id=ac.id AND at.student_id=? AND at.attendance_date>=? WHERE ac.active=1 GROUP BY ac.id,ac.name HAVING total_alpa>0 ORDER BY ac.name").bind(conversion,conversion,student.id,pointStart).all();
+        const labels={present:"Hadir",absent:"Alpa",permission:"Izin",sick:"Sakit"};
+        const count={present:0,absent:0,permission:0,sick:0};
+        for(const r of records.results) if(Object.prototype.hasOwnProperty.call(count,r.status)) count[r.status]++;
+        const totalPoints=pointRows.results.reduce((n,r)=>n+Number(r.poin||0),0);
+        const totalRemainder=pointRows.results.reduce((n,r)=>n+Number(r.sisa_alpa||0),0);
+        const detail=records.results.length?records.results.map(r=>"- "+r.tanggal+" | "+r.kegiatan+" | "+(labels[r.status]||r.status)+(r.note?" | Catatan: "+r.note:"")).join("\n"):"Belum ada catatan absensi pada rentang ini.";
+        const absentActivities=pointRows.results.map(r=>"- "+r.kegiatan+": "+Number(r.total_alpa)+" alpa").join("\n")||"Tidak ada alpa tercatat sejak "+pointStart+".";
+        const reply="REKAP SANTRI: "+student.name+"\nPeriode: "+periodLabel+" ("+from+" s.d. "+to+")\n\nRingkasan periode ini: Hadir "+count.present+", Alpa "+count.absent+", Izin "+count.permission+", Sakit "+count.sick+".\n\nRincian absensi:\n"+detail+"\n\nRincian alpa per kegiatan (sejak "+pointStart+"):\n"+absentActivities+"\n\nPoin saat ini: "+totalPoints+" poin; sisa alpa: "+totalRemainder+". Aturan yang tersimpan: "+conversion+" alpa pada kegiatan yang sama = 1 poin. Poin dihitung dari riwayat sejak tanggal mulai pengaturan.\nCatatan: hanya catatan yang tersimpan dihitung; absensi yang belum dicatat tidak dianggap hadir atau alpa.";
+        return json({status:"ok",reply,pending:null});
+      }
+    }
     // Pertanyaan daftar ketidakhadiran dijawab langsung dari D1 agar tidak bergantung pada tebakan model.
     if (/siapa|daftar|sebutkan|nama/i.test(message) && /(tidak|gak|nggak|enggak|ga)\s*(ikut|hadir|mengikuti)|tidak hadir|alpa|absen|bolos/i.test(message)) {
       const activitiesForMatch = await env.DB.prepare("SELECT id,name FROM activities WHERE active=1 ORDER BY name").all();
