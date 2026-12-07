@@ -547,47 +547,39 @@ function downloadReportWord(id){const p=reportPeriods().find(x=>x.id===id);if(!p
 async function downloadReport(id){const p=reportPeriods().find(x=>x.id===id);if(!p)return;
  try{
   const d=await api("/reports?start="+encodeURIComponent(p.start)+"&end="+encodeURIComponent(p.end));
-  const rows=d.laporan||[];
-  const students=new Map();
+  const rows=d.laporan||[],students=new Map();
   for(const r of rows){
    const key=String(r.student_id);
-   if(!students.has(key))students.set(key,{santri:r.santri,hadir:0,alpa:0,izin:0,sakit:0,details:[]});
-   const s=students.get(key);
-   s.hadir+=Number(r.hadir||0);s.alpa+=Number(r.alpa||0);s.izin+=Number(r.izin||0);s.sakit+=Number(r.sakit||0);
-   s.details.push(r);
+   if(!students.has(key))students.set(key,{santri:r.santri,hadir:0,alpa:0,izin:0,sakit:0});
+   const s=students.get(key);s.hadir+=Number(r.hadir||0);s.alpa+=Number(r.alpa||0);s.izin+=Number(r.izin||0);s.sakit+=Number(r.sakit||0);
   }
-  const all=[...students.values()].sort((a,b)=>a.santri.localeCompare(b.santri,"id"));
+  const all=[...students.values()].sort((x,y)=>x.santri.localeCompare(y.santri,"id"));
   const totals=all.reduce((a,s)=>({hadir:a.hadir+s.hadir,alpa:a.alpa+s.alpa,izin:a.izin+s.izin,sakit:a.sakit+s.sakit}),{hadir:0,alpa:0,izin:0,sakit:0});
   const summaryRows=all.map((s,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(s.santri)+"</td><td>"+s.hadir+"</td><td>"+s.alpa+"</td><td>"+s.izin+"</td><td>"+s.sakit+"</td><td>—</td></tr>").join("");
   const detailRows=rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(r.santri)+"</td><td>"+esc(r.kegiatan)+"</td><td>"+Number(r.hadir||0)+"</td><td>"+Number(r.alpa||0)+"</td><td>"+Number(r.izin||0)+"</td><td>"+Number(r.sakit||0)+"</td></tr>").join("");
   const w=window.open("","_blank");if(!w)throw new Error("Popup diblokir. Izinkan pop-up untuk Matan Putra lalu coba lagi.");
-  w.document.write('<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Poin Seluruh Santri - MATAN PUTRA</title><style>
+  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Seluruh Santri - MATAN PUTRA</title><style>
    @page{size:A4 landscape;margin:14mm}
    *{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#202820;margin:0}
-   h1{text-align:center;font-size:19px;margin:0 0 4px;letter-spacing:.5px}
-   h2{font-size:14px;margin:18px 0 8px}
+   h1{text-align:center;font-size:19px;margin:0 0 4px;letter-spacing:.5px}h2{font-size:14px;margin:18px 0 8px}
    .sub{text-align:center;color:#555;margin:0 0 16px;font-size:11px}
    .summary{display:flex;gap:18px;justify-content:space-between;margin:12px 0 16px;padding:9px 12px;background:#f1f5f2;border:1px solid #d5dfd8}
-   table{border-collapse:collapse;width:100%;font-size:10px}
-   th,td{border:1px solid #aab6ae;padding:6px 7px;text-align:center}
-   th{background:#e7eee9;font-weight:700}td:nth-child(2),th:nth-child(2){text-align:left}
-   tfoot td{font-weight:700;background:#f1f5f2}
-   .page-break{break-before:page;page-break-before:always}
-   .sign{display:flex;justify-content:space-between;margin:28px 25px 0;text-align:center;break-inside:avoid}
-   .sign div{width:220px}.sign .space{height:52px}
-   .muted{color:#59665e;font-size:9px;margin-top:12px}
+   table{border-collapse:collapse;width:100%;font-size:10px}th,td{border:1px solid #aab6ae;padding:6px 7px;text-align:center}
+   th{background:#e7eee9;font-weight:700}td:nth-child(2),th:nth-child(2){text-align:left}tfoot td{font-weight:700;background:#f1f5f2}
+   .page-break{break-before:page;page-break-before:always}.sign{display:flex;justify-content:space-between;margin:28px 25px 0;text-align:center;break-inside:avoid}
+   .sign div{width:220px}.sign .space{height:52px}.muted{color:#59665e;font-size:9px;margin-top:12px}
    @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
   </style></head><body>
-   <h1>MATAN PUTRA</h1><div class="sub">REKAP POIN SELURUH SANTRI<br>Periode '+fmtDate(p.start)+' – '+fmtDate(p.end)+'</div>
-   <div class="summary"><span><b>Total santri:</b> '+all.length+'</span><span><b>Hadir:</b> '+totals.hadir+'</span><span><b>Alpa:</b> '+totals.alpa+'</span><span><b>Izin:</b> '+totals.izin+'</span><span><b>Sakit:</b> '+totals.sakit+'</span></div>
+   <h1>MATAN PUTRA</h1><div class="sub">REKAP POIN SELURUH SANTRI<br>Periode ${fmtDate(p.start)} – ${fmtDate(p.end)}</div>
+   <div class="summary"><span><b>Total santri:</b> ${all.length}</span><span><b>Hadir:</b> ${totals.hadir}</span><span><b>Alpa:</b> ${totals.alpa}</span><span><b>Izin:</b> ${totals.izin}</span><span><b>Sakit:</b> ${totals.sakit}</span></div>
    <h2>Rekapitulasi Seluruh Santri</h2>
    <table><thead><tr><th>No.</th><th>Nama Santri</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th><th>Poin</th></tr></thead>
-   <tbody>'+summaryRows+'</tbody><tfoot><tr><td colspan="2">TOTAL</td><td>'+totals.hadir+'</td><td>'+totals.alpa+'</td><td>'+totals.izin+'</td><td>'+totals.sakit+'</td><td>—</td></tr></tfoot></table>
+   <tbody>${summaryRows}</tbody><tfoot><tr><td colspan="2">TOTAL</td><td>${totals.hadir}</td><td>${totals.alpa}</td><td>${totals.izin}</td><td>${totals.sakit}</td><td>—</td></tr></tfoot></table>
    <p class="muted">Kolom poin sementara belum dihitung. Rumus poin akan ditetapkan setelah format laporan disepakati.</p>
    <div class="sign"><div>Pengurus<div class="space"></div>( __________________ )</div><div>Mengetahui<div class="space"></div>( __________________ )</div></div>
-   <section class="page-break"><h1>MATAN PUTRA</h1><div class="sub">RINCIAN KEHADIRAN PER KEGIATAN<br>Periode '+fmtDate(p.start)+' – '+fmtDate(p.end)+'</div>
-   <table><thead><tr><th>No.</th><th>Nama Santri</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th></tr></thead><tbody>'+detailRows+'</tbody></table></section>
-   <script>window.onload=()=>window.print()<\\/script></body></html>');
+   <section class="page-break"><h1>MATAN PUTRA</h1><div class="sub">RINCIAN KEHADIRAN PER KEGIATAN<br>Periode ${fmtDate(p.start)} – ${fmtDate(p.end)}</div>
+   <table><thead><tr><th>No.</th><th>Nama Santri</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th></tr></thead><tbody>${detailRows}</tbody></table></section>
+   <script>window.onload=()=>window.print()<\\/script></body></html>`);
   w.document.close();
  }catch(e){alert("Laporan gagal dibuat: "+e.message)}
 }
