@@ -25,7 +25,8 @@
         "required": [
           "student_name",
           "activity_name",
-          "confirmed"
+          "confirmed",
+          "confirmation_token"
         ],
         "properties": {
           "student_name": {
@@ -57,7 +58,48 @@
           },
           "confirmed": {
             "type": "boolean",
-            "description": "Wajib true hanya setelah pengguna secara eksplisit menyetujui rincian santri, kegiatan, tanggal, dan status yang akan disimpan."
+            "description": "Wajib true hanya setelah pengguna secara eksplisit menyetujui rincian absensi."
+          },
+          "confirmation_token": {
+            "type": "string",
+            "description": "Token konfirmasi satu kali dari /gpt/attendance/prepare; berlaku 10 menit dan hanya dapat digunakan sekali."
+          }
+        }
+      },
+      "AttendancePrepareRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "student_name",
+          "activity_name"
+        ],
+        "properties": {
+          "student_name": {
+            "type": "string",
+            "description": "Nama santri sesuai daftar."
+          },
+          "activity_name": {
+            "type": "string",
+            "description": "Nama kegiatan sesuai daftar."
+          },
+          "attendance_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Tanggal YYYY-MM-DD; jika kosong memakai tanggal Indonesia."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "present",
+              "absent",
+              "permission",
+              "sick"
+            ],
+            "default": "absent"
+          },
+          "note": {
+            "type": "string",
+            "description": "Catatan opsional."
           }
         }
       }
@@ -101,7 +143,7 @@
       "post": {
         "operationId": "recordAttendance",
         "summary": "Catat absensi santri",
-        "description": "Catat atau koreksi absensi tepat satu santri untuk satu kegiatan. Sebelum memanggil endpoint, tampilkan nama santri, kegiatan, tanggal, dan status lalu minta persetujuan eksplisit pengguna. Kirim confirmed=true hanya setelah persetujuan diberikan; tanpa persetujuan API menolak. Setiap pemanggilan hanya mengubah santri bernama pada student_name; santri lain tidak boleh otomatis dianggap hadir dan tidak boleh diubah.",
+        "description": "Simpan atau koreksi absensi tepat satu santri untuk satu kegiatan. Wajib terlebih dahulu memanggil prepareAttendance, menampilkan nama santri, kegiatan, tanggal, dan status, lalu meminta persetujuan eksplisit. Kirim confirmed=true dan confirmation_token dari hasil prepareAttendance. Token terikat pada rincian tindakan, berlaku 10 menit, dan hanya dapat dipakai sekali. Setiap pemanggilan hanya mengubah santri bernama pada student_name; santri lain tidak diubah.",
         "x-openai-isConsequential": true,
         "requestBody": {
           "required": true,
@@ -124,7 +166,7 @@
             "description": "API key tidak valid."
           },
           "409": {
-            "description": "Persetujuan belum diberikan atau nama tidak cocok/ambigu."
+            "description": "Persetujuan belum diberikan, token tidak cocok/kedaluwarsa/sudah digunakan, atau nama tidak cocok/ambigu."
           }
         }
       }
@@ -247,6 +289,37 @@
           },
           "401": {
             "description": "API key tidak valid."
+          }
+        }
+      }
+    },
+    "/gpt/attendance/prepare": {
+      "post": {
+        "operationId": "prepareAttendance",
+        "summary": "Siapkan konfirmasi absensi satu santri",
+        "description": "Validasi nama santri dan kegiatan, lalu buat token konfirmasi satu kali yang terikat pada rincian absensi. Tampilkan rincian dan minta persetujuan eksplisit sebelum memanggil recordAttendance.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendancePrepareRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rincian absensi dan token konfirmasi satu kali."
+          },
+          "400": {
+            "description": "Data tidak valid."
+          },
+          "401": {
+            "description": "API key tidak valid."
+          },
+          "409": {
+            "description": "Nama santri atau kegiatan tidak ditemukan/ambigu."
           }
         }
       }
