@@ -418,7 +418,7 @@ async function api(path,options={}){const h={"Content-Type":"application/json",.
 const showAuthError=m=>$("authError").textContent=m||"";
 const roleName=u=>u&&u.role==="admin"?"Admin":"Pengurus";
 function setAuthenticated(user){
- currentUser=user;aiLoadHistory();document.querySelectorAll("[data-ai-role]").forEach(el=>el.style.display=el.dataset.aiRole===user.role?"":"none");const sp=getProfileSettings(),name=sp.name||user.display_name||"Pengguna",job=sp.job||"";
+ currentUser=user;aiLoadHistory();window.__matanApplyLanguage?.();document.querySelectorAll("[data-ai-role]").forEach(el=>el.style.display=el.dataset.aiRole===user.role?"":"none");const sp=getProfileSettings(),name=sp.name||user.display_name||"Pengguna",job=sp.job||"";
  $("aiWidget").style.display="block";$("loginScreen").style.display="none";$("appRoot").style.display="block";
  $("userLabel").textContent=name+" · "+roleName(user);$("profileName").textContent=name;$("profileRole").textContent=roleName(user)+(job?" · "+job:"");
  $("profileDisplayName").value=name;$("profileJobTitle").value=job;$("profileAvatarFallback").textContent=name.charAt(0).toUpperCase();
@@ -986,6 +986,7 @@ document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("cli
    }
    return result;
   };
+  window.__matanApplyLanguage=()=>applyLanguage(activeLanguage);
   for(const [node,original] of originalTexts){
    if(!node.isConnected)continue;
    node.nodeValue=translateText(original);
