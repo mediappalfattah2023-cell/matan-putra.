@@ -125,7 +125,7 @@
       "get": {
         "operationId": "getAttendanceReport",
         "summary": "Lihat rekap absensi MATAN PUTRA berdasarkan tanggal, hari, periode, santri, kegiatan, dan status",
-        "description": "Hanya membaca catatan absensi yang tersimpan. Bisa menggabungkan filter tanggal atau rentang tanggal, hari (1 Senin sampai 7 Minggu), nama santri, kegiatan, dan status. Untuk riwayat perorangan gunakan student_name; untuk rekap satu hari gunakan date; untuk periode gunakan start dan end. Data yang tidak tercatat tidak boleh dianggap hadir atau alpa.",
+        "description": "Hanya membaca catatan absensi yang tersimpan. Bisa menggabungkan filter tanggal atau rentang tanggal, hari (1 Senin sampai 7 Minggu), nama santri, kegiatan, dan status. Untuk riwayat perorangan gunakan student_name; untuk rekap satu hari gunakan date; untuk periode gunakan start dan end. Data yang tidak tercatat tidak boleh dianggap hadir atau alpa. Mendukung group_by=student, activity, atau weekday. Ringkasan agregat menghitung seluruh data cocok meskipun detail dibatasi limit.",
         "parameters": [
           {
             "name": "date",
@@ -214,6 +214,20 @@
               "default": 500
             },
             "description": "Maksimum baris hasil."
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "student",
+                "activity",
+                "weekday"
+              ]
+            },
+            "description": "Kelompokkan hasil berdasarkan santri, kegiatan, atau hari. Persentase hadir hanya dari catatan tersimpan."
           }
         ],
         "responses": {
