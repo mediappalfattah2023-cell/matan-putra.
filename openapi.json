@@ -96,7 +96,7 @@
       "post": {
         "operationId": "recordAttendance",
         "summary": "Catat absensi santri",
-        "description": "Panggil hanya setelah pengguna menyebut nama santri dan kegiatan dengan jelas. Minta konfirmasi pengguna sebelum menyimpan catatan.",
+        "description": "Catat atau koreksi absensi tepat satu santri untuk satu kegiatan. Panggil hanya setelah pengguna secara jelas meminta dan konfirmasi pengguna diperoleh. Setiap pemanggilan hanya mengubah santri bernama pada student_name; santri lain tidak boleh otomatis dianggap hadir dan tidak boleh diubah. Untuk beberapa santri, lakukan pemanggilan terpisah untuk tiap nama.",
         "x-openai-isConsequential": true,
         "requestBody": {
           "required": true,
@@ -110,7 +110,7 @@
         },
         "responses": {
           "200": {
-            "description": "Absensi berhasil disimpan atau diperbarui."
+            "description": "Catatan absensi untuk satu santri berhasil disimpan dan diverifikasi. Catatan santri lain tidak diubah."
           },
           "400": {
             "description": "Nama santri, kegiatan, tanggal, atau status tidak valid."
