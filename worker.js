@@ -312,7 +312,7 @@ async function handle(request, env) {
     let body; try { body=await request.json(); } catch { return json({status:"error",pesan:"Data terjemahan tidak valid."},400); }
     const language=["en","ar","jv"].includes(String(body.language||""))?String(body.language):"";
     const items=Array.isArray(body.items)?body.items:[];
-    if(!language||!items.length||items.length>30||items.some(x=>typeof x!=="string"||x.length>500)) return json({status:"error",pesan:"Permintaan terjemahan tidak valid."},400);
+    if(!language||!items.length||items.length>20||items.some(x=>typeof x!=="string"||x.length>1400)) return json({status:"error",pesan:"Permintaan terjemahan tidak valid."},400);
     const ip=request.headers.get("CF-Connecting-IP")||"unknown", now=Date.now();
     const limits=globalThis.__matanTranslateLimits||(globalThis.__matanTranslateLimits=new Map());
     const old=limits.get(ip)||{start:now,count:0};
@@ -322,7 +322,7 @@ async function handle(request, env) {
     const targets={en:"English",ar:"Modern Standard Arabic",jv:"natural everyday Javanese (Basa Jawa ngoko alus, not Indonesian with a few Javanese words)"};
     const prompt="Translate every string in the input array into "+targets[language]+". Return ONLY a JSON object with key translations containing an array of strings in exactly the same order and count. Translate all interface wording completely; do not leave Indonesian words untranslated. Preserve personal names, organization/product names (including MATAN PUTRA), IDs, numbers, dates, URLs, and technical codes unchanged. Do not explain or add text. Input: "+JSON.stringify(items);
     try {
-      const out=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages:[{role:"system",content:"You are a precise professional software-interface translator. Follow the target language strictly."},{role:"user",content:prompt}],max_completion_tokens:1800,temperature:0.1,chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_object"}});
+      const out=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages:[{role:"system",content:"You are a precise professional software-interface translator. Follow the target language strictly."},{role:"user",content:prompt}],max_completion_tokens:2400,temperature:0.1,chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_object"}});
       let raw=out?.choices?.[0]?.message?.content??out?.response??out?.output??out?.result?.response??out?.text??"";
       if(Array.isArray(raw))raw=raw.map(x=>typeof x==="string"?x:(x?.text||"")).join("");
       if(typeof raw!=="string")raw=JSON.stringify(raw);
