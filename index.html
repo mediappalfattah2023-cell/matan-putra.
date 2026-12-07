@@ -902,7 +902,8 @@ async function aiSend(message){const input=$("aiInput"),btn=$("aiSend");
  try{const d=await api("/ai/chat",{method:"POST",body:JSON.stringify({message,history:aiHistory.slice(-16)})});wait.remove();aiBubble("assistant",d.reply||"Ada yang bisa saya bantu?");
   aiHistory=[...aiHistory,{role:"user",content:message},{role:"assistant",content:d.reply||""}].slice(-16);aiSaveHistory();if(d.pending)aiShowConfirmation(d.pending)}
  catch(err){wait.textContent=err.message||"AI sementara tidak tersedia."}finally{btn.disabled=false;input.focus()}}
-$("aiInput").addEventListener("input",()=>{const el=$("aiInput");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,132)+"px"});\n$("aiForm").addEventListener("submit",e=>{e.preventDefault();const m=$("aiInput").value.trim();if(m)aiSend(m)});
+$("aiInput").addEventListener("input",()=>{const el=$("aiInput");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,132)+"px"});
+$("aiForm").addEventListener("submit",e=>{e.preventDefault();const m=$("aiInput").value.trim();if(m)aiSend(m)});
 document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("click",()=>aiSend(b.textContent)));
 
 restoreSession();
