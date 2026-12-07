@@ -440,6 +440,85 @@ async function handle(request, env) {
       const rows = await env.DB.prepare("SELECT DISTINCT ac.name AS kegiatan FROM attendance at JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' ORDER BY ac.name").bind(today).all();
       return json({status:"ok",reply:rows.results.length ? "Kegiatan yang memiliki catatan santri tidak hadir hari ini: "+rows.results.map(x=>x.kegiatan).join(", ")+".": "Tidak ada catatan berstatus tidak hadir pada rekap hari ini.",pending:null});
     }
+    // Pertanyaan rekap/riwayat kehadiran dijawab langsung dari D1, bukan dari tebakan model.
+    const asksAttendanceReport = /(rekap|riwayat|laporan|absensi|kehadiran|berapa kali|pernah|hari apa|siapa saja|siapa yang|sering alpa|sering tidak)/i.test(message)
+      && /(santri|siswa|murid|hadir|absen|alpa|izin|sakit|kegiatan|ikut|mengikuti|nama|rekap|riwayat|laporan|kehadiran)/i.test(message);
+    if (asksAttendanceReport) {
+      const allStudents = await env.DB.prepare("SELECT id,name FROM students ORDER BY name").all();
+      const allActivities = await env.DB.prepare("SELECT id,name FROM activities ORDER BY name").all();
+      const norm = value => String(value || "").toLocaleLowerCase("id-ID").normalize("NFKC").trim();
+      const studentMatches = allStudents.results.filter(x => norm(message).includes(norm(x.name)));
+      const activityMatches = allActivities.results.filter(x => norm(message).includes(norm(x.name)));
+      if (studentMatches.length > 1) return json({status:"ok",reply:"Nama santri yang disebut masih cocok dengan lebih dari satu data. Sebutkan nama lengkap agar rekapnya tepat.",pending:null});
+      if (activityMatches.length > 1) return json({status:"ok",reply:"Nama kegiatan yang disebut masih cocok dengan lebih dari satu kegiatan. Sebutkan nama kegiatan yang lebih lengkap.",pending:null});
+      const params = [];
+      const clauses = [];
+      const explicitDate = message.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
+      const numericDate = message.match(/\b(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})\b/);
+      const monthNames = {januari:1,februari:2,maret:3,april:4,mei:5,juni:6,juli:7,agustus:8,september:9,oktober:10,november:11,desember:12};
+      const namedDate = message.match(/\b(\d{1,2})\s+(januari|februari|maret|april|mei|juni|juli|agustus|september|oktober|november|desember)(?:\s+(\d{4}))?\b/i);
+      let requestedDate = null;
+      if (explicitDate) requestedDate = explicitDate[0];
+      else if (numericDate) requestedDate = numericDate[3]+"-"+String(Number(numericDate[2])).padStart(2,"0")+"-"+String(Number(numericDate[1])).padStart(2,"0");
+      else if (namedDate) requestedDate = String(namedDate[3] || today.slice(0,4))+"-"+String(monthNames[namedDate[2].toLocaleLowerCase("id-ID")]).padStart(2,"0")+"-"+String(Number(namedDate[1])).padStart(2,"0");
+      if (requestedDate && !validDate(requestedDate)) return json({status:"ok",reply:"Tanggal yang disebut tidak valid. Gunakan tanggal yang benar, misalnya 7 Desember 2026.",pending:null});
+      let startDate = null, endDate = null;
+      if (requestedDate) { clauses.push("at.attendance_date = ?"); params.push(requestedDate); }
+      else if (/\bbulan ini\b/i.test(message)) {
+        startDate = today.slice(0,7)+"-01"; endDate = today;
+      } else if (/\bbulan lalu\b/i.test(message)) {
+        const first = new Date(Date.UTC(Number(today.slice(0,4)),Number(today.slice(5,7))-2,1));
+        const last = new Date(Date.UTC(Number(today.slice(0,4)),Number(today.slice(5,7))-1,0));
+        startDate = first.toISOString().slice(0,10); endDate = last.toISOString().slice(0,10);
+      } else if (/\bminggu ini\b/i.test(message)) {
+        const offset = (new Date(today+"T00:00:00Z").getUTCDay()+6)%7;
+        startDate = new Date(Date.parse(today+"T00:00:00Z")-offset*86400000).toISOString().slice(0,10); endDate = today;
+      }
+      if (startDate && endDate) { clauses.push("at.attendance_date >= ? AND at.attendance_date <= ?"); params.push(startDate,endDate); }
+      const weekdayNames = {senin:1,selasa:2,rabu:3,kamis:4,jumat:5,"jum'at":5,jumat:5,sabtu:6,minggu:7};
+      const weekdayMatch = message.match(/\b(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)\b/i);
+      if (weekdayMatch) { clauses.push("((CAST(strftime('%w',at.attendance_date) AS INTEGER)+6)%7)+1 = ?"); params.push(weekdayNames[weekdayMatch[1].toLocaleLowerCase("id-ID")]); }
+      if (studentMatches.length === 1) { clauses.push("at.student_id = ?"); params.push(studentMatches[0].id); }
+      if (activityMatches.length === 1) { clauses.push("at.activity_id = ?"); params.push(activityMatches[0].id); }
+      let statusFilter = null;
+      if (/(tidak ikut|tidak mengikuti|tidak hadir|nggak ikut|gak ikut|enggak ikut|alpa|bolos)/i.test(message)) statusFilter = "absent";
+      else if (/\bizin\b/i.test(message)) statusFilter = "permission";
+      else if (/\bsakit\b/i.test(message)) statusFilter = "sick";
+      if (statusFilter) { clauses.push("at.status = ?"); params.push(statusFilter); }
+      const whereSql = clauses.length ? " WHERE "+clauses.join(" AND ") : "";
+      const baseSql = " FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id";
+      const count = await env.DB.prepare("SELECT COUNT(*) AS total"+baseSql+whereSql).bind(...params).first();
+      const rows = await env.DB.prepare(
+        "SELECT st.name AS santri,ac.name AS kegiatan,at.attendance_date AS tanggal,"+
+        "CASE ((CAST(strftime('%w',at.attendance_date) AS INTEGER)+6)%7)+1 WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,"+
+        "at.status,at.note AS catatan"+baseSql+whereSql+" ORDER BY at.attendance_date DESC,st.name,ac.name LIMIT 200"
+      ).bind(...params).all();
+      if (studentMatches.length === 1 && !rows.results.length) return json({status:"ok",reply:"Belum ada catatan absensi tersimpan untuk "+studentMatches[0].name+" dengan filter yang diminta. Data kosong tidak berarti otomatis hadir atau alpa.",pending:null});
+      if (!rows.results.length) return json({status:"ok",reply:"Belum ditemukan catatan absensi yang cocok dengan filter tersebut. Data yang tidak tercatat tidak bisa dianggap hadir atau alpa.",pending:null});
+      const labels = {present:"Hadir",absent:"Alpa/tidak hadir",permission:"Izin",sick:"Sakit"};
+      const totals = {hadir:0,alpa:0,izin:0,sakit:0};
+      for (const row of rows.results) {
+        if (row.status==="present") totals.hadir++;
+        else if (row.status==="absent") totals.alpa++;
+        else if (row.status==="permission") totals.izin++;
+        else if (row.status==="sick") totals.sakit++;
+      }
+      const filterParts = [];
+      if (requestedDate) filterParts.push("tanggal "+requestedDate);
+      if (startDate && endDate) filterParts.push("periode "+startDate+" sampai "+endDate);
+      if (weekdayMatch) filterParts.push("hari "+weekdayMatch[1]);
+      if (studentMatches.length===1) filterParts.push("santri "+studentMatches[0].name);
+      if (activityMatches.length===1) filterParts.push("kegiatan "+activityMatches[0].name);
+      if (statusFilter) filterParts.push("status "+labels[statusFilter]);
+      const detail = rows.results.slice(0,80).map(x=>x.tanggal+" ("+x.hari+") — "+x.santri+" — "+x.kegiatan+" — "+labels[x.status]+(x.catatan?" — catatan: "+x.catatan:""));
+      let reply = "Rekap absensi"+(filterParts.length?" untuk "+filterParts.join(", "):" seluruh riwayat yang tersimpan")+":\\n"+
+        "Total catatan yang cocok: "+Number(count?.total||0)+". Data ditampilkan: "+rows.results.length+".\\n"+
+        "Ringkasan data yang ditampilkan: Hadir "+totals.hadir+", Alpa "+totals.alpa+", Izin "+totals.izin+", Sakit "+totals.sakit+".\\n"+
+        detail.join("\\n");
+      if (Number(count?.total||0)>rows.results.length) reply += "\\nSebagian hasil belum ditampilkan karena batas tampilan 200 catatan.";
+      reply += "\\nCatatan: hanya absensi yang benar-benar tersimpan yang dihitung; data kosong tidak dianggap hadir atau alpa.";
+      return json({status:"ok",reply,pending:null});
+    }
     const wantsData = /santri|siswa|murid|absen|absensi|hadir|alpa|izin|sakit|kegiatan|jadwal|poin|laporan|rekap|tidak ikut|tidak mengikuti|pengaturan|akun|statistik|monitoring|sering/i.test(message);
     let context = "";
     if (wantsData) {
