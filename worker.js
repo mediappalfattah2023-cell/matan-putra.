@@ -127,7 +127,7 @@ async function handleMcp(request, env) {
     return reply(msg.id, { tools: [
       { name: "list_students", description: "Menampilkan daftar santri aktif MATAN PUTRA beserta ID dan nama.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } },
       { name: "list_activities", description: "Menampilkan daftar kegiatan aktif MATAN PUTRA beserta ID dan nama kegiatan.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } },
-      { name: "record_attendance", description: "Mencatat atau memperbarui absensi satu santri untuk satu kegiatan. Gunakan hanya setelah pengguna secara jelas meminta pencatatan. Pastikan nama santri dan kegiatan cocok dengan daftar; jika ambigu, tanyakan dahulu. Status: present (hadir), absent (alpa/tidak hadir), permission (izin), sick (sakit). Tanggal default hari ini menurut Asia/Jakarta.", inputSchema: { type: "object", properties: { student_name: { type: "string", minLength: 1, maxLength: 100 }, activity_name: { type: "string", minLength: 1, maxLength: 100 }, attendance_date: { type: "string", description: "Tanggal YYYY-MM-DD; opsional, default tanggal Asia/Jakarta." }, status: { type: "string", enum: ["present", "absent", "permission", "sick"], default: "absent" }, note: { type: "string", maxLength: 500 } }, required: ["student_name", "activity_name"], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }
+      { name: "record_attendance", description: "Mencatat atau memperbarui absensi satu santri untuk satu kegiatan. Wajib panggil hanya setelah pengguna secara eksplisit menyetujui rincian santri, kegiatan, tanggal, dan status. Isi confirmed=true hanya setelah persetujuan itu diberikan. Pastikan nama santri dan kegiatan cocok dengan daftar; jika ambigu, tanyakan dahulu. Status: present (hadir), absent (alpa/tidak hadir), permission (izin), sick (sakit). Tanggal default hari ini menurut Asia/Jakarta.", inputSchema: { type: "object", properties: { student_name: { type: "string", minLength: 1, maxLength: 100 }, activity_name: { type: "string", minLength: 1, maxLength: 100 }, attendance_date: { type: "string", description: "Tanggal YYYY-MM-DD; opsional, default tanggal Asia/Jakarta." }, status: { type: "string", enum: ["present", "absent", "permission", "sick"], default: "absent" }, note: { type: "string", maxLength: 500 }, confirmed: { type: "boolean", description: "Harus true hanya setelah pengguna menyetujui rincian absensi yang akan disimpan." } }, required: ["student_name", "activity_name", "confirmed"], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }
     ]});
   }
   if (msg.method !== "tools/call") return fail(msg.id, -32601, "Method not found");
@@ -144,6 +144,7 @@ async function handleMcp(request, env) {
       return reply(msg.id, { content: [{ type: "text", text: JSON.stringify(rows.results) }], structuredContent: { kegiatan: rows.results } });
     }
     if (name === "record_attendance") {
+      if (args.confirmed !== true) throw new Error("Belum ada persetujuan eksplisit. Tampilkan rincian santri, kegiatan, tanggal, dan status kepada pengguna lalu minta persetujuan sebelum menyimpan.");
       const studentName = String(args.student_name || "").trim();
       const activityName = String(args.activity_name || "").trim();
       const date = args.attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -157,9 +158,15 @@ async function handleMcp(request, env) {
       if (students.results.length !== 1) throw new Error(students.results.length ? "Nama santri tidak unik; minta pengguna memilih santri yang tepat." : "Santri tidak ditemukan. Periksa daftar santri.");
       if (activities.results.length !== 1) throw new Error(activities.results.length ? "Nama kegiatan tidak unik; minta pengguna memilih kegiatan yang tepat." : "Kegiatan tidak ditemukan. Periksa daftar kegiatan.");
       const student = students.results[0], activity = activities.results[0];
-      await env.DB.prepare("INSERT INTO attendance (student_id, activity_id, attendance_date, status, recorded_by, note) VALUES (?, ?, ?, ?, (SELECT id FROM app_users WHERE role = 'admin' AND active = 1 ORDER BY id LIMIT 1), ?) ON CONFLICT(student_id, activity_id, attendance_date) DO UPDATE SET status = excluded.status, recorded_by = excluded.recorded_by, note = excluded.note")
-        .bind(student.id, activity.id, date, status, note).run();
-      const result = { status: "ok", pesan: "Absensi berhasil disimpan.", santri: student.name, kegiatan: activity.name, tanggal: date, status_absensi: status };
+      const admin = await env.DB.prepare("SELECT id FROM app_users WHERE role='admin' AND active=1 ORDER BY id LIMIT 1").first();
+      if (!admin) throw new Error("Akun Admin aktif tidak ditemukan; absensi tidak disimpan.");
+      await env.DB.prepare("INSERT INTO attendance (student_id, activity_id, attendance_date, status, recorded_by, note) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(student_id, activity_id, attendance_date) DO UPDATE SET status = excluded.status, recorded_by = excluded.recorded_by, note = excluded.note")
+        .bind(student.id, activity.id, date, status, admin.id, note).run();
+      const saved = await env.DB.prepare("SELECT status FROM attendance WHERE student_id=? AND activity_id=? AND attendance_date=?").bind(student.id,activity.id,date).first();
+      if (saved?.status !== status) throw new Error("Penyimpanan belum terverifikasi. Periksa ulang sebelum mencoba kembali.");
+      try { await audit(env, admin.id, "attendance.mcp_recorded", {student_id:student.id,activity_id:activity.id,attendance_date:date,status}); }
+      catch (error) { console.error("Audit MCP attendance gagal:",error); }
+      const result = { status: "ok", pesan: "Absensi satu santri berhasil disimpan dan diverifikasi. Catatan santri lain tidak diubah.", santri: student.name, kegiatan: activity.name, tanggal: date, status_absensi: status };
       return reply(msg.id, { content: [{ type: "text", text: JSON.stringify(result) }], structuredContent: result });
     }
     return fail(msg.id, -32602, "Unknown tool");
@@ -285,6 +292,7 @@ async function handle(request, env) {
     if (request.method === "POST" && path === "/gpt/attendance") {
       let body;
       try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
+      if (body.confirmed !== true) return json({ status:"error", pesan:"Persetujuan eksplisit belum diberikan. Tampilkan rincian santri, kegiatan, tanggal, dan status lalu minta persetujuan sebelum memanggil endpoint ini." }, 409);
       const studentName = String(body.student_name || "").trim();
       const activityName = String(body.activity_name || "").trim();
       const date = body.attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
