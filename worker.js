@@ -194,9 +194,16 @@ async function calculatePoints(env, config) {
   };
 }
 async function audit(env, userId, action, details) {
-  await env.DB.prepare(
-    "INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)"
-  ).bind(userId, action, JSON.stringify(details)).run();
+  try {
+    await env.DB.prepare(
+      "INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)"
+    ).bind(userId ?? null, String(action).slice(0, 100), JSON.stringify(details ?? {})).run();
+    return true;
+  } catch (error) {
+    // Audit failure must not turn a verified business operation into a misleading failure response.
+    console.error("MATAN PUTRA audit write failed:", error);
+    return false;
+  }
 }
 
 async function handleMcp(request, env) {
@@ -507,6 +514,35 @@ async function handle(request, env) {
   const user = await authenticate(request, env);
   if (!user) return json({ status: "error", pesan: "Sesi tidak valid atau sudah berakhir. Silakan masuk kembali." }, 401);
   const role = user.role;
+
+  // Audit history is private to Admin and always paginated.
+  if (path === "/audit-logs" && request.method === "GET") {
+    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat melihat riwayat aktivitas." }, 403);
+    const rawLimit = Number(url.searchParams.get("limit") || 50);
+    const rawOffset = Number(url.searchParams.get("offset") || 0);
+    if (!Number.isInteger(rawLimit) || !Number.isInteger(rawOffset) || rawOffset < 0) {
+      return json({ status: "error", pesan: "Parameter halaman tidak valid." }, 400);
+    }
+    const limit = Math.max(1, Math.min(100, rawLimit));
+    const offset = rawOffset;
+    const action = String(url.searchParams.get("action") || "").trim();
+    if (action.length > 100) return json({ status: "error", pesan: "Filter aktivitas terlalu panjang." }, 400);
+    const where = action ? " WHERE al.action = ?" : "";
+    const args = action ? [action] : [];
+    const total = await env.DB.prepare("SELECT COUNT(*) AS total FROM audit_logs al" + where).bind(...args).first();
+    const rows = await env.DB.prepare(
+      "SELECT al.id, al.action, al.details, al.created_at, u.display_name AS actor_name, u.role AS actor_role " +
+      "FROM audit_logs al LEFT JOIN app_users u ON u.id = al.user_id" + where +
+      " ORDER BY al.id DESC LIMIT ? OFFSET ?"
+    ).bind(...args, limit, offset).all();
+    const logs = (rows.results || []).map(row => {
+      let details = {};
+      try { details = row.details ? JSON.parse(row.details) : {}; } catch { details = { unavailable: true }; }
+      return { id: row.id, action: row.action, details, created_at: row.created_at,
+        actor_name: row.actor_name || "Akun tidak tersedia", actor_role: row.actor_role || null };
+    });
+    return json({ status: "ok", total: Number(total?.total || 0), limit, offset, riwayat: logs });
+  }
 
   if (path === "/ai/chat" && request.method === "POST") {
     if (!env.AI || typeof env.AI.run !== "function") return json({ status: "error", pesan: "Layanan AI belum aktif pada Worker." }, 503);
