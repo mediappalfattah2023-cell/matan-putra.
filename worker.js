@@ -306,6 +306,37 @@ async function handle(request, env) {
     });
   }
 
+  // UI translation: translate visible interface strings for every selected language.
+  if (path === "/ui/translate" && request.method === "POST") {
+    if (!env.AI || typeof env.AI.run !== "function") return json({status:"error",pesan:"Layanan terjemahan belum aktif."},503);
+    let body; try { body=await request.json(); } catch { return json({status:"error",pesan:"Data terjemahan tidak valid."},400); }
+    const language=["en","ar","jv"].includes(String(body.language||""))?String(body.language):"";
+    const items=Array.isArray(body.items)?body.items:[];
+    if(!language||!items.length||items.length>30||items.some(x=>typeof x!=="string"||x.length>500)) return json({status:"error",pesan:"Permintaan terjemahan tidak valid."},400);
+    const ip=request.headers.get("CF-Connecting-IP")||"unknown", now=Date.now();
+    const limits=globalThis.__matanTranslateLimits||(globalThis.__matanTranslateLimits=new Map());
+    const old=limits.get(ip)||{start:now,count:0};
+    if(now-old.start>60000){old.start=now;old.count=0;}
+    old.count++;limits.set(ip,old);
+    if(old.count>80)return json({status:"error",pesan:"Batas terjemahan sementara tercapai."},429);
+    const targets={en:"English",ar:"Modern Standard Arabic",jv:"natural everyday Javanese (Basa Jawa ngoko alus, not Indonesian with a few Javanese words)"};
+    const prompt="Translate every string in the input array into "+targets[language]+". Return ONLY a JSON object with key translations containing an array of strings in exactly the same order and count. Translate all interface wording completely; do not leave Indonesian words untranslated. Preserve personal names, organization/product names (including MATAN PUTRA), IDs, numbers, dates, URLs, and technical codes unchanged. Do not explain or add text. Input: "+JSON.stringify(items);
+    try {
+      const out=await env.AI.run("@cf/zai-org/glm-4.7-flash",{messages:[{role:"system",content:"You are a precise professional software-interface translator. Follow the target language strictly."},{role:"user",content:prompt}],max_completion_tokens:1800,temperature:0.1,chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_object"}});
+      let raw=out?.choices?.[0]?.message?.content??out?.response??out?.output??out?.result?.response??out?.text??"";
+      if(Array.isArray(raw))raw=raw.map(x=>typeof x==="string"?x:(x?.text||"")).join("");
+      if(typeof raw!=="string")raw=JSON.stringify(raw);
+      raw=raw.replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+      let parsed;try{parsed=JSON.parse(raw)}catch{const a=raw.indexOf("{"),b=raw.lastIndexOf("}");if(a>=0&&b>a)parsed=JSON.parse(raw.slice(a,b+1));}
+      const translations=parsed?.translations;
+      if(!Array.isArray(translations)||translations.length!==items.length||translations.some(x=>typeof x!=="string"))throw new Error("Hasil terjemahan tidak lengkap");
+      return json({status:"ok",translations});
+    } catch(error) {
+      console.error("MATAN PUTRA UI translation failed:",error);
+      return json({status:"error",pesan:"Terjemahan belum berhasil diproses."},503);
+    }
+  }
+
   // GPT Actions endpoints: authenticate with the dedicated ADMIN_API_KEY binding.
   // Configure this same key as the GPT Action's Bearer API key; never put it in the frontend.
   if (path.startsWith("/gpt/")) {
