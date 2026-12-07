@@ -255,9 +255,11 @@ async function handle(request, env) {
       ).bind(...values, limit).all();
       let grouped = [];
       if (groupBy) {
-        const groupExpr = groupBy === "student" ? "st.id, st.name"
-          : groupBy === "activity" ? "ac.id, ac.name"
+        const groupExpr = groupBy === "student" ? "st.id"
+          : groupBy === "activity" ? "ac.id"
           : "((CAST(strftime('%w', at.attendance_date) AS INTEGER) + 6) % 7) + 1";
+        const groupClause = groupBy === "student" ? "st.id, st.name"
+          : groupBy === "activity" ? "ac.id, ac.name" : groupExpr;
         const groupLabel = groupBy === "student" ? "st.name" : groupBy === "activity" ? "ac.name"
           : "CASE ((CAST(strftime('%w', at.attendance_date) AS INTEGER) + 6) % 7) + 1 WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END";
         grouped = (await env.DB.prepare(`
@@ -267,7 +269,7 @@ async function handle(request, env) {
             SUM(CASE WHEN at.status='permission' THEN 1 ELSE 0 END) AS izin,
             SUM(CASE WHEN at.status='sick' THEN 1 ELSE 0 END) AS sakit,
             ROUND(100.0 * SUM(CASE WHEN at.status='present' THEN 1 ELSE 0 END) / NULLIF(COUNT(*),0), 1) AS persen_hadir_dari_catatan
-          ` + base + whereSql + " GROUP BY " + groupExpr + " ORDER BY total_tercatat DESC, grup"
+          ` + base + whereSql + " GROUP BY " + groupClause + " ORDER BY total_tercatat DESC, grup"
         ).bind(...values).all()).results;
       }
       const total = Number(summaryRow?.total || 0);
