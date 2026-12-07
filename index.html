@@ -558,6 +558,7 @@ async function downloadReport(id){const p=reportPeriods().find(x=>x.id===id);if(
   const summaryRows=all.map((s,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(s.santri)+"</td><td>"+s.hadir+"</td><td>"+s.alpa+"</td><td>"+s.izin+"</td><td>"+s.sakit+"</td><td>—</td></tr>").join("");
   const detailRows=rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(r.santri)+"</td><td>"+esc(r.kegiatan)+"</td><td>"+Number(r.hadir||0)+"</td><td>"+Number(r.alpa||0)+"</td><td>"+Number(r.izin||0)+"</td><td>"+Number(r.sakit||0)+"</td></tr>").join("");
   const w=window.open("","_blank");if(!w)throw new Error("Popup diblokir. Izinkan pop-up untuk Matan Putra lalu coba lagi.");
+  w.onload=()=>w.print();
   w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Seluruh Santri - MATAN PUTRA</title><style>
    @page{size:A4 landscape;margin:14mm}
    *{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#202820;margin:0}
@@ -579,7 +580,7 @@ async function downloadReport(id){const p=reportPeriods().find(x=>x.id===id);if(
    <div class="sign"><div>Pengurus<div class="space"></div>( __________________ )</div><div>Mengetahui<div class="space"></div>( __________________ )</div></div>
    <section class="page-break"><h1>MATAN PUTRA</h1><div class="sub">RINCIAN KEHADIRAN PER KEGIATAN<br>Periode ${fmtDate(p.start)} – ${fmtDate(p.end)}</div>
    <table><thead><tr><th>No.</th><th>Nama Santri</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th></tr></thead><tbody>${detailRows}</tbody></table></section>
-   <script>window.onload=()=>window.print()<\\/script></body></html>`);
+   </body></html>`);
   w.document.close();
  }catch(e){alert("Laporan gagal dibuat: "+e.message)}
 }
