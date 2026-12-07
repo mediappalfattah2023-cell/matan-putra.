@@ -462,6 +462,8 @@ async function handle(request, env) {
       if (explicitDate) requestedDate = explicitDate[0];
       else if (numericDate) requestedDate = numericDate[3]+"-"+String(Number(numericDate[2])).padStart(2,"0")+"-"+String(Number(numericDate[1])).padStart(2,"0");
       else if (namedDate) requestedDate = String(namedDate[3] || today.slice(0,4))+"-"+String(monthNames[namedDate[2].toLocaleLowerCase("id-ID")]).padStart(2,"0")+"-"+String(Number(namedDate[1])).padStart(2,"0");
+      if (!requestedDate && /\\bhari ini\\b/i.test(message)) requestedDate = today;
+      if (!requestedDate && /\\bkemarin\\b/i.test(message)) requestedDate = new Date(Date.parse(today+"T00:00:00Z")-86400000).toISOString().slice(0,10);
       if (requestedDate && !validDate(requestedDate)) return json({status:"ok",reply:"Tanggal yang disebut tidak valid. Gunakan tanggal yang benar, misalnya 7 Desember 2026.",pending:null});
       let startDate = null, endDate = null;
       if (requestedDate) { clauses.push("at.attendance_date = ?"); params.push(requestedDate); }
