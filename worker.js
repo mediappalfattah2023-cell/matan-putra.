@@ -391,7 +391,7 @@ async function handle(request, env) {
       const isDhuha = /dhuha/i.test(message);
       const activity = matched.length === 1 ? matched[0] : null;
       if (matched.length > 1) return json({ status:"ok", reply:"Kegiatan yang dimaksud masih ambigu. Sebutkan nama kegiatan yang lebih lengkap ya.", pending:null });
-      const hasHistoricalFilter = /\b(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)\b|\btanggal\\b|\b(\\d{1,2}[/-]\\d{1,2}[/-]\\d{4}|\\d{4}-\\d{2}-\\d{2})\b|\b(bulan ini|bulan lalu|minggu ini)\b/i.test(message);
+      const hasHistoricalFilter = /\b(senin|selasa|rabu|kamis|jumat|jum'at|sabtu|minggu)\b|\btanggal\b|\b(\d{1,2}[/-]\d{1,2}[/-]\d{4}|\d{4}-\d{2}-\d{2})\b|\b(bulan ini|bulan lalu|minggu ini)\b/i.test(message);
       if ((activity || isDhuha) && !hasHistoricalFilter) {
         const targetDate = /\bkemarin\b/i.test(message) ? new Date(Date.now() + 7*60*60*1000 - 86400000).toISOString().slice(0,10) : today;
         const activityCondition = activity ? "ac.id=?" : "lower(ac.name) LIKE '%dhuha%'";
@@ -462,8 +462,8 @@ async function handle(request, env) {
       if (explicitDate) requestedDate = explicitDate[0];
       else if (numericDate) requestedDate = numericDate[3]+"-"+String(Number(numericDate[2])).padStart(2,"0")+"-"+String(Number(numericDate[1])).padStart(2,"0");
       else if (namedDate) requestedDate = String(namedDate[3] || today.slice(0,4))+"-"+String(monthNames[namedDate[2].toLocaleLowerCase("id-ID")]).padStart(2,"0")+"-"+String(Number(namedDate[1])).padStart(2,"0");
-      if (!requestedDate && /\bhari ini\\b/i.test(message)) requestedDate = today;
-      if (!requestedDate && /\bkemarin\\b/i.test(message)) requestedDate = new Date(Date.parse(today+"T00:00:00Z")-86400000).toISOString().slice(0,10);
+      if (!requestedDate && /\bhari ini\b/i.test(message)) requestedDate = today;
+      if (!requestedDate && /\bkemarin\b/i.test(message)) requestedDate = new Date(Date.parse(today+"T00:00:00Z")-86400000).toISOString().slice(0,10);
       if (requestedDate && !validDate(requestedDate)) return json({status:"ok",reply:"Tanggal yang disebut tidak valid. Gunakan tanggal yang benar, misalnya 7 Desember 2026.",pending:null});
       let startDate = null, endDate = null;
       if (requestedDate) { clauses.push("at.attendance_date = ?"); params.push(requestedDate); }
