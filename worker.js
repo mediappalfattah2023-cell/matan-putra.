@@ -1053,7 +1053,7 @@ async function handle(request, env) {
     if (operation === "create_schedule") {
       if (role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh membuat jadwal."},403);
       const activityId=Number(body.activity_id), weekday=Number(body.weekday), start=String(body.start_time||""), end=String(body.end_time||"");
-      if(!Number.isSafeInteger(activityId)||activityId<1||!Number.isInteger(weekday)||weekday<1||weekday>7||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[5]\d$/.test(end)||start>=end) return json({status:"error",pesan:"Data jadwal baru tidak valid."},400);
+      if(!Number.isSafeInteger(activityId)||activityId<1||!Number.isInteger(weekday)||weekday<1||weekday>7||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||start>=end) return json({status:"error",pesan:"Data jadwal baru tidak valid."},400);
       const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activityId).first();
       const exists=await env.DB.prepare("SELECT rowid FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activityId,weekday).first();
       if(!activity) return json({status:"error",pesan:"Kegiatan tidak ditemukan atau nonaktif."},404);
