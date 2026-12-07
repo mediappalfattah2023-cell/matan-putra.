@@ -3,7 +3,7 @@
   "info": {
     "title": "MATAN PUTRA Attendance API",
     "version": "1.0.0",
-    "description": "API untuk membaca daftar santri dan kegiatan serta mencatat absensi MATAN PUTRA."
+    "description": "API MATAN PUTRA untuk membaca daftar santri, kegiatan, rekap absensi berdasarkan tanggal/hari/periode/nama/kegiatan/status, serta mencatat absensi."
   },
   "servers": [
     {
@@ -114,6 +114,114 @@
           },
           "400": {
             "description": "Nama santri, kegiatan, tanggal, atau status tidak valid."
+          },
+          "401": {
+            "description": "API key tidak valid."
+          }
+        }
+      }
+    },
+    "/gpt/report": {
+      "get": {
+        "operationId": "getAttendanceReport",
+        "summary": "Lihat rekap absensi MATAN PUTRA berdasarkan tanggal, hari, periode, santri, kegiatan, dan status",
+        "description": "Hanya membaca catatan absensi yang tersimpan. Bisa menggabungkan filter tanggal atau rentang tanggal, hari (1 Senin sampai 7 Minggu), nama santri, kegiatan, dan status. Untuk riwayat perorangan gunakan student_name; untuk rekap satu hari gunakan date; untuk periode gunakan start dan end. Data yang tidak tercatat tidak boleh dianggap hadir atau alpa.",
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Satu tanggal YYYY-MM-DD. Jangan gabungkan dengan start/end."
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Awal periode YYYY-MM-DD; wajib dipasangkan dengan end."
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Akhir periode YYYY-MM-DD; wajib dipasangkan dengan start."
+          },
+          {
+            "name": "weekday",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "description": "Hari: 1 Senin, 2 Selasa, 3 Rabu, 4 Kamis, 5 Jumat, 6 Sabtu, 7 Minggu."
+          },
+          {
+            "name": "student_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Nama lengkap santri, cocok tanpa membedakan huruf besar/kecil."
+          },
+          {
+            "name": "activity_name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "Nama kegiatan, cocok tanpa membedakan huruf besar/kecil."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "present",
+                "absent",
+                "permission",
+                "sick"
+              ]
+            },
+            "description": "Filter status absensi."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 500
+            },
+            "description": "Maksimum baris hasil."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rekap dan detail absensi yang tersimpan."
+          },
+          "400": {
+            "description": "Filter tidak valid."
           },
           "401": {
             "description": "API key tidak valid."
