@@ -779,7 +779,7 @@ function aiToggle(open){$("aiPanel").hidden=!open;$("aiFab").hidden=open;if(open
 $("aiFab").addEventListener("click",()=>aiToggle(true));$("aiClose").addEventListener("click",()=>aiToggle(false));
 const aiStatus=s=>({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin",sick:"Sakit"})[s]||s;
 function aiShowConfirmation(pending){
- aiPending=pending;const op=pending.operation,card=document.createElement("div");card.className="ai-confirm";
+ aiPending=pending;const actionPending=pending;const op=pending.operation,card=document.createElement("div");card.className="ai-confirm";
  const mk=(tag,txt)=>{const el=document.createElement(tag);el.textContent=String(txt??"");return el};
  let title="Konfirmasi absensi",details=[],warning="",yesLabel="Ya, simpan perubahan",danger=false;const weekdayLabel=n=>({1:"Senin",2:"Selasa",3:"Rabu",4:"Kamis",5:"Jumat",6:"Sabtu",7:"Minggu"})[Number(n)]||"Hari ke-"+n;
  if(op==="create_student"){title="Konfirmasi penambahan santri";details=[pending.student_name,"Status: Aktif"];yesLabel="Ya, tambahkan santri"}
@@ -794,12 +794,13 @@ else if(op==="update_schedule"){title="Konfirmasi perubahan jadwal";details=["Ke
  else if(op==="deactivate_student"){title="Konfirmasi penonaktifan santri";details=[pending.student_name,"Status akan menjadi Nonaktif"];warning="Riwayat absensi tetap tersimpan.";yesLabel="Ya, nonaktifkan"}
  else if(op==="delete_student"){title="PENGHAPUSAN PERMANEN DATA SANTRI";details=[pending.student_name,"Riwayat absensi terkait: "+Number(pending.attendance_count||0)+" catatan"];warning="PERINGATAN: Data santri dan seluruh riwayat absensinya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.";yesLabel="Hapus permanen";danger=true}
  else if(op==="batch_attendance_partial"){const entries=Array.isArray(pending.entries)?pending.entries:[];title="Konfirmasi catatan tidak hadir";details=["Kegiatan: "+pending.activity_name,"Tanggal: "+pending.attendance_date,"Santri yang dicatat tidak hadir: "+entries.map(x=>x.student_name).join(", ")];warning="Hanya nama di atas yang akan dicatat tidak hadir. Catatan santri lainnya tidak akan diubah.";yesLabel="Ya, simpan catatan"}
+ else if(op==="batch_attendance_multi"){const entries=Array.isArray(pending.entries)?pending.entries:[],activities=Array.isArray(pending.activities)?pending.activities:[],dates=Array.isArray(pending.attendance_dates)?pending.attendance_dates:[];title="Konfirmasi koreksi absensi beberapa tanggal";details=["Santri: "+entries.map(x=>x.student_name).join(", "),"Kegiatan: "+activities.map(x=>x.activity_name).join(", "),"Tanggal: "+dates.join(", "),"Total perubahan: "+(entries.length*activities.length*dates.length)+" catatan"];warning="Status pada seluruh kombinasi santri, kegiatan, dan tanggal di atas akan diubah menjadi Alpa. Data santri lain dan kegiatan lain tidak diubah.";yesLabel="Ya, simpan semua koreksi"}
  else if(op==="batch_attendance"){const entries=Array.isArray(pending.entries)?pending.entries:[],absent=entries.filter(x=>x.status==="absent"),present=entries.filter(x=>x.status==="present");title="Konfirmasi rekap absensi seluruh santri";details=["Kegiatan: "+pending.activity_name,"Tanggal: "+pending.attendance_date,"Total santri: "+entries.length,"Hadir: "+present.length,"Tidak hadir: "+absent.length,"Daftar tidak hadir: "+(absent.map(x=>x.student_name).join(", ")||"Tidak ada")];warning="Rekap akan menyimpan status untuk seluruh santri aktif pada kegiatan dan tanggal tersebut.";yesLabel="Ya, simpan rekap"}
  else if(op==="delete"){title="Konfirmasi penghapusan catatan absensi";details=[pending.student_name,pending.activity_name,pending.attendance_date];warning="Catatan absensi ini akan dihapus permanen.";yesLabel="Ya, hapus catatan";danger=true}
  else {title="Konfirmasi pencatatan / perubahan absensi";details=[pending.student_name,pending.activity_name,pending.attendance_date,"Status: "+aiStatus(pending.status)];if(pending.note)details.push("Catatan: "+pending.note);yesLabel="Ya, simpan absensi"}
  card.appendChild(mk("strong",title));details.forEach(x=>card.appendChild(mk("p",x)));if(warning){const w=mk("p",warning);w.className=danger?"notice danger":"notice";card.appendChild(w)}
  const act=document.createElement("div");act.className="ai-confirm-actions";const yes=mk("button",yesLabel),no=mk("button","Batalkan");yes.className=danger?"danger":"primary";no.className="secondary";yes.type=no.type="button";
- yes.addEventListener("click",async()=>{yes.disabled=no.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...aiPending,confirmed:true})});let message=d.pesan||"Perubahan berhasil diproses.";
+ yes.addEventListener("click",async()=>{yes.disabled=no.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...actionPending,confirmed:true})});let message=d.pesan||"Perubahan berhasil diproses.";
   if(op==="create_student")message="Santri "+(d.santri||pending.student_name)+" berhasil ditambahkan.";
   else if(op==="activate_student")message="Santri "+(d.santri||pending.student_name)+" berhasil diaktifkan kembali.";
   else if(op==="update_student")message="Nama santri berhasil diubah dari "+(d.santri_lama||pending.student_name)+" menjadi "+(d.santri||pending.new_student_name)+".";
@@ -813,16 +814,16 @@ else if(op==="update_schedule"){title="Konfirmasi perubahan jadwal";details=["Ke
   else if(op==="deactivate_student")message="Santri "+(d.santri||pending.student_name)+" dinonaktifkan. Riwayat absensi tetap tersimpan.";
   else if(op==="delete_student")message="Data santri "+(d.santri||pending.student_name)+" dan "+Number(d.deleted_attendance||0)+" catatan riwayat absensi berhasil dihapus permanen.";
   else if(op==="batch_attendance_partial")message="Catatan tidak hadir "+d.total_tidak_hadir+" santri pada "+d.kegiatan+" tanggal "+d.tanggal+" berhasil disimpan. Catatan santri lain tidak diubah.";
+  else if(op==="batch_attendance_multi")message="Berhasil menyimpan "+d.total_catatan+" koreksi absensi untuk "+d.total_santri+" santri, "+d.total_kegiatan+" kegiatan, dan "+d.total_tanggal+" tanggal. Rincian: "+d.kegiatan+" — "+d.tanggal+".";
   else if(op==="batch_attendance")message="Rekap "+d.kegiatan+" tanggal "+d.tanggal+" berhasil disimpan. Hadir: "+d.total_hadir+"; tidak hadir: "+d.total_tidak_hadir+".";
   else if(op==="delete")message="Catatan absensi "+d.santri+" — "+d.kegiatan+" tanggal "+d.tanggal+" berhasil dihapus.";
   else message="Absensi "+d.santri+" — "+d.kegiatan+" berhasil disimpan dengan status "+aiStatus(d.status_absensi)+".";
-  aiBubble("assistant",message);aiHistory.push({role:"assistant",content:message});pushNotification("Perubahan berhasil disimpan",message,"action_"+Date.now());aiPending=null;card.remove();
+  aiBubble("assistant",message);aiHistory.push({role:"assistant",content:message});pushNotification("Perubahan berhasil disimpan",message,"action_"+Date.now());if(aiPending===actionPending)aiPending=null;card.remove();
   try{await loadStudents();await loadDashboard();if($("histDate"))await loadAttendanceHistory();}
   catch(refreshError){aiBubble("assistant","Data sudah tersimpan. Namun tampilan belum berhasil diperbarui. Muat ulang halaman untuk melihat data terbaru.");}
  }catch(e){aiBubble("assistant","Belum berhasil diproses: "+e.message);yes.disabled=no.disabled=false}});
- no.addEventListener("click",()=>{aiPending=null;card.remove();aiBubble("assistant","Baik, tindakan dibatalkan. Tidak ada perubahan yang disimpan.")});act.append(yes,no);card.appendChild(act);$("aiMessages").appendChild(card);$("aiMessages").scrollTop=1e9}
+ no.addEventListener("click",()=>{if(aiPending===actionPending)aiPending=null;card.remove();aiBubble("assistant","Baik, tindakan dibatalkan. Tidak ada perubahan yang disimpan.")});act.append(yes,no);card.appendChild(act);$("aiMessages").appendChild(card);$("aiMessages").scrollTop=1e9}
 async function aiSend(message){const input=$("aiInput"),btn=$("aiSend");
- if(aiPending){aiBubble("assistant","Selesaikan dulu konfirmasi sebelumnya, atau batalkan.");return}
  aiBubble("user",message);input.value="";btn.disabled=true;const wait=aiBubble("assistant","Sedang berpikir…");
  try{const d=await api("/ai/chat",{method:"POST",body:JSON.stringify({message,history:aiHistory.slice(-16)})});wait.remove();aiBubble("assistant",d.reply||"Ada yang bisa saya bantu?");
   aiHistory=[...aiHistory,{role:"user",content:message},{role:"assistant",content:d.reply||""}].slice(-16);if(d.pending)aiShowConfirmation(d.pending)}
