@@ -453,7 +453,7 @@ async function handle(request, env) {
     }
     const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     // Rekap individual santri: baca rentang tanggal langsung dari D1; rincian ini hanya dikirim lewat AI.
-    if (/(rekap|riwayat|rincian|detail|alpa|poin|tidak ikut|tidak hadir)/i.test(message)) {
+    if (/(rekap|riwayat|rincian|detail|poin|berapa kali|berapa poin|berapa alpa|laporan|catatan absensi|total absensi)/i.test(message)) {
       const roster = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 ORDER BY name").all();
       const normName = v => String(v||"").toLocaleLowerCase("id-ID").normalize("NFKC").replace(/\s+/g," ").trim();
       const nameMatches = roster.results.filter(st => normName(message).includes(normName(st.name)));
@@ -499,9 +499,15 @@ async function handle(request, env) {
         for(const r of records.results) if(Object.prototype.hasOwnProperty.call(count,r.status)) count[r.status]++;
         const totalPoints=pointRows.results.reduce((n,r)=>n+Number(r.poin||0),0);
         const totalRemainder=pointRows.results.reduce((n,r)=>n+Number(r.sisa_alpa||0),0);
-        const detail=records.results.length?records.results.map(r=>"- "+r.tanggal+" | "+r.kegiatan+" | "+(labels[r.status]||r.status)+(r.note?" | Catatan: "+r.note:"")).join("\n"):"Belum ada catatan absensi pada rentang ini.";
-        const absentActivities=pointRows.results.map(r=>"- "+r.kegiatan+": "+Number(r.total_alpa)+" alpa → "+Number(r.poin)+" poin (sisa "+Number(r.sisa_alpa)+" alpa)").join("\n")||"Tidak ada alpa tercatat sejak "+pointStart+".";
-        const reply="REKAP SANTRI: "+student.name+"\nPeriode: "+periodLabel+" ("+from+" s.d. "+to+")\n\nRingkasan periode ini: Hadir "+count.present+", Alpa "+count.absent+", Izin "+count.permission+", Sakit "+count.sick+".\n\nRincian absensi:\n"+detail+"\n\nRincian alpa per kegiatan (sejak "+pointStart+"):\n"+absentActivities+"\n\nPoin saat ini: "+totalPoints+" poin; sisa alpa: "+totalRemainder+". Aturan yang tersimpan: "+conversion+" alpa pada kegiatan yang sama = 1 poin. Poin dihitung dari riwayat sejak tanggal mulai pengaturan.\nCatatan: hanya catatan yang tersimpan dihitung; absensi yang belum dicatat tidak dianggap hadir atau alpa.";
+        const absentByActivity=new Map();
+        for(const r of records.results.filter(x=>x.status==="absent")){
+          if(!absentByActivity.has(r.kegiatan))absentByActivity.set(r.kegiatan,[]);
+          absentByActivity.get(r.kegiatan).push(r.tanggal);
+        }
+        const absentActivities=[...absentByActivity.entries()].sort((a,b)=>a[0].localeCompare(b[0],"id"))
+          .map(([activity,dates])=>"- "+activity+": "+dates.join(", ")).join("\n")||"Tidak ada catatan alpa pada rentang ini.";
+        const pointsByActivity=pointRows.results.map(r=>"- "+r.kegiatan+": "+Number(r.total_alpa)+" alpa → "+Number(r.poin)+" poin (sisa "+Number(r.sisa_alpa)+")").join("\n")||"Belum ada alpa yang menghasilkan poin.";
+        const reply="REKAP SANTRI: "+student.name+"\nPeriode: "+periodLabel+" ("+from+" s.d. "+to+")\n\nRingkasan periode ini: Hadir "+count.present+", Alpa "+count.absent+", Izin "+count.permission+", Sakit "+count.sick+".\n\nKegiatan yang tidak diikuti (dikelompokkan per kegiatan):\n"+absentActivities+"\n\nPoin saat ini per kegiatan (dihitung sejak "+pointStart+"):\n"+pointsByActivity+"\nTotal poin: "+totalPoints+"; total sisa alpa per kegiatan: "+totalRemainder+". Konversi: "+conversion+" alpa pada kegiatan yang sama = 1 poin.\nCatatan: hanya catatan yang tersimpan dihitung; absensi yang belum dicatat tidak dianggap hadir atau alpa.";
         return json({status:"ok",reply,pending:null});
       }
     }
