@@ -532,7 +532,7 @@ $("profilePhotoInput").addEventListener("change",e=>{const f=e.target.files?.[0]
 /* ===== Laporan & notifikasi ===== */
 const REPORT_START="2026-12-01",REPORT_DAYS=14,HIDDEN_KEY="matan_hidden_reports_v1";
 const shiftIso=(iso,n)=>{const d=new Date(iso+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
-function reportPeriods(){const today=jakartaDate(),out=[];let cursor=REPORT_START,i=1;while(cursor<=today&&i<1000){const monthStart=cursor.slice(0,8)+"01";const y=Number(cursor.slice(0,4)),m=Number(cursor.slice(5,7));const monthEnd=y+"-"+String(m).padStart(2,"0")+"-"+String(new Date(Date.UTC(y,m,0)).getUTCDate()).padStart(2,"0");const midEnd=monthStart.slice(0,8)+"14";const firstEnd=midEnd<monthEnd?midEnd:monthEnd;const secondStart=shiftIso(firstEnd,1);for(const pair of [[monthStart,firstEnd],[secondStart,monthEnd]]){const [a,b]=pair;if(a<=today&&b<=today&&a<=b){out.push({id:a+"_"+b,start:a,end:b,index:i++})}}cursor=shiftIso(monthEnd,1)}return out.reverse()}
+function reportPeriods(){const today=jakartaDate(),out=[];let cursor=REPORT_START,i=1;while(cursor<=today&&i<1000){const end=shiftIso(cursor,REPORT_DAYS-1);if(end>today)break;out.push({id:cursor+"_"+end,start:cursor,end,index:i++});cursor=shiftIso(end,1)}return out.reverse()}
 const hiddenReports=()=>{try{return JSON.parse(localStorage.getItem(HIDDEN_KEY)||"[]")}catch{return[]}};
 const fmtDate=iso=>new Date(iso+"T00:00:00Z").toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
 function loadReports(){const host=$("reportList"),ps=reportPeriods().filter(p=>!hiddenReports().includes(p.id));
@@ -558,18 +558,15 @@ function makeReportSummary(rows){
 function reportSummaryHtml(data,p){
  const {all,acts,totals}=data;
  const rate=x=>{const n=x.hadir+x.alpa+x.izin+x.sakit;return n?Math.round(x.hadir/n*100)+"%":"—"};
- const studentRows=all.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.santri)+"</td><td>"+x.hadir+"</td><td>"+x.alpa+"</td><td>"+x.izin+"</td><td>"+x.sakit+"</td><td>"+rate(x)+"</td></tr>").join("");
  const activityRows=acts.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.kegiatan)+"</td><td>"+x.hadir+"</td><td>"+x.alpa+"</td><td>"+x.izin+"</td><td>"+x.sakit+"</td><td>"+rate(x)+"</td></tr>").join("");
- const best=[...all].filter(x=>x.hadir+x.alpa+x.izin+x.sakit).sort((a,b)=>Number(rate(b).replace("%",""))-Number(rate(a).replace("%","")))[0];
- const mostAbsent=[...all].sort((a,b)=>b.alpa-a.alpa)[0];
+ const best=[...acts].filter(x=>x.hadir+x.alpa+x.izin+x.sakit).sort((a,b)=>Number(rate(b).replace("%",""))-Number(rate(a).replace("%","")))[0];
  const lowest=[...acts].filter(x=>x.hadir+x.alpa+x.izin+x.sakit).sort((a,b)=>Number(rate(a).replace("%",""))-Number(rate(b).replace("%","")))[0];
- const evalRows="<ul><li>Santri dengan persentase hadir tertinggi: "+(best?esc(best.santri)+" ("+rate(best)+")":"Belum ada data")+"</li><li>Jumlah alpa terbanyak pada rekap individu: "+(mostAbsent?esc(mostAbsent.santri)+" ("+mostAbsent.alpa+" alpa)":"Belum ada data")+"</li><li>Kegiatan dengan persentase hadir terendah: "+(lowest?esc(lowest.kegiatan)+" ("+rate(lowest)+")":"Belum ada data")+"</li></ul>";
- return "<h1>MATAN PUTRA</h1><div class='sub'>LAPORAN KEHADIRAN SELURUH SANTRI<br>Periode "+fmtDate(p.start)+" – "+fmtDate(p.end)+"</div>"+
- "<div class='summary'><span><b>Total santri:</b> "+all.length+"</span><span><b>Kegiatan:</b> "+acts.length+"</span><span><b>Hadir:</b> "+totals.hadir+"</span><span><b>Alpa:</b> "+totals.alpa+"</span><span><b>Izin:</b> "+totals.izin+"</span><span><b>Sakit:</b> "+totals.sakit+"</span></div>"+
- "<h2>Rekapitulasi Seluruh Santri</h2><table><thead><tr><th>No.</th><th>Nama Santri</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th><th>Hadir %</th></tr></thead><tbody>"+studentRows+"</tbody><tfoot><tr><td colspan='2'>TOTAL</td><td>"+totals.hadir+"</td><td>"+totals.alpa+"</td><td>"+totals.izin+"</td><td>"+totals.sakit+"</td><td>—</td></tr></tfoot></table>"+
- "<h2>Rekap Per Kegiatan</h2><table><thead><tr><th>No.</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th><th>Hadir %</th></tr></thead><tbody>"+activityRows+"</tbody></table>"+
+ const evalRows="<ul><li>Kegiatan dengan persentase hadir tertinggi: "+(best?esc(best.kegiatan)+" ("+rate(best)+")":"Belum ada data")+"</li><li>Kegiatan dengan persentase hadir terendah: "+(lowest?esc(lowest.kegiatan)+" ("+rate(lowest)+")":"Belum ada data")+"</li></ul>";
+ return "<h1>MATAN PUTRA</h1><div class='sub'>LAPORAN KEHADIRAN KOLEKTIF SELURUH SANTRI<br>Periode "+fmtDate(p.start)+" – "+fmtDate(p.end)+"</div>"+
+ "<div class='summary'><span><b>Total santri aktif:</b> "+all.length+"</span><span><b>Kegiatan:</b> "+acts.length+"</span><span><b>Hadir:</b> "+totals.hadir+"</span><span><b>Alpa:</b> "+totals.alpa+"</span><span><b>Izin:</b> "+totals.izin+"</span><span><b>Sakit:</b> "+totals.sakit+"</span></div>"+
+ "<h2>Rekap Keseluruhan Per Kegiatan</h2><table><thead><tr><th>No.</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th><th>Hadir %</th></tr></thead><tbody>"+activityRows+"</tbody><tfoot><tr><td colspan='2'>TOTAL</td><td>"+totals.hadir+"</td><td>"+totals.alpa+"</td><td>"+totals.izin+"</td><td>"+totals.sakit+"</td><td>—</td></tr></tfoot></table>"+
  "<h2>Evaluasi Periode</h2>"+evalRows+
- "<p class='muted'>Laporan ini berisi ringkasan seluruh santri dan agregat per kegiatan. Rincian tanggal alpa dan poin individual hanya tersedia melalui permintaan kepada AI MATAN PUTRA.</p>"+
+ "<p class='muted'>Laporan ini hanya memuat ringkasan kolektif dan agregat per kegiatan. Tidak memuat daftar alpa, rincian kehadiran, atau poin per santri. Rincian individual hanya tersedia jika diminta kepada AI MATAN PUTRA.</p>"+
  "<div class='sign'><div>Pengurus<div class='space'></div>( __________________ )</div><div>Mengetahui<div class='space'></div>( __________________ )</div></div>";
 }
 async function downloadReportWord(id){
