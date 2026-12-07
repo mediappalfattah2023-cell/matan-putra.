@@ -1394,7 +1394,7 @@ async function handle(request, env) {
     try { await audit(env, user.id, "student.create", { student_id: inserted.meta?.last_row_id, name }); } catch (error) { console.error("Audit student.create gagal:", error); }
     return json({ status: "ok", pesan: "Data santri berhasil ditambahkan.", id: inserted.meta?.last_row_id, nama: name }, 201);
   }
-  if (request.method === "DELETE" && /^\\/students\\/\\d+$/.test(path)) {
+  if (request.method === "DELETE" && /^\/students\/\d+$/.test(path)) {
     if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat menghapus permanen data santri." }, 403);
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "Konfirmasi penghapusan tidak valid." }, 400); }
