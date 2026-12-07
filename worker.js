@@ -146,6 +146,53 @@ function validDate(value) {
   const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   return day >= 1 && day <= daysInMonth[month - 1];
 }
+async function calculatePoints(env, config) {
+  const startDate = validDate(config.start_date) ? config.start_date : "2026-12-01";
+  const conversion = Number(config.absence_conversion || 3);
+  const calculation = String(config.point_calculation || "per_activity");
+  const carryForward = String(config.absence_carry_forward ?? "true").toLowerCase() === "true";
+  if (!Number.isInteger(conversion) || conversion < 1 || conversion > 100) throw new Error("Pengaturan konversi alpa tidak valid.");
+  if (!["per_activity", "overall"].includes(calculation)) throw new Error("Pengaturan perhitungan poin harus per_activity atau overall.");
+  const raw = await env.DB.prepare(`
+    SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
+      substr(at.attendance_date,1,7) AS periode,
+      SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa
+    FROM students st
+    JOIN attendance at ON at.student_id=st.id AND at.attendance_date>=?
+    LEFT JOIN activities ac ON ac.id=at.activity_id
+    WHERE st.active=1
+    GROUP BY st.id,st.name,ac.id,ac.name,substr(at.attendance_date,1,7)
+    HAVING total_alpa>0
+    ORDER BY st.name,periode,kegiatan
+  `).bind(startDate).all();
+  const groups = new Map();
+  for (const row of raw.results) {
+    const key = calculation === "per_activity" ? row.student_id + ":" + row.activity_id : String(row.student_id);
+    if (!groups.has(key)) groups.set(key, {
+      student_id: row.student_id, santri: row.santri,
+      activity_id: calculation === "per_activity" ? row.activity_id : null,
+      kegiatan: calculation === "per_activity" ? (row.kegiatan || "Kegiatan tidak aktif") : "Semua kegiatan",
+      total_alpa: 0, poin: 0, sisa_alpa: 0, rincian_periode: []
+    });
+    const group = groups.get(key), count = Number(row.total_alpa || 0);
+    group.total_alpa += count;
+    if (carryForward) {
+      group.poin = Math.floor(group.total_alpa / conversion);
+      group.sisa_alpa = group.total_alpa % conversion;
+    } else {
+      const periodPoints = Math.floor(count / conversion);
+      const periodRemainder = count % conversion;
+      group.poin += periodPoints;
+      group.sisa_alpa += periodRemainder;
+      group.rincian_periode.push({ periode: row.periode, alpa: count, poin: periodPoints, sisa_alpa: periodRemainder });
+    }
+  }
+  return {
+    mulai_perhitungan: startDate, konversi_alpa: conversion,
+    point_calculation: calculation, absence_carry_forward: carryForward,
+    poin: Array.from(groups.values()).sort((a,b)=>a.santri.localeCompare(b.santri,"id")||a.kegiatan.localeCompare(b.kegiatan,"id"))
+  };
+}
 async function audit(env, userId, action, details) {
   await env.DB.prepare(
     "INSERT INTO audit_logs (user_id, action, details) VALUES (?, ?, ?)"
@@ -707,13 +754,10 @@ async function handle(request, env) {
       if (/poin|alpa|pelanggaran|statistik|monitoring|sering/i.test(message)) {
         const settingRows = await env.DB.prepare("SELECT setting_key,setting_value FROM system_settings").all();
         const pointConfig = Object.fromEntries(settingRows.results.map(x=>[x.setting_key,x.setting_value]));
-        const pointStart = validDate(pointConfig.start_date) ? pointConfig.start_date : "2026-12-01";
-        const conversion = Number(pointConfig.absence_conversion || 3);
-        if (!Number.isInteger(conversion) || conversion < 1 || conversion > 100) {
-          return json({status:"ok",reply:"Pengaturan konversi poin di MATAN PUTRA belum valid. Minta Admin memeriksa Pengaturan Sistem.",pending:null});
-        }
-        const points = await env.DB.prepare("SELECT st.id AS student_id,st.name AS santri,ac.id AS activity_id,ac.name AS kegiatan,SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa,CAST(SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)/? AS INTEGER) AS poin,SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END)%? AS sisa_alpa FROM students st CROSS JOIN activities ac LEFT JOIN attendance at ON at.student_id=st.id AND at.activity_id=ac.id AND at.attendance_date>=? WHERE st.active=1 AND ac.active=1 GROUP BY st.id,st.name,ac.id,ac.name HAVING total_alpa>0 ORDER BY st.name,ac.name").bind(conversion,conversion,pointStart).all();
-        context=JSON.stringify({data_matan_putra:baseData,aturan_poin:{mulai:pointStart,konversi_alpa:conversion,perhitungan:pointConfig.point_calculation||"per_activity",sisa_dibawa:pointConfig.absence_carry_forward||"true"},rekap_poin:points.results});
+        let points;
+        try { points = await calculatePoints(env, pointConfig); }
+        catch (e) { return json({status:"ok",reply:"Pengaturan poin belum valid: "+e.message,pending:null}); }
+        context=JSON.stringify({data_matan_putra:baseData,aturan_poin:points,rekap_poin:points.poin});
       }
     }
     const system = [
@@ -803,7 +847,12 @@ async function handle(request, env) {
         } else if (a.operation === "update_setting") {
           const allowed = ["start_date","absence_conversion","report_period_days","point_calculation","absence_carry_forward"];
           const key = String(a.setting_key||"").trim(), value = String(a.setting_value??"").trim();
-          if (!allowed.includes(key) || !value || value.length>100 || (key==="start_date" && !validDate(value)) || (key==="report_period_days" && !["7","14","15","30"].includes(value))) parsed.reply = "Nama atau nilai pengaturan tidak valid. Pengaturan yang dapat diubah: tanggal mulai, konversi alpa, durasi laporan, perhitungan poin, dan akumulasi alpa.";
+          if (!allowed.includes(key) || !value || value.length>100 ||
+              (key==="start_date" && !validDate(value)) ||
+              (key==="absence_conversion" && (!/^\\d+$/.test(value) || Number(value)<1 || Number(value)>100)) ||
+              (key==="report_period_days" && !["7","14","15","30"].includes(value)) ||
+              (key==="point_calculation" && !["per_activity","overall"].includes(value)) ||
+              (key==="absence_carry_forward" && !["true","false"].includes(value.toLowerCase()))) parsed.reply = "Nilai pengaturan tidak valid. Perhitungan poin: per_activity atau overall; akumulasi sisa alpa: true atau false.";
           else { pending={operation:"update_setting",setting_key:key,setting_value:value}; parsed.reply="Periksa konfirmasi perubahan pengaturan sebelum disimpan."; }
         } else if (a.operation === "create_user") {
           const username=String(a.username||"").trim().toLowerCase(), display=String(a.display_name||"").trim(), newRole=String(a.role||"");
@@ -952,7 +1001,7 @@ async function handle(request, env) {
     if (operation === "update_setting") {
       if (role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah pengaturan."},403);
       const allowed=["start_date","absence_conversion","report_period_days","point_calculation","absence_carry_forward"], key=String(body.setting_key||""), value=String(body.setting_value||"");
-      if(!allowed.includes(key)||!value||value.length>100||(key==="start_date"&&!validDate(value))||(key==="report_period_days"&&!["7","14","15","30"].includes(value))) return json({status:"error",pesan:"Pengaturan tidak valid."},400);
+      if(!allowed.includes(key)||!value||value.length>100||(key==="start_date"&&!validDate(value))||(key==="absence_conversion"&&(!/^\\d+$/.test(value)||Number(value)<1||Number(value)>100))||(key==="report_period_days"&&![ "7","14","15","30" ].includes(value))||(key==="point_calculation"&&![ "per_activity","overall" ].includes(value))||(key==="absence_carry_forward"&&![ "true","false" ].includes(value.toLowerCase())))
       await env.DB.prepare("INSERT INTO system_settings(setting_key,setting_value) VALUES(?,?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value").bind(key,value).run();
       const verify=await env.DB.prepare("SELECT setting_value FROM system_settings WHERE setting_key=?").bind(key).first();
       if(verify?.setting_value!==value) return json({status:"error",pesan:"Perubahan belum terverifikasi."},500);
@@ -1296,25 +1345,16 @@ async function handle(request, env) {
   if (request.method === "GET" && path === "/points") {
     const settingRows = await env.DB.prepare("SELECT setting_key,setting_value FROM system_settings").all();
     const config = Object.fromEntries(settingRows.results.map(x => [x.setting_key, x.setting_value]));
-    const startDate = validDate(config.start_date) ? config.start_date : "2026-12-01";
-    const conversion = Number(config.absence_conversion || 3);
-    if (!Number.isInteger(conversion) || conversion < 1 || conversion > 100) {
-      return json({ status:"error", pesan:"Pengaturan konversi alpa tidak valid. Minta Admin memeriksa Pengaturan Sistem." }, 409);
-    }
-    const result = await env.DB.prepare(`
-      SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
-        SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) AS total_alpa,
-        CAST(SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) / ? AS INTEGER) AS poin,
-        SUM(CASE WHEN at.status = 'absent' THEN 1 ELSE 0 END) % ? AS sisa_alpa
-      FROM students st CROSS JOIN activities ac
-      LEFT JOIN attendance at ON at.student_id = st.id AND at.activity_id = ac.id
-        AND at.attendance_date >= ?
-      WHERE st.active = 1 AND ac.active = 1
-      GROUP BY st.id, st.name, ac.id, ac.name ORDER BY st.name, ac.name
-    `).bind(conversion, conversion, startDate).all();
-    return json({ status:"ok", mulai_perhitungan:startDate, konversi_alpa:conversion,
-      aturan:conversion+" kali alpa pada kegiatan yang sama = 1 poin; sisa alpa dibawa ke perhitungan berikutnya.",
-      poin:result.results });
+    let calculated;
+    try { calculated = await calculatePoints(env, config); }
+    catch (e) { return json({status:"error",pesan:e.message},409); }
+    const rule = calculated.point_calculation === "per_activity"
+      ? "Alpa dihitung terpisah untuk setiap kegiatan."
+      : "Alpa dari seluruh kegiatan digabung per santri.";
+    const carryRule = calculated.absence_carry_forward
+      ? "Sisa alpa dibawa terus sejak tanggal mulai perhitungan."
+      : "Sisa alpa direset setiap pergantian bulan; poin dihitung per bulan.";
+    return json({status:"ok",...calculated,aturan:calculated.konversi_alpa+" alpa = 1 poin. "+rule+" "+carryRule});
   }
   if (request.method === "GET" && path === "/reports") {
     const settings = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings").all();
