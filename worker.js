@@ -51,22 +51,47 @@ function canonicalJson(value) {
   }
   return JSON.stringify(value);
 }
-async function makeConfirmationToken(userId, pending, secret) {
-  const issuedAt = Math.floor(Date.now() / 1000);
-  const signature = b64url(await hmac(secret, String(userId) + "|" + issuedAt + "|" + canonicalJson(pending)));
-  return issuedAt + "." + signature;
+async function ensureConfirmationStore(env) {
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS action_confirmations (
+    nonce TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    payload_hash TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    consumed_at INTEGER
+  )`).run();
 }
-async function verifyConfirmationToken(userId, body, secret) {
+async function sha256Hex(value) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
+  return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+}
+async function makeConfirmationToken(userId, pending, secret, env) {
+  await ensureConfirmationStore(env);
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const nonce = crypto.randomUUID();
+  const payloadJson = canonicalJson(pending);
+  const payloadHash = await sha256Hex(payloadJson);
+  await env.DB.prepare("INSERT INTO action_confirmations(nonce,user_id,payload_hash,expires_at,consumed_at) VALUES(?,?,?,?,NULL)")
+    .bind(nonce, userId, payloadHash, issuedAt + 600).run();
+  const signature = b64url(await hmac(secret, String(userId) + "|" + issuedAt + "|" + nonce + "|" + payloadJson));
+  return issuedAt + "." + nonce + "." + signature;
+}
+async function verifyConfirmationToken(userId, body, secret, env) {
   const token = String(body?.confirmation_token || "");
-  const match = token.match(/^(\d{10})\.([A-Za-z0-9_-]{40,50})$/);
+  const match = token.match(/^(\d{10})\.([0-9a-f-]{36})\.([A-Za-z0-9_-]{40,50})$/i);
   if (!match) return false;
-  const issuedAt = Number(match[1]), now = Math.floor(Date.now() / 1000);
+  const issuedAt = Number(match[1]), nonce = match[2], now = Math.floor(Date.now() / 1000);
   if (!Number.isSafeInteger(issuedAt) || issuedAt > now + 30 || now - issuedAt > 600) return false;
   const payload = { ...body };
   delete payload.confirmed;
   delete payload.confirmation_token;
-  const expected = b64url(await hmac(secret, String(userId) + "|" + issuedAt + "|" + canonicalJson(payload)));
-  return constantTimeEqual(expected, match[2]);
+  const payloadJson = canonicalJson(payload);
+  const expected = b64url(await hmac(secret, String(userId) + "|" + issuedAt + "|" + nonce + "|" + payloadJson));
+  if (!constantTimeEqual(expected, match[3])) return false;
+  await ensureConfirmationStore(env);
+  const payloadHash = await sha256Hex(payloadJson);
+  const consumed = await env.DB.prepare("UPDATE action_confirmations SET consumed_at=? WHERE nonce=? AND user_id=? AND payload_hash=? AND consumed_at IS NULL AND expires_at>=?")
+    .bind(now, nonce, userId, payloadHash, now).run();
+  return Number(consumed.meta?.changes || 0) === 1;
 }
 
 async function issueToken(user, secret) {
@@ -824,7 +849,7 @@ async function handle(request, env) {
           else parsed.reply = students.results.length === 0 ? "Nama santri belum cocok dengan data aktif. Tolong sebutkan nama persisnya." : activities.results.length === 0 ? "Nama kegiatan belum cocok dengan jadwal aktif. Tolong sebutkan nama kegiatan persisnya." : "Ada nama yang sama. Tolong perjelas santri atau kegiatannya.";
         }
       }
-      if (pending) pending.confirmation_token = await makeConfirmationToken(user.id, pending, env.SESSION_SECRET);
+      if (pending) pending.confirmation_token = await makeConfirmationToken(user.id, pending, env.SESSION_SECRET, env);
       return json({ status: "ok", reply: String(parsed?.reply || "Ada yang bisa saya bantu?").slice(0,3000), pending });
     } catch (error) {
       console.error("Workers AI request gagal:", error?.message || "AI error");
@@ -840,7 +865,7 @@ async function handle(request, env) {
     const activityId = typeof activity_id === "number" ? activity_id : Number(activity_id);
     const attendanceDate = attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     if (confirmed !== true) return json({ status: "error", pesan: "Konfirmasi pengguna diperlukan." }, 400);
-    if (!(await verifyConfirmationToken(user.id, body, env.SESSION_SECRET))) {
+    if (!(await verifyConfirmationToken(user.id, body, env.SESSION_SECRET, env))) {
       return json({ status: "error", pesan: "Konfirmasi tidak cocok atau sudah kedaluwarsa. Minta AI menyiapkan ulang rincian tindakan." }, 409);
     }
     if (operation === "update_setting") {
@@ -881,15 +906,21 @@ async function handle(request, env) {
       if(role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah jadwal."},403);
       const activityId=Number(body.activity_id), weekday=Number(body.weekday), start=String(body.start_time||""), end=String(body.end_time||"");
       if(!Number.isSafeInteger(activityId)||weekday<1||weekday>7||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||start>=end) return json({status:"error",pesan:"Data jadwal tidak valid."},400);
-      const cols=await env.DB.prepare("PRAGMA table_info(activity_schedule)").all(), names=new Set(cols.results.map(x=>x.name));
+      const scheduleCols=await env.DB.prepare("PRAGMA table_info(activity_schedule)").all();
+      const scheduleNames=new Set(scheduleCols.results.map(x=>x.name));
+      const activityCols=await env.DB.prepare("PRAGMA table_info(activities)").all();
+      const activityNames=new Set(activityCols.results.map(x=>x.name));
       const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activityId).first();
-      if(!activity||!["activity_id","weekday","instructor","imam","start_time","end_time"].every(x=>names.has(x))) return json({status:"error",pesan:"Struktur jadwal atau kegiatan tidak cocok; tidak ada perubahan."},409);
+      if(!Number.isInteger(weekday)||weekday<1||weekday>7||!activity||
+         !["activity_id","weekday","instructor","imam"].every(x=>scheduleNames.has(x))||
+         !["start_time","end_time"].every(x=>activityNames.has(x))) return json({status:"error",pesan:"Struktur jadwal atau kegiatan tidak cocok; tidak ada perubahan."},409);
+      const instructor=String(body.instructor||"").trim().slice(0,100), imam=String(body.imam||"").trim().slice(0,100);
       const exists=await env.DB.prepare("SELECT rowid FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activityId,weekday).first();
-      if(exists) await env.DB.prepare("UPDATE activity_schedule SET instructor=?,imam=? WHERE activity_id=? AND weekday=?").bind(String(body.instructor||""),String(body.imam||""),activityId,weekday).run();
-      else await env.DB.prepare("INSERT INTO activity_schedule(activity_id,weekday,instructor,imam) VALUES(?,?,?,?)").bind(activityId,weekday,String(body.instructor||""),String(body.imam||"")).run();
+      if(exists) await env.DB.prepare("UPDATE activity_schedule SET instructor=?,imam=? WHERE activity_id=? AND weekday=?").bind(instructor,imam,activityId,weekday).run();
+      else await env.DB.prepare("INSERT INTO activity_schedule(activity_id,weekday,instructor,imam) VALUES(?,?,?,?)").bind(activityId,weekday,instructor,imam).run();
       await env.DB.prepare("UPDATE activities SET start_time=?,end_time=? WHERE id=?").bind(start,end,activityId).run();
       const verify=await env.DB.prepare("SELECT a.start_time,a.end_time,s.instructor,s.imam FROM activities a JOIN activity_schedule s ON s.activity_id=a.id WHERE a.id=? AND s.weekday=?").bind(activityId,weekday).first();
-      if(!verify||verify.start_time!==start||verify.end_time!==end||verify.instructor!==String(body.instructor||"")||verify.imam!==String(body.imam||"")) return json({status:"error",pesan:"Perubahan jadwal belum terverifikasi."},500);
+      if(!verify||verify.start_time!==start||verify.end_time!==end||verify.instructor!==instructor||verify.imam!==imam) return json({status:"error",pesan:"Perubahan jadwal belum terverifikasi."},500);
       try{await audit(env,user.id,"schedule.ai_update",{activity_id:activityId,weekday});}catch(e){console.error(e)}
       return json({status:"ok",pesan:"Jadwal berhasil diperbarui.",kegiatan:activity.name,hari:weekday,mulai:start,selesai:end});
     }
