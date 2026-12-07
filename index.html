@@ -137,6 +137,16 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 .ai-info-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.ai-info-title strong{font-size:16px}.ai-info-title button{border:0;background:transparent;color:var(--muted);font-size:19px;padding:4px 8px}.ai-info-card h3{font-size:15px;margin:0 0 10px;color:var(--ac)}.ai-info-card p{font-size:13px;line-height:1.65;margin:0 0 10px;color:var(--text)}
 @media(max-width:700px){.ai-panel{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;width:auto;height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:none;border-radius:24px;box-shadow:0 22px 70px #0009}.ai-head{min-height:62px;padding:10px 14px}.ai-drag-handle{display:block}.ai-compose textarea{min-height:48px;max-height:86px}.ai-messages{flex:1;min-height:0}}
 </style>
+<style>
+:root{--app-font-scale:1}
+html{font-size:calc(16px * var(--app-font-scale))}
+body{font-size:calc(14px * var(--app-font-scale))}
+.ai-bubble{font-size:calc(13px * var(--app-font-scale))!important;line-height:1.55}
+.ai-chips button,.ai-compose textarea{font-size:calc(12px * var(--app-font-scale))}
+html[dir="rtl"] body{text-align:right}
+html[dir="rtl"] .section-head,html[dir="rtl"] .ptitle,html[dir="rtl"] .ai-head,html[dir="rtl"] .ai-head-actions{direction:rtl}
+html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{text-align:right}
+</style>
 </head>
 <body>
 <div id="bg" aria-hidden="true"><canvas id="fx"></canvas></div>
@@ -322,6 +332,19 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
  <section class="page" id="pengaturan">
   <div class="section-head"><div><h2>Pengaturan Sistem</h2><p>Konfigurasi dasar Matan Putra</p></div></div>
   <div class="panel"><p style="margin-top:0"><b>Tanggal mulai pencatatan:</b> 1 Desember 2026</p><p><b>Konversi poin:</b> 3 kali absen tanpa keterangan</p><p><b>Periode laporan:</b> 14 hari</p><p><b>Perhitungan:</b> Terpisah setiap kegiatan</p><p style="margin-bottom:0"><b>Akumulasi sisa:</b> Dibawa ke periode berikutnya</p></div>
+  <div class="panel" id="appPreferencesPanel">
+   <h3>Preferensi Tampilan Aplikasi</h3>
+   <p class="muted" style="margin-top:-4px">Berlaku untuk seluruh halaman, akun Admin maupun Pengurus, dan tersimpan di perangkat ini.</p>
+   <div class="form-grid">
+    <label class="fld">Ukuran teks aplikasi
+     <select id="appFontSize"><option value="small">Kecil</option><option value="medium">Sedang</option><option value="large">Besar</option></select>
+    </label>
+    <label class="fld">Bahasa aplikasi
+     <select id="appLanguage"><option value="id">Indonesia</option><option value="ar">العربية</option><option value="en">English</option><option value="jv">Jawa</option></select>
+    </label>
+   </div>
+   <p class="muted" id="appPreferencesStatus" role="status" style="font-size:12px;margin-bottom:0">Pengaturan tersimpan otomatis di perangkat ini.</p>
+  </div>
   <div id="adminAccountManagement">
    <div class="section-head"><div><h2>Kelola Akun Pengurus</h2><p>Buat username dan kata sandi untuk setiap pengurus.</p></div></div>
    <div class="panel"><form id="createOfficerForm" class="form-grid">
@@ -931,6 +954,54 @@ async function aiSend(message){const input=$("aiInput"),btn=$("aiSend");
 $("aiInput").addEventListener("input",()=>{const el=$("aiInput");el.style.height="auto";el.style.height=Math.min(el.scrollHeight,132)+"px"});
 $("aiForm").addEventListener("submit",e=>{e.preventDefault();const m=$("aiInput").value.trim();if(m)aiSend(m)});
 document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("click",()=>aiSend(b.textContent)));
+
+
+// Preferensi tampilan per perangkat: berlaku sama untuk Admin dan Pengurus.
+(function(){
+ const sizeEl=$("appFontSize"),langEl=$("appLanguage"),statusEl=$("appPreferencesStatus");
+ const prefKey="matan_app_preferences_v1";
+ const dictionaries={
+  en:{"Pengaturan Sistem":"System settings","Preferensi Tampilan Aplikasi":"App appearance","Ukuran teks aplikasi":"App text size","Bahasa aplikasi":"App language","Kecil":"Small","Sedang":"Medium","Besar":"Large","Pengaturan":"Settings","Beranda":"Home","Data Santri":"Student data","Absensi":"Attendance","Jadwal Kegiatan":"Activity schedule","Poin Kedisiplinan":"Discipline points","Laporan":"Reports","Notifikasi":"Notifications","Info Aplikasi":"App information","Profil Saya":"My profile","Keluar":"Log out","Simpan profil":"Save profile","Muat ulang":"Refresh","Selamat datang di":"Welcome to","Ringkasan hari ini":"Today's summary","Total santri aktif":"Active students","Tandai dibaca":"Mark as read","Sebelumnya":"Previous","Berikutnya":"Next","Foto profil":"Profile photo","Ganti foto":"Change photo","Hapus foto profil":"Remove profile photo"},
+  ar:{"Pengaturan Sistem":"إعدادات النظام","Preferensi Tampilan Aplikasi":"تفضيلات مظهر التطبيق","Ukuran teks aplikasi":"حجم نص التطبيق","Bahasa aplikasi":"لغة التطبيق","Kecil":"صغير","Sedang":"متوسط","Besar":"كبير","Pengaturan":"الإعدادات","Beranda":"الرئيسية","Data Santri":"بيانات الطلاب","Absensi":"الحضور","Jadwal Kegiatan":"جدول الأنشطة","Poin Kedisiplinan":"نقاط الانضباط","Laporan":"التقارير","Notifikasi":"الإشعارات","Info Aplikasi":"معلومات التطبيق","Profil Saya":"ملفي الشخصي","Keluar":"تسجيل الخروج","Simpan profil":"حفظ الملف الشخصي","Muat ulang":"تحديث","Ringkasan hari ini":"ملخص اليوم","Total santri aktif":"إجمالي الطلاب النشطين","Tandai dibaca":"تحديد كمقروء"},
+  jv:{"Pengaturan Sistem":"Pangaturan Sistem","Preferensi Tampilan Aplikasi":"Pangaturan Tampilan Aplikasi","Ukuran teks aplikasi":"Ukuran tulisan aplikasi","Bahasa aplikasi":"Basa aplikasi","Kecil":"Cilik","Sedang":"Sedheng","Besar":"Gedhe","Pengaturan":"Pangaturan","Beranda":"Ngarep","Data Santri":"Data Santri","Absensi":"Presensi","Jadwal Kegiatan":"Jadwal Kegiatan","Poin Kedisiplinan":"Poin Kedisiplinan","Laporan":"Laporan","Notifikasi":"Kabar","Info Aplikasi":"Info Aplikasi","Profil Saya":"Profil Kula","Keluar":"Metu","Simpan profil":"Simpen profil","Muat ulang":"Muat maneh","Ringkasan hari ini":"Ringkesan dina iki","Total santri aktif":"Cacah santri aktif","Tandai dibaca":"Tandhani wis diwaca"}
+ };
+ let originalTexts=[];
+ function applyLanguage(code){
+  const dict=dictionaries[code]||{};
+  document.documentElement.lang=code==="jv"?"jv":code;
+  document.documentElement.dir=code==="ar"?"rtl":"ltr";
+  if(!originalTexts.length){
+   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+   let n;while((n=walker.nextNode())){if(n.nodeValue.trim())originalTexts.push([n,n.nodeValue])}
+  }
+  for(const [node,original] of originalTexts){
+   if(!node.isConnected)continue;
+   const trimmed=original.trim();
+   if(dict[trimmed])node.nodeValue=original.replace(trimmed,dict[trimmed]);
+   else if(code==="id")node.nodeValue=original;
+  }
+  document.querySelectorAll("[placeholder]").forEach(el=>{
+   if(!el.dataset.originalPlaceholder)el.dataset.originalPlaceholder=el.placeholder;
+   el.placeholder=dict[el.dataset.originalPlaceholder]||el.dataset.originalPlaceholder;
+  });
+ }
+ function apply(){
+  const p={font:sizeEl?.value||"medium",language:langEl?.value||"id"};
+  const scale={small:.92,medium:1,large:1.12}[p.font]||1;
+  document.documentElement.style.setProperty("--app-font-scale",scale);
+  applyLanguage(p.language);
+  try{localStorage.setItem(prefKey,JSON.stringify(p))}catch{}
+  if(statusEl)statusEl.textContent=p.language==="en"?"Preferences saved on this device.":p.language==="ar"?"تم حفظ الإعدادات على هذا الجهاز.":p.language==="jv"?"Pangaturan kasimpen ing piranti iki.":"Pengaturan tersimpan otomatis di perangkat ini.";
+ }
+ try{
+  const saved=JSON.parse(localStorage.getItem(prefKey)||"{}");
+  if(sizeEl)sizeEl.value=["small","medium","large"].includes(saved.font)?saved.font:"small";
+  if(langEl)langEl.value=["id","ar","en","jv"].includes(saved.language)?saved.language:"id";
+ }catch{if(sizeEl)sizeEl.value="small"}
+ if(sizeEl)sizeEl.addEventListener("change",apply);
+ if(langEl)langEl.addEventListener("change",apply);
+ apply();
+})();
 
 restoreSession();
 </script>
