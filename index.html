@@ -646,12 +646,21 @@ async function scheduleNativeReportReminders(){
   const old=(pending.notifications||[]).filter(n=>["matan_report","matan_monthly_reset"].includes(n.extra?.kind)).map(n=>({id:n.id}));
   if(old.length)await plugin.cancel({notifications:old});
   const notifications=[],now=new Date();
+  const anchor=new Date(REPORT_START+"T00:00:00Z");
+  for(let index=1;index<=26;index++){
+   const periodStart=new Date(anchor);periodStart.setUTCDate(periodStart.getUTCDate()+(index-1)*REPORT_DAYS);
+   const periodEnd=new Date(periodStart);periodEnd.setUTCDate(periodEnd.getUTCDate()+REPORT_DAYS-1);
+   const readyDay=new Date(periodEnd);readyDay.setUTCDate(readyDay.getUTCDate()+1);
+   const at=new Date(readyDay.getUTCFullYear(),readyDay.getUTCMonth(),readyDay.getUTCDate(),8,0,0,0);
+   if(at>now){
+    const first=periodStart.toISOString().slice(0,10),last=periodEnd.toISOString().slice(0,10);
+    notifications.push({id:notificationIdFor("report-ready-"+first),title:"MATAN — rekap 14 hari siap",body:"Rekap periode "+fmtDate(first)+" sampai "+fmtDate(last)+" sudah siap diunduh. Buka menu Laporan untuk PDF atau Word.",schedule:{at,allowWhileIdle:true},channelId:MATAN_CHANNEL_ID,extra:{kind:"matan_report",start:first,end:last}});
+   }
+  }
   for(let offset=0;offset<12;offset++){
    const month=new Date(now.getFullYear(),now.getMonth()+offset,1,9,0,0,0),year=month.getFullYear(),monthNo=month.getMonth();
-   const reportAt=new Date(year,monthNo,15,8,0,0,0);
-   if(reportAt>now)notifications.push({id:notificationIdFor("report-ready-"+year+"-"+monthNo),title:"MATAN — rekap 2 mingguan siap",body:"Rekap tanggal 1–14 sudah siap diunduh. Buka menu Laporan untuk mengunduh PDF atau Word.",schedule:{at:reportAt,allowWhileIdle:true},channelId:MATAN_CHANNEL_ID,extra:{kind:"matan_report",month:year+"-"+String(monthNo+1).padStart(2,"0")}});
    const resetAt=new Date(year,monthNo,30,20,0,0,0);
-   if(resetAt.getMonth()===monthNo&&resetAt>now)notifications.push({id:notificationIdFor("monthly-close-"+year+"-"+monthNo),title:"MATAN — pengingat penutupan bulanan",body:"Periksa dan unduh rekap bulanan sebelum pergantian bulan. Riwayat absensi tetap tersimpan.",schedule:{at:resetAt,allowWhileIdle:true},channelId:MATAN_CHANNEL_ID,extra:{kind:"matan_monthly_reset",month:year+"-"+String(monthNo+1).padStart(2,"0")}});
+   if(resetAt.getMonth()===monthNo&&resetAt>now)notifications.push({id:notificationIdFor("monthly-close-"+year+"-"+monthNo),title:"MATAN — pengingat penutupan bulanan",body:"Periksa dan unduh rekap sebelum pergantian bulan. Riwayat absensi tetap tersimpan.",schedule:{at:resetAt,allowWhileIdle:true},channelId:MATAN_CHANNEL_ID,extra:{kind:"matan_monthly_reset",month:year+"-"+String(monthNo+1).padStart(2,"0")}});
   }
   if(notifications.length)await plugin.schedule({notifications});
  }catch(e){console.warn("Jadwal notifikasi laporan:",e)}
