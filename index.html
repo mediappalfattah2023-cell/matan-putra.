@@ -540,48 +540,55 @@ function loadReports(){const host=$("reportList"),ps=reportPeriods().filter(p=>!
 function hideReport(id){if(!confirm("Hapus laporan ini dari daftar arsip? Data absensi asli tidak akan dihapus."))return;const a=hiddenReports();if(!a.includes(id))a.push(id);localStorage.setItem(HIDDEN_KEY,JSON.stringify(a));loadReports()}
 const reportRows=rows=>rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(r.santri)+"</td><td>"+esc(r.kegiatan)+"</td><td>"+Number(r.hadir||0)+"</td><td>"+Number(r.alpa||0)+"</td><td>"+Number(r.izin||0)+"</td><td>"+Number(r.sakit||0)+"</td></tr>").join("");
 const reportHead="<tr><th>No</th><th>Nama Santri</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th></tr>";
-function downloadReportWord(id){const p=reportPeriods().find(x=>x.id===id);if(!p)return;
- api("/reports?start="+encodeURIComponent(p.start)+"&end="+encodeURIComponent(p.end)).then(d=>{
-  const html="<!doctype html><html><head><meta charset=utf-8></head><body><h2>LAPORAN KEDISIPLINAN MATAN PUTRA</h2><p>Periode "+fmtDate(p.start)+" – "+fmtDate(p.end)+"</p><table border=1 cellpadding=6>"+reportHead+reportRows(d.laporan||[])+"</table></body></html>";
-  const url=URL.createObjectURL(new Blob(["\ufeff",html],{type:"application/msword"})),a=document.createElement("a");a.href=url;a.download="Rekap-MATAN-PUTRA-"+p.start+".doc";a.click();URL.revokeObjectURL(url)}).catch(e=>alert("Gagal membuat Word: "+e.message))}
-async function downloadReport(id){const p=reportPeriods().find(x=>x.id===id);if(!p)return;
+function makeReportSummary(rows){
+ const students=new Map(),activities=new Map();
+ for(const r of rows){
+  const sk=String(r.student_id);
+  if(!students.has(sk))students.set(sk,{santri:r.santri,hadir:0,alpa:0,izin:0,sakit:0});
+  const st=students.get(sk);st.hadir+=Number(r.hadir||0);st.alpa+=Number(r.alpa||0);st.izin+=Number(r.izin||0);st.sakit+=Number(r.sakit||0);
+  const ak=String(r.activity_id);
+  if(!activities.has(ak))activities.set(ak,{kegiatan:r.kegiatan,hadir:0,alpa:0,izin:0,sakit:0});
+  const ac=activities.get(ak);ac.hadir+=Number(r.hadir||0);ac.alpa+=Number(r.alpa||0);ac.izin+=Number(r.izin||0);ac.sakit+=Number(r.sakit||0);
+ }
+ const all=[...students.values()].sort((a,b)=>a.santri.localeCompare(b.santri,"id"));
+ const acts=[...activities.values()].sort((a,b)=>a.kegiatan.localeCompare(b.kegiatan,"id"));
+ const totals=all.reduce((a,x)=>({hadir:a.hadir+x.hadir,alpa:a.alpa+x.alpa,izin:a.izin+x.izin,sakit:a.sakit+x.sakit}),{hadir:0,alpa:0,izin:0,sakit:0});
+ return {all,acts,totals};
+}
+function reportSummaryHtml(data,p){
+ const {all,acts,totals}=data;
+ const rate=x=>{const n=x.hadir+x.alpa+x.izin+x.sakit;return n?Math.round(x.hadir/n*100)+"%":"—"};
+ const studentRows=all.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.santri)+"</td><td>"+x.hadir+"</td><td>"+x.alpa+"</td><td>"+x.izin+"</td><td>"+x.sakit+"</td><td>"+rate(x)+"</td></tr>").join("");
+ const activityRows=acts.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.kegiatan)+"</td><td>"+x.hadir+"</td><td>"+x.alpa+"</td><td>"+x.izin+"</td><td>"+x.sakit+"</td><td>"+rate(x)+"</td></tr>").join("");
+ const best=[...all].filter(x=>x.hadir+x.alpa+x.izin+x.sakit).sort((a,b)=>Number(rate(b).replace("%",""))-Number(rate(a).replace("%","")))[0];
+ const mostAbsent=[...all].sort((a,b)=>b.alpa-a.alpa)[0];
+ const lowest=[...acts].filter(x=>x.hadir+x.alpa+x.izin+x.sakit).sort((a,b)=>Number(rate(a).replace("%",""))-Number(rate(b).replace("%","")))[0];
+ const evalRows="<ul><li>Santri dengan persentase hadir tertinggi: "+(best?esc(best.santri)+" ("+rate(best)+")":"Belum ada data")+"</li><li>Jumlah alpa terbanyak pada rekap individu: "+(mostAbsent?esc(mostAbsent.santri)+" ("+mostAbsent.alpa+" alpa)":"Belum ada data")+"</li><li>Kegiatan dengan persentase hadir terendah: "+(lowest?esc(lowest.kegiatan)+" ("+rate(lowest)+")":"Belum ada data")+"</li></ul>";
+ return "<h1>MATAN PUTRA</h1><div class='sub'>LAPORAN KEHADIRAN SELURUH SANTRI<br>Periode "+fmtDate(p.start)+" – "+fmtDate(p.end)+"</div>"+
+ "<div class='summary'><span><b>Total santri:</b> "+all.length+"</span><span><b>Kegiatan:</b> "+acts.length+"</span><span><b>Hadir:</b> "+totals.hadir+"</span><span><b>Alpa:</b> "+totals.alpa+"</span><span><b>Izin:</b> "+totals.izin+"</span><span><b>Sakit:</b> "+totals.sakit+"</span></div>"+
+ "<h2>Rekapitulasi Seluruh Santri</h2><table><thead><tr><th>No.</th><th>Nama Santri</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th><th>Hadir %</th></tr></thead><tbody>"+studentRows+"</tbody><tfoot><tr><td colspan='2'>TOTAL</td><td>"+totals.hadir+"</td><td>"+totals.alpa+"</td><td>"+totals.izin+"</td><td>"+totals.sakit+"</td><td>—</td></tr></tfoot></table>"+
+ "<h2>Rekap Per Kegiatan</h2><table><thead><tr><th>No.</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th><th>Hadir %</th></tr></thead><tbody>"+activityRows+"</tbody></table>"+
+ "<h2>Evaluasi Periode</h2>"+evalRows+
+ "<p class='muted'>Laporan ini berisi ringkasan seluruh santri dan agregat per kegiatan. Rincian tanggal alpa dan poin individual hanya tersedia melalui permintaan kepada AI MATAN PUTRA.</p>"+
+ "<div class='sign'><div>Pengurus<div class='space'></div>( __________________ )</div><div>Mengetahui<div class='space'></div>( __________________ )</div></div>";
+}
+async function downloadReportWord(id){
+ const p=reportPeriods().find(x=>x.id===id);if(!p)return;
  try{
   const d=await api("/reports?start="+encodeURIComponent(p.start)+"&end="+encodeURIComponent(p.end));
-  const rows=d.laporan||[],students=new Map();
-  for(const r of rows){
-   const key=String(r.student_id);
-   if(!students.has(key))students.set(key,{santri:r.santri,hadir:0,alpa:0,izin:0,sakit:0});
-   const s=students.get(key);s.hadir+=Number(r.hadir||0);s.alpa+=Number(r.alpa||0);s.izin+=Number(r.izin||0);s.sakit+=Number(r.sakit||0);
-  }
-  const all=[...students.values()].sort((x,y)=>x.santri.localeCompare(y.santri,"id"));
-  const totals=all.reduce((a,s)=>({hadir:a.hadir+s.hadir,alpa:a.alpa+s.alpa,izin:a.izin+s.izin,sakit:a.sakit+s.sakit}),{hadir:0,alpa:0,izin:0,sakit:0});
-  const summaryRows=all.map((s,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(s.santri)+"</td><td>"+s.hadir+"</td><td>"+s.alpa+"</td><td>"+s.izin+"</td><td>"+s.sakit+"</td><td>—</td></tr>").join("");
-  const detailRows=rows.map((r,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(r.santri)+"</td><td>"+esc(r.kegiatan)+"</td><td>"+Number(r.hadir||0)+"</td><td>"+Number(r.alpa||0)+"</td><td>"+Number(r.izin||0)+"</td><td>"+Number(r.sakit||0)+"</td></tr>").join("");
+  const css="<style>body{font:11px Arial;color:#202820}h1{text-align:center;font-size:19px}h2{font-size:14px;margin-top:20px}.sub{text-align:center;margin-bottom:16px}.summary{padding:10px;background:#eef3ef;margin:12px 0;display:flex;justify-content:space-between}table{border-collapse:collapse;width:100%;font-size:10px;margin-bottom:14px}td,th{border:1px solid #9aa99f;padding:6px;text-align:center}td:nth-child(2),th:nth-child(2){text-align:left}.muted{font-size:9px;color:#59665e}.sign{display:flex;justify-content:space-between;margin-top:30px}.sign div{width:220px;text-align:center}.space{height:50px}</style>";
+  const html="<!doctype html><html lang='id'><head><meta charset='utf-8'>"+css+"</head><body>"+reportSummaryHtml(makeReportSummary(d.laporan||[]),p)+"</body></html>";
+  const url=URL.createObjectURL(new Blob(["\ufeff",html],{type:"application/msword"})),a=document.createElement("a");a.href=url;a.download="Rekap-MATAN-PUTRA-"+p.start+".doc";a.click();URL.revokeObjectURL(url);
+ }catch(e){alert("Gagal membuat Word: "+e.message)}
+}
+async function downloadReport(id){
+ const p=reportPeriods().find(x=>x.id===id);if(!p)return;
+ try{
+  const d=await api("/reports?start="+encodeURIComponent(p.start)+"&end="+encodeURIComponent(p.end));
   const w=window.open("","_blank");if(!w)throw new Error("Popup diblokir. Izinkan pop-up untuk Matan Putra lalu coba lagi.");
-  w.onload=()=>w.print();
-  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Rekap Seluruh Santri - MATAN PUTRA</title><style>
-   @page{size:A4 landscape;margin:14mm}
-   *{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#202820;margin:0}
-   h1{text-align:center;font-size:19px;margin:0 0 4px;letter-spacing:.5px}h2{font-size:14px;margin:18px 0 8px}
-   .sub{text-align:center;color:#555;margin:0 0 16px;font-size:11px}
-   .summary{display:flex;gap:18px;justify-content:space-between;margin:12px 0 16px;padding:9px 12px;background:#f1f5f2;border:1px solid #d5dfd8}
-   table{border-collapse:collapse;width:100%;font-size:10px}th,td{border:1px solid #aab6ae;padding:6px 7px;text-align:center}
-   th{background:#e7eee9;font-weight:700}td:nth-child(2),th:nth-child(2){text-align:left}tfoot td{font-weight:700;background:#f1f5f2}
-   .page-break{break-before:page;page-break-before:always}.sign{display:flex;justify-content:space-between;margin:28px 25px 0;text-align:center;break-inside:avoid}
-   .sign div{width:220px}.sign .space{height:52px}.muted{color:#59665e;font-size:9px;margin-top:12px}
-   @media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-  </style></head><body>
-   <h1>MATAN PUTRA</h1><div class="sub">REKAP POIN SELURUH SANTRI<br>Periode ${fmtDate(p.start)} – ${fmtDate(p.end)}</div>
-   <div class="summary"><span><b>Total santri:</b> ${all.length}</span><span><b>Hadir:</b> ${totals.hadir}</span><span><b>Alpa:</b> ${totals.alpa}</span><span><b>Izin:</b> ${totals.izin}</span><span><b>Sakit:</b> ${totals.sakit}</span></div>
-   <h2>Rekapitulasi Seluruh Santri</h2>
-   <table><thead><tr><th>No.</th><th>Nama Santri</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th><th>Poin</th></tr></thead>
-   <tbody>${summaryRows}</tbody><tfoot><tr><td colspan="2">TOTAL</td><td>${totals.hadir}</td><td>${totals.alpa}</td><td>${totals.izin}</td><td>${totals.sakit}</td><td>—</td></tr></tfoot></table>
-   <p class="muted">Kolom poin sementara belum dihitung. Rumus poin akan ditetapkan setelah format laporan disepakati.</p>
-   <div class="sign"><div>Pengurus<div class="space"></div>( __________________ )</div><div>Mengetahui<div class="space"></div>( __________________ )</div></div>
-   <section class="page-break"><h1>MATAN PUTRA</h1><div class="sub">RINCIAN KEHADIRAN PER KEGIATAN<br>Periode ${fmtDate(p.start)} – ${fmtDate(p.end)}</div>
-   <table><thead><tr><th>No.</th><th>Nama Santri</th><th>Kegiatan</th><th>Hadir</th><th>Alpa</th><th>Izin</th><th>Sakit</th></tr></thead><tbody>${detailRows}</tbody></table></section>
-   </body></html>`);
-  w.document.close();
+  const css="<style>@page{size:A4 landscape;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#202820;margin:0}h1{text-align:center;font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 8px}.sub{text-align:center;color:#555;margin:0 0 16px}.summary{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin:12px 0 16px;padding:9px 12px;background:#f1f5f2;border:1px solid #d5dfd8}table{border-collapse:collapse;width:100%;font-size:10px;margin-bottom:14px}th,td{border:1px solid #aab6ae;padding:6px 7px;text-align:center}th{background:#e7eee9}td:nth-child(2),th:nth-child(2){text-align:left}tfoot td{font-weight:700;background:#f1f5f2}.sign{display:flex;justify-content:space-between;margin:28px 25px 0;text-align:center;break-inside:avoid}.sign div{width:220px}.sign .space{height:52px}.muted{color:#59665e;font-size:9px;margin-top:12px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style>";
+  const html="<!doctype html><html lang='id'><head><meta charset='utf-8'><title>Laporan MATAN PUTRA</title>"+css+"</head><body>"+reportSummaryHtml(makeReportSummary(d.laporan||[]),p)+"<script>window.addEventListener('load',()=>window.print(),{once:true})<\/script></body></html>";
+  w.document.open();w.document.write(html);w.document.close();
  }catch(e){alert("Laporan gagal dibuat: "+e.message)}
 }
 const notifKey=()=>"matan_notifications_v1:"+pid();
