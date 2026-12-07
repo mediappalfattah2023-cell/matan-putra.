@@ -148,6 +148,8 @@ function validDate(value) {
 }
 async function calculatePoints(env, config) {
   const startDate = validDate(config.start_date) ? config.start_date : "2026-12-01";
+  // Only count attendance up to the current Jakarta calendar date; future-dated records must not affect today's discipline points.
+  const endDate = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const conversion = Number(config.absence_conversion || 3);
   const calculation = String(config.point_calculation || "per_activity");
   const carryForward = String(config.absence_carry_forward ?? "true").toLowerCase() === "true";
@@ -158,13 +160,13 @@ async function calculatePoints(env, config) {
       substr(at.attendance_date,1,7) AS periode,
       SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS total_alpa
     FROM students st
-    JOIN attendance at ON at.student_id=st.id AND at.attendance_date>=?
+    JOIN attendance at ON at.student_id=st.id AND at.attendance_date>=? AND at.attendance_date<=?
     LEFT JOIN activities ac ON ac.id=at.activity_id
     WHERE st.active=1
     GROUP BY st.id,st.name,ac.id,ac.name,substr(at.attendance_date,1,7)
     HAVING total_alpa>0
     ORDER BY st.name,periode,kegiatan
-  `).bind(startDate).all();
+  `).bind(startDate, endDate).all();
   const groups = new Map();
   for (const row of raw.results) {
     const key = calculation === "per_activity" ? row.student_id + ":" + row.activity_id : String(row.student_id);
@@ -188,7 +190,7 @@ async function calculatePoints(env, config) {
     }
   }
   return {
-    mulai_perhitungan: startDate, konversi_alpa: conversion,
+    mulai_perhitungan: startDate, sampai_perhitungan: endDate, konversi_alpa: conversion,
     point_calculation: calculation, absence_carry_forward: carryForward,
     poin: Array.from(groups.values()).sort((a,b)=>a.santri.localeCompare(b.santri,"id")||a.kegiatan.localeCompare(b.kegiatan,"id"))
   };
