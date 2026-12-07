@@ -89,8 +89,12 @@ async function verifyPassword(password, stored) {
   } catch { return false; }
 }
 function validDate(value) {
-  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
-    && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  if (year < 1000 || month < 1 || month > 12) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day >= 1 && day <= daysInMonth[month - 1];
 }
 async function audit(env, userId, action, details) {
   await env.DB.prepare(
@@ -266,47 +270,38 @@ async function handle(request, env) {
       let body;
       try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
       const studentName = String(body.student_name || "").trim();
-      const absentNames = Array.isArray(body.absent_student_names)
-        ? [...new Set(body.absent_student_names.map(x => String(x || "").trim()).filter(Boolean))]
-        : (studentName ? [studentName] : []);
       const activityName = String(body.activity_name || "").trim();
       const date = body.attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const status = body.status || "absent";
-      const note = body.note == null ? null : String(body.note);
-      if (!activityName || activityName.length > 100 || !validDate(date) ||
-          !["present", "absent", "permission", "sick"].includes(status) ||
-          (note !== null && note.length > 500) ||
-          (status === "absent" && (absentNames.length < 1 || absentNames.some(n => n.length > 100))) ||
-          (status !== "absent" && (!studentName || studentName.length > 100))) {
-        return json({ status: "error", pesan: "Nama santri, kegiatan, tanggal, status, atau catatan tidak valid." }, 400);
+      const note = body.note == null ? null : String(body.note).trim();
+      // GPT Actions hanya boleh mengubah satu santri per pemanggilan.
+      // Nama santri lain yang tidak disebut tidak boleh otomatis dianggap hadir.
+      if (!studentName || studentName.length > 100 || !activityName || activityName.length > 100 ||
+          !validDate(date) || !["present", "absent", "permission", "sick"].includes(status) ||
+          (note !== null && note.length > 500)) {
+        return json({ status: "error", pesan: "Nama satu santri, kegiatan, tanggal, status, atau catatan tidak valid." }, 400);
       }
-      const activities = await env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 AND lower(name) = lower(?)").bind(activityName).all();
+      const [students, activities, admin] = await Promise.all([
+        env.DB.prepare("SELECT id, name FROM students WHERE active = 1 AND lower(trim(name)) = lower(trim(?))").bind(studentName).all(),
+        env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 AND lower(trim(name)) = lower(trim(?))").bind(activityName).all(),
+        env.DB.prepare("SELECT id FROM app_users WHERE role = 'admin' AND active = 1 ORDER BY id LIMIT 1").first()
+      ]);
+      if (students.results.length === 0) return json({ status: "error", pesan: "Santri tidak ditemukan. Periksa melalui /gpt/students." }, 404);
+      if (students.results.length > 1) return json({ status: "error", pesan: "Nama santri tidak unik; gunakan nama lengkap." }, 409);
       if (activities.results.length === 0) return json({ status: "error", pesan: "Kegiatan tidak ditemukan. Periksa melalui /gpt/activities." }, 404);
       if (activities.results.length > 1) return json({ status: "error", pesan: "Nama kegiatan tidak unik; periksa melalui /gpt/activities." }, 409);
-      const activity = activities.results[0];
-      if (status === "absent") {
-        const students = await env.DB.prepare("SELECT id, name FROM students WHERE active = 1 ORDER BY name").all();
-        const byName = new Map(students.results.map(x => [x.name.toLocaleLowerCase("id-ID"), x]));
-        const missing = absentNames.filter(n => !byName.has(n.toLocaleLowerCase("id-ID")));
-        if (missing.length) return json({ status: "error", pesan: "Nama santri tidak cocok dengan daftar aktif: " + missing.join(", ") }, 404);
-        const absentSet = new Set(absentNames.map(n => n.toLocaleLowerCase("id-ID")));
-        const statements = students.results.map(st => env.DB.prepare(
-          "INSERT INTO attendance (student_id, activity_id, attendance_date, status, recorded_by, note) VALUES (?, ?, ?, ?, (SELECT id FROM app_users WHERE role = 'admin' AND active = 1 ORDER BY id LIMIT 1), NULL) ON CONFLICT(student_id, activity_id, attendance_date) DO UPDATE SET status = excluded.status, recorded_by = excluded.recorded_by, note = NULL"
-        ).bind(st.id, activity.id, date, absentSet.has(st.name.toLocaleLowerCase("id-ID")) ? "absent" : "present"));
-        await env.DB.batch(statements);
-        return json({ status: "ok", pesan: "Rekap seluruh santri berhasil disimpan: yang disebut tidak hadir dicatat alpa, semua santri aktif lain dicatat hadir.", kegiatan: activity.name, tanggal: date, total_santri: students.results.length, total_hadir: students.results.length - absentSet.size, total_alpa: absentSet.size, tidak_hadir: absentNames });
-      }
-      const students = await env.DB.prepare("SELECT id, name FROM students WHERE active = 1 AND lower(name) = lower(?)").bind(studentName).all();
-      if (students.results.length === 0) return json({ status: "error", pesan: "Santri tidak ditemukan. Periksa nama melalui /gpt/students." }, 404);
-      if (students.results.length > 1) return json({ status: "error", pesan: "Nama santri tidak unik; gunakan nama lengkap." }, 409);
-      const student = students.results[0];
-      await env.DB.prepare(`
-        INSERT INTO attendance (student_id, activity_id, attendance_date, status, recorded_by, note)
-        VALUES (?, ?, ?, ?, (SELECT id FROM app_users WHERE role = 'admin' AND active = 1 ORDER BY id LIMIT 1), ?)
-        ON CONFLICT(student_id, activity_id, attendance_date)
-        DO UPDATE SET status = excluded.status, recorded_by = excluded.recorded_by, note = excluded.note
-      `).bind(student.id, activity.id, date, status, note).run();
-      return json({ status: "ok", pesan: "Absensi berhasil disimpan.", santri: student.name, kegiatan: activity.name, tanggal: date, status_absensi: status });
+      if (!admin) return json({ status: "error", pesan: "Akun Admin aktif tidak ditemukan; absensi tidak disimpan." }, 503);
+      const student = students.results[0], activity = activities.results[0];
+      await env.DB.prepare(
+        "INSERT INTO attendance (student_id, activity_id, attendance_date, status, recorded_by, note) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(student_id, activity_id, attendance_date) DO UPDATE SET status = excluded.status, recorded_by = excluded.recorded_by, note = excluded.note"
+      ).bind(student.id, activity.id, date, status, admin.id, note).run();
+      const saved = await env.DB.prepare(
+        "SELECT status FROM attendance WHERE student_id = ? AND activity_id = ? AND attendance_date = ?"
+      ).bind(student.id, activity.id, date).first();
+      if (saved?.status !== status) return json({ status: "error", pesan: "Penyimpanan belum terverifikasi. Periksa ulang sebelum mencoba kembali." }, 500);
+      try { await audit(env, admin.id, "attendance.gpt_recorded", { student_id: student.id, activity_id: activity.id, attendance_date: date, status }); }
+      catch (error) { console.error("Audit GPT attendance gagal:", error); }
+      return json({ status: "ok", pesan: "Absensi satu santri berhasil disimpan dan diverifikasi. Catatan santri lain tidak diubah.", santri: student.name, kegiatan: activity.name, tanggal: date, status_absensi: status });
     }
     return json({ status: "error", pesan: "Endpoint GPT tidak ditemukan." }, 404);
   }
@@ -401,7 +396,7 @@ async function handle(request, env) {
         const unrecordedSql = "SELECT st.name AS santri FROM students st WHERE st.active=1 AND NOT EXISTS (SELECT 1 FROM attendance at JOIN activities ac ON ac.id=at.activity_id WHERE at.student_id=st.id AND at.attendance_date=? AND " + activityCondition + ") ORDER BY st.name";
         const unrecordedRows = await env.DB.prepare(unrecordedSql).bind(...bindValues).all();
         const activityLabel = activity ? activity.name : "Sholat Dhuha";
-        const dateLabel = /\bkemarin\\b/i.test(message) ? "kemarin" : "hari ini";
+        const dateLabel = /\bkemarin\b/i.test(message) ? "kemarin" : "hari ini";
         let reply = absentRows.results.length
           ? "Santri yang tercatat tidak hadir pada " + activityLabel + " " + dateLabel + " (" + targetDate + "): " + absentRows.results.map(x => x.santri + (x.note ? " (catatan: " + x.note + ")" : "")).join(", ") + "."
           : "Tidak ada santri yang tercatat berstatus tidak hadir pada " + activityLabel + " " + dateLabel + " (" + targetDate + ").";
@@ -414,7 +409,7 @@ async function handle(request, env) {
       }
     }
     // Aktifkan kembali santri nonaktif melalui perintah percakapan.
-    const activateMatch = message.match(/^(?:aktifkan|aktifkan kembali|pulihkan)\\s+(?:data\\s+)?(?:santri\\s+)?(.+?)[.?!]*$/i);
+    const activateMatch = message.match(/^(?:aktifkan|aktifkan kembali|pulihkan)\s+(?:data\s+)?(?:santri\s+)?(.+?)[.?!]*$/i);
     if (activateMatch) {
       const requestedName = activateMatch[1].trim();
       const matches = await env.DB.prepare("SELECT id,name,active FROM students WHERE lower(trim(name))=lower(trim(?))").bind(requestedName).all();
@@ -426,7 +421,7 @@ async function handle(request, env) {
       return json({status:"ok",reply:matches.results.length ? "Ada lebih dari satu santri dengan nama itu. Mohon sebutkan nama lengkapnya." : "Nama santri "+requestedName+" tidak ditemukan.",pending:null});
     }
     // Rekap hari ini selalu dibaca langsung dari database dan menyebut kegiatan pada setiap baris.
-    if (/^(?:tampilkan\\s+)?rekap\\s+absensi\\s+(?:hari\\s+ini|sekarang)$/i.test(lowerMessage)) {
+    if (/^(?:tampilkan\s+)?rekap\s+absensi\s+(?:hari\s+ini|sekarang)$/i.test(lowerMessage)) {
       const rows = await env.DB.prepare("SELECT st.name AS santri,ac.name AS kegiatan,at.status FROM attendance at JOIN students st ON st.id=at.student_id JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? ORDER BY ac.name,st.name").bind(today).all();
       if (!rows.results.length) return json({status:"ok",reply:"Belum ada catatan absensi yang tersimpan untuk hari ini ("+today+").",pending:null});
       const labels={present:"Hadir",absent:"Alpa/tidak hadir",permission:"Izin",sick:"Sakit"};
@@ -436,7 +431,7 @@ async function handle(request, env) {
       return json({status:"ok",reply:"Rekap absensi hari ini ("+today+"):\\n"+lines.join("\\n")+"\\nTotal catatan: "+rows.results.length+".",pending:null});
     }
     // Pertanyaan lanjutan tentang kegiatan yang menyebabkan ketidakhadiran merujuk pada rekap sebelumnya.
-    if (/^(?:itu|yang tadi|tadi)\b.*(?:kegiatan|absen|tidak hadir)|^(?:kegiatan\\s+apa\\s+saja|itu\\s+kegiatan\\s+apa)$/i.test(lowerMessage) &&
+    if (/^(?:itu|yang tadi|tadi)\b.*(?:kegiatan|absen|tidak hadir)|^(?:kegiatan\s+apa\s+saja|itu\s+kegiatan\s+apa)$/i.test(lowerMessage) &&
         history.some(x=>x.role==="assistant" && /rekap absensi hari ini/i.test(x.content))) {
       const rows = await env.DB.prepare("SELECT DISTINCT ac.name AS kegiatan FROM attendance at JOIN activities ac ON ac.id=at.activity_id WHERE at.attendance_date=? AND at.status='absent' ORDER BY ac.name").bind(today).all();
       return json({status:"ok",reply:rows.results.length ? "Kegiatan yang memiliki catatan santri tidak hadir hari ini: "+rows.results.map(x=>x.kegiatan).join(", ")+".": "Tidak ada catatan berstatus tidak hadir pada rekap hari ini.",pending:null});
@@ -601,7 +596,7 @@ async function handle(request, env) {
       if (typeof parsed.reply !== "string" || !parsed.reply.trim()) parsed.reply = raw.slice(0,3000) || "Maaf, jawaban belum tersedia. Silakan coba lagi.";
       let pending = null;
       // Perintah hapus permanen santri harus dikonfirmasi sebelum data diubah.
-      const deleteMatch = message.match(/(?:hapus(?:\\s+permanen)?\\s+(?:data\\s+)?santri(?:\\s+bernama)?\\s+(.+?)|hapus(?:\\s+permanen)?\\s+(.+?)\\s+dari\\s+(?:data\\s+)?santri)[.?!]*$/i);
+      const deleteMatch = message.match(/(?:hapus(?:\s+permanen)?\s+(?:data\s+)?santri(?:\s+bernama)?\s+(.+?)|hapus(?:\s+permanen)?\s+(.+?)\s+dari\s+(?:data\s+)?santri)[.?!]*$/i);
       if (deleteMatch && /\b(hapus|hapus permanen)\b/i.test(message)) {
         const requestedName = String(deleteMatch[1] || deleteMatch[2] || "").trim().replace(/[.?!]+$/, "");
         const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(requestedName).all();
@@ -654,7 +649,7 @@ async function handle(request, env) {
           const activityName=String(a.activity_name||"").trim(), weekday=Number(a.weekday);
           const start=String(a.start_time||""), end=String(a.end_time||"");
           const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(activityName).first();
-          if (!activity || !Number.isInteger(weekday) || weekday<1 || weekday>7 || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start) || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end) || start>=end) parsed.reply="Jadwal belum lengkap/valid. Sebutkan nama kegiatan, hari, jam mulai dan selesai.";
+          if (!activity || !Number.isInteger(weekday) || weekday<1 || weekday>7 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(end) || start>=end) parsed.reply="Jadwal belum lengkap/valid. Sebutkan nama kegiatan, hari, jam mulai dan selesai.";
           else {
             const cols=await env.DB.prepare("PRAGMA table_info(activity_schedule)").all();
             const names=new Set(cols.results.map(x=>x.name));
@@ -808,7 +803,7 @@ async function handle(request, env) {
     if (operation === "update_schedule") {
       if(role!=="admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah jadwal."},403);
       const activityId=Number(body.activity_id), weekday=Number(body.weekday), start=String(body.start_time||""), end=String(body.end_time||"");
-      if(!Number.isSafeInteger(activityId)||weekday<1||weekday>7||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(start)||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(end)||start>=end) return json({status:"error",pesan:"Data jadwal tidak valid."},400);
+      if(!Number.isSafeInteger(activityId)||weekday<1||weekday>7||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||start>=end) return json({status:"error",pesan:"Data jadwal tidak valid."},400);
       const cols=await env.DB.prepare("PRAGMA table_info(activity_schedule)").all(), names=new Set(cols.results.map(x=>x.name));
       const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activityId).first();
       if(!activity||!["activity_id","weekday","instructor","imam","start_time","end_time"].every(x=>names.has(x))) return json({status:"error",pesan:"Struktur jadwal atau kegiatan tidak cocok; tidak ada perubahan."},409);
@@ -860,7 +855,7 @@ async function handle(request, env) {
       return json({status:"ok",pesan:"Nama santri berhasil diperbarui.",santri_lama:student.name,santri:verify.name});
     }
     if (operation === "delete_student") {
-      if (!["admin","pengurus"].includes(role)) return json({status:"error",pesan:"Tidak memiliki izin menghapus data santri."},403);
+      if (role !== "admin") return json({status:"error",pesan:"Hanya Admin yang boleh menghapus permanen data santri beserta riwayat absensinya."},403);
       if (!Number.isSafeInteger(studentId) || studentId < 1) return json({status:"error",pesan:"ID santri tidak valid."},400);
       const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=?").bind(studentId).first();
       if (!student) return json({status:"error",pesan:"Data santri tidak ditemukan."},404);
@@ -1028,7 +1023,7 @@ async function handle(request, env) {
     if (!["admin", "pengurus"].includes(role)) return json({ status: "error", pesan: "Tidak memiliki izin mengelola data santri." }, 403);
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
-    const name = String(body.nama || "").trim().replace(/\\s+/g, " ");
+    const name = String(body.nama || "").trim().replace(/\s+/g, " ");
     if (!name || name.length > 100) return json({ status: "error", pesan: "Nama santri wajib diisi dan maksimal 100 karakter." }, 400);
     const duplicate = await env.DB.prepare("SELECT id FROM students WHERE lower(name)=lower(?) AND active=1").bind(name).first();
     if (duplicate) return json({ status: "error", pesan: "Santri dengan nama tersebut sudah terdaftar aktif." }, 409);
