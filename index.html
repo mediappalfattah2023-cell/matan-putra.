@@ -998,7 +998,7 @@ document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("cli
   const addPending=(source,applyResult)=>{
    const key=code+"|"+source;
    if(Object.prototype.hasOwnProperty.call(translationCache,key)){applyResult(translationCache[key]);return}
-   if(!source.trim()||/^[\\d\\W_]+$/.test(source)||source.length>500)return;
+   if(!source.trim()||/^[\\d\\W_]+$/.test(source)||source.length>1400)return;
    if(inFlight.has(key))return;
    pending.push({source,key,applyResult});
   };
