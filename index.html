@@ -80,7 +80,7 @@ button,input,select{font:inherit}button{cursor:pointer}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}.kpis .panel{margin:0}.kpis h2{margin:6px 0 0;font-size:26px}
 .profile-panel{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.profile-avatar{width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--ac);color:var(--ac-ink);display:grid;place-items:center;font-size:30px;font-weight:800}.profile-avatar[hidden]{display:none}.pa-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
 .profile-form{display:grid;gap:14px;max-width:640px}.profile-form h3,.panel h3{margin:0}
-.notification-swipe{position:relative;overflow:hidden;border-radius:20px;margin-bottom:10px;touch-action:pan-y}.notification-delete{position:absolute;right:0;top:0;bottom:0;width:88px;border:0;border-radius:0 16px 16px 0;background:#c83e4b;color:#fff;font-weight:800;font-size:12px}.notification-item{position:relative;border-left:3px solid var(--line);margin:0;transition:transform .22s ease;will-change:transform}.notification-item.unread{border-left-color:var(--ac)}.notification-item p{margin:6px 0;color:var(--muted)}.notification-item small{color:var(--muted);font-size:12px}.notification-swipe.open .notification-item{transform:translateX(-88px)}
+.notification-swipe{position:relative;overflow:hidden;border-radius:18px;margin-bottom:10px;touch-action:pan-y}.notification-delete{position:absolute;right:0;top:0;bottom:0;width:56px;display:grid;place-items:center;padding:0;border:0;border-radius:0 16px 16px 0;background:#c83e4b;color:#fff;font-size:0}.notification-delete svg{width:18px;height:18px;display:block}.notification-delete:active{background:#a92d3a}.notification-item{position:relative;border-left:3px solid var(--line);margin:0;transition:transform .22s ease;will-change:transform}.notification-item.unread{border-left-color:var(--ac)}.notification-item p{margin:6px 0;color:var(--muted)}.notification-item small{color:var(--muted);font-size:12px}.notification-swipe.open .notification-item{transform:translateX(-56px)}
 .info-content h3{margin:20px 0 6px;color:var(--ac);font-size:15px}.info-content h3:first-child{margin-top:0}.info-content p{margin:0 0 10px;font-size:13px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 .ai-fab{position:fixed;right:18px;bottom:calc(var(--nav) + 14px + env(safe-area-inset-bottom,0px));z-index:40;width:54px;height:54px;border:0;border-radius:50%;background:linear-gradient(145deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#000));color:var(--ac-ink);font-size:24px;box-shadow:0 8px 28px #0006}
@@ -121,6 +121,22 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 .login-card #loginForm button.primary:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);pointer-events:none;animation:btnSweep 2.8s ease-in-out infinite!important}
 .login-card #loginForm button.primary{animation:loginButtonShine 4s ease-in-out infinite!important}
 @keyframes btnSweep{0%{left:-60%}55%,100%{left:130%}}
+
+/* MATAN PUTRA · polished editorial interface */
+:root{--nav:76px}
+.topbar{height:64px;padding-left:clamp(14px,3vw,30px);padding-right:clamp(14px,3vw,30px);background:color-mix(in srgb,var(--bg) 90%,transparent);border-bottom-color:color-mix(in srgb,var(--line) 70%,transparent)}
+.content{max-width:1240px;padding:24px clamp(14px,3vw,32px) calc(104px + env(safe-area-inset-bottom,0px))}
+.hero{min-height:190px;padding:clamp(22px,4vw,34px);border-radius:26px;background:linear-gradient(118deg,color-mix(in srgb,var(--deep) 94%,var(--ac) 6%),color-mix(in srgb,var(--deep) 68%,var(--bg)));box-shadow:var(--shadow)}
+.hero h1{letter-spacing:-.04em}.section-head{margin-top:26px}.section-head h2{letter-spacing:-.02em}
+.panel,.stat{border-radius:18px;box-shadow:0 8px 28px -22px #0009}.panel{padding:18px}.stat{padding:17px}.stat-value{font-size:clamp(27px,4vw,34px)}
+.bottom-nav{padding-left:clamp(8px,2vw,18px);padding-right:clamp(8px,2vw,18px);background:color-mix(in srgb,var(--bg) 94%,transparent);border-top-color:color-mix(in srgb,var(--line) 85%,transparent)}
+.bottom-nav button{min-height:50px;border-radius:14px;font-weight:600}.bottom-nav button.active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ac) 18%,transparent)}
+.theme-btn,.notify-btn,.more-btn{border-radius:13px;width:39px;height:39px}
+.primary,.secondary,.danger{transition:transform .16s ease,filter .16s ease,background .16s ease}.primary:hover,.secondary:hover,.danger:hover{filter:brightness(1.06)}
+.fld input,.fld select,.login-card input{min-height:44px;border-radius:12px}
+.notification-item{border-radius:16px;padding:15px 16px}.notification-delete{width:56px;min-width:56px}
+@media(max-width:700px){.topbar{height:58px;padding-left:13px;padding-right:13px}.app-brand{font-size:10px;letter-spacing:.05em}.page-title{font-size:14px}.top-right{gap:7px}.date{display:none}.content{padding-top:16px}.hero{min-height:0;padding:22px 18px;border-radius:21px;align-items:flex-start}.hero-date{padding:10px 13px;border-radius:14px}.hero-date strong{font-size:29px}.section-head{margin:22px 0 11px}.stats{gap:10px}.stat{padding:14px;border-radius:16px}.panel{padding:15px;border-radius:16px}.bottom-nav{gap:2px;padding-top:6px}.bottom-nav button{font-size:10px;min-height:48px}.bottom-nav button span{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.page.active{animation:none}.notification-item,.stat,.primary,.secondary{transition:none}}
 </style>
 <style>
 /* Ai Matan Putra — penyempurnaan panel percakapan */
@@ -663,6 +679,9 @@ async function downloadReport(id){
  }catch(e){alert("Laporan gagal dibuat: "+e.message)}
 }
 const notifKey=()=>"matan_notifications_v1:"+pid();
+const dismissedNotifKey=()=>"matan_notifications_dismissed_v1:"+pid();
+const getDismissedNotifs=()=>{try{return new Set(JSON.parse(localStorage.getItem(dismissedNotifKey())||"[]").map(String))}catch{return new Set()}};
+const saveDismissedNotifs=set=>localStorage.setItem(dismissedNotifKey(),JSON.stringify([...set].slice(-500)));
 const notifSoundKey=()=>"matan_notification_sound_v1:"+pid();
 let notificationAudioContext=null;
 async function playNotificationSound(force=false){
@@ -693,16 +712,16 @@ async function playNotificationSound(force=false){
 }
 async function toggleNotificationSound(){const on=localStorage.getItem(notifSoundKey())==="on";if(on){localStorage.setItem(notifSoundKey(),"off");updateNotificationSoundUI();return}localStorage.setItem(notifSoundKey(),"on");const ok=await playNotificationSound(true);updateNotificationSoundUI();const st=$("notificationSoundStatus");if(st&&!ok)st.textContent="Suara gagal diputar. Pastikan volume media aktif dan izinkan suara di browser."}
 async function testNotificationSound(){localStorage.setItem(notifSoundKey(),"on");const st=$("notificationSoundStatus");if(st)st.textContent="Mencoba memutar suara...";const ok=await playNotificationSound(true);updateNotificationSoundUI();if(st)st.textContent=ok?"Tes suara berhasil. Jika belum terdengar, periksa volume media perangkat.":"Suara gagal diputar. Coba buka aplikasi di Chrome dan izinkan suara."}function updateNotificationSoundUI(){const on=localStorage.getItem(notifSoundKey())==="on",b=$("notificationSoundToggle"),s=$("notificationSoundStatus");if(b)b.textContent=on?"Matikan suara":"Aktifkan suara";if(s)s.textContent=on?"Suara notifikasi aktif di perangkat ini.":"Suara notifikasi sedang nonaktif."}
-function pushNotification(title,message,id){const items=getNotifs();if(items.some(n=>n.id===id))return;items.unshift({id,title,message,date:new Date().toISOString(),read:false});saveNotifs(items.slice(0,50));renderNotifications();playNotificationSound()}
+function pushNotification(title,message,id){const items=getNotifs(),dismissed=getDismissedNotifs();if(dismissed.has(String(id))||items.some(n=>String(n.id)===String(id)))return;items.unshift({id,title,message,date:new Date().toISOString(),read:false});saveNotifs(items.slice(0,50));renderNotifications();playNotificationSound()}
 const getNotifs=()=>{try{return JSON.parse(localStorage.getItem(notifKey())||"[]")}catch{return[]}};
 const saveNotifs=a=>localStorage.setItem(notifKey(),JSON.stringify(a));
-function renderNotifications(){if(!currentUser)return;let createdReport=false;const items=getNotifs(),known=new Set(items.map(n=>n.id));
- if(!known.has("welcome_matan"))items.unshift({id:"welcome_matan",title:"Selamat datang di Matan Putra",message:"Aplikasi siap digunakan. Buka Info Aplikasi dari menu ☰ untuk membaca panduan.",date:new Date().toISOString(),read:false});
- for(const p of reportPeriods()){const id="report_"+p.id;if(!known.has(id)){items.unshift({id,title:"Laporan 14 hari tersedia",message:"Periode "+fmtDate(p.start)+" – "+fmtDate(p.end)+" telah selesai dan dapat dibuka di menu Laporan.",date:new Date().toISOString(),read:false});createdReport=true}}
+function renderNotifications(){if(!currentUser)return;let createdReport=false;const dismissed=getDismissedNotifs(),items=getNotifs().filter(n=>!dismissed.has(String(n.id))),known=new Set(items.map(n=>String(n.id)));
+ if(!known.has("welcome_matan")&&!dismissed.has("welcome_matan"))items.unshift({id:"welcome_matan",title:"Selamat datang di Matan Putra",message:"Aplikasi siap digunakan. Buka Info Aplikasi dari menu ☰ untuk membaca panduan.",date:new Date().toISOString(),read:false});
+ for(const p of reportPeriods()){const id="report_"+p.id;if(!known.has(id)&&!dismissed.has(id)){items.unshift({id,title:"Laporan 14 hari tersedia",message:"Periode "+fmtDate(p.start)+" – "+fmtDate(p.end)+" telah selesai dan dapat dibuka di menu Laporan.",date:new Date().toISOString(),read:false});createdReport=true}}
  const list=items.slice(0,50);saveNotifs(list);if(createdReport)playNotificationSound();updateNotificationSoundUI();const unread=list.filter(n=>!n.read).length,b=$("notificationBadge");b.textContent=unread>99?"99+":unread;b.hidden=!unread;
- $("notificationList").innerHTML=list.length?list.map(n=>'<div class="notification-swipe"><article class="panel notification-item '+(n.read?"read":"unread")+'" data-notification-id="'+esc(n.id)+'"><b>'+esc(n.title)+'</b><p>'+esc(n.message)+'</p><small>'+new Date(n.date).toLocaleString("id-ID")+'</small></article><button class="notification-delete" type="button" data-delete-notification="'+esc(n.id)+'" aria-label="Hapus notifikasi">Hapus</button></div>').join(""):'<div class="empty">Belum ada notifikasi.</div>'}
+ $("notificationList").innerHTML=list.length?list.map(n=>'<div class="notification-swipe"><article class="panel notification-item '+(n.read?"read":"unread")+'" data-notification-id="'+esc(n.id)+'"><b>'+esc(n.title)+'</b><p>'+esc(n.message)+'</p><small>'+new Date(n.date).toLocaleString("id-ID")+'</small></article><button class="notification-delete" type="button" data-delete-notification="'+esc(n.id)+'" aria-label="Hapus notifikasi" title="Hapus notifikasi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></div>').join(""):'<div class="empty">Belum ada notifikasi.</div>'}
 function markNotificationsRead(){saveNotifs(getNotifs().map(n=>({...n,read:true})));renderNotifications()}
-function deleteNotification(id){saveNotifs(getNotifs().filter(n=>String(n.id)!==String(id)));renderNotifications()}
+function deleteNotification(id){const key=String(id),dismissed=getDismissedNotifs();dismissed.add(key);saveDismissedNotifs(dismissed);saveNotifs(getNotifs().filter(n=>String(n.id)!==key));renderNotifications()}
 (function setupNotificationSwipe(){
  const host=$("notificationList");if(!host)return;let startX=0,startY=0,active=null;
  host.addEventListener("touchstart",e=>{const card=e.target.closest(".notification-item");if(!card)return;startX=e.touches[0].clientX;startY=e.touches[0].clientY;active=card.closest(".notification-swipe")},{passive:true});
