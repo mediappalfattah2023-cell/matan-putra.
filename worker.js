@@ -515,6 +515,23 @@ async function handle(request, env) {
   if (!user) return json({ status: "error", pesan: "Sesi tidak valid atau sudah berakhir. Silakan masuk kembali." }, 401);
   const role = user.role;
 
+  // Admin-only manual schedule preparation with a one-time confirmation token.
+  if (path === "/schedule/prepare" && request.method === "POST") {
+    if (role !== "admin") return json({status:"error",pesan:"Hanya Admin yang boleh mengubah jadwal."},403);
+    let body; try { body=await request.json(); } catch { return json({status:"error",pesan:"Data jadwal tidak valid."},400); }
+    const operation=String(body.operation||""), activityId=Number(body.activity_id), weekday=Number(body.weekday);
+    const start=String(body.start_time||""), end=String(body.end_time||"");
+    const instructor=String(body.instructor||"").trim().slice(0,100), imam=String(body.imam||"").trim().slice(0,100);
+    if (!["create_schedule","update_schedule"].includes(operation) || !Number.isSafeInteger(activityId) || activityId<1 || !Number.isInteger(weekday) || weekday<1 || weekday>7 || !/^([01]\d|2[0-3]):[0-5]\d$/.test(start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(end) || start>=end) return json({status:"error",pesan:"Kegiatan, hari, atau jam jadwal tidak valid."},400);
+    const activity=await env.DB.prepare("SELECT id,name FROM activities WHERE id=? AND active=1").bind(activityId).first();
+    if (!activity) return json({status:"error",pesan:"Kegiatan tidak ditemukan atau nonaktif."},404);
+    const exists=await env.DB.prepare("SELECT rowid FROM activity_schedule WHERE activity_id=? AND weekday=?").bind(activityId,weekday).first();
+    if (operation==="create_schedule" && exists) return json({status:"error",pesan:"Jadwal pada hari tersebut sudah ada. Pilih Edit untuk mengubahnya."},409);
+    if (operation==="update_schedule" && !exists) return json({status:"error",pesan:"Jadwal yang akan diedit tidak ditemukan. Muat ulang daftar jadwal."},404);
+    const pending={operation,activity_id:activityId,activity_name:activity.name,weekday,start_time:start,end_time:end,instructor,imam};
+    pending.confirmation_token=await makeConfirmationToken(user.id,pending,env.SESSION_SECRET,env);
+    return json({status:"ok",pending});
+  }
   // Audit history is private to Admin and always paginated.
   if (path === "/audit-logs" && request.method === "GET") {
     if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat melihat riwayat aktivitas." }, 403);
