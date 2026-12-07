@@ -177,7 +177,8 @@ async function handleMcp(request, env) {
     return reply(msg.id, { tools: [
       { name: "list_students", description: "Menampilkan daftar santri aktif MATAN PUTRA beserta ID dan nama.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } },
       { name: "list_activities", description: "Menampilkan daftar kegiatan aktif MATAN PUTRA beserta ID dan nama kegiatan.", inputSchema: { type: "object", properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } },
-      { name: "record_attendance", description: "Mencatat atau memperbarui absensi satu santri untuk satu kegiatan. Wajib panggil hanya setelah pengguna secara eksplisit menyetujui rincian santri, kegiatan, tanggal, dan status. Isi confirmed=true hanya setelah persetujuan itu diberikan. Pastikan nama santri dan kegiatan cocok dengan daftar; jika ambigu, tanyakan dahulu. Status: present (hadir), absent (alpa/tidak hadir), permission (izin), sick (sakit). Tanggal default hari ini menurut Asia/Jakarta.", inputSchema: { type: "object", properties: { student_name: { type: "string", minLength: 1, maxLength: 100 }, activity_name: { type: "string", minLength: 1, maxLength: 100 }, attendance_date: { type: "string", description: "Tanggal YYYY-MM-DD; opsional, default tanggal Asia/Jakarta." }, status: { type: "string", enum: ["present", "absent", "permission", "sick"], default: "absent" }, note: { type: "string", maxLength: 500 }, confirmed: { type: "boolean", description: "Harus true hanya setelah pengguna menyetujui rincian absensi yang akan disimpan." } }, required: ["student_name", "activity_name", "confirmed"], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } }
+      { name: "prepare_attendance", description: "Menyiapkan token konfirmasi satu kali untuk absensi satu santri. Panggil setelah pengguna menyetujui rincian santri, kegiatan, tanggal, dan status.", inputSchema: { type: "object", properties: { student_name: { type: "string", minLength: 1, maxLength: 100 }, activity_name: { type: "string", minLength: 1, maxLength: 100 }, attendance_date: { type: "string" }, status: { type: "string", enum: ["present", "absent", "permission", "sick"] }, note: { type: "string", maxLength: 500 } }, required: ["student_name", "activity_name"], additionalProperties: false }, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: false } },
+      { name: "record_attendance", description: "Mencatat absensi satu santri hanya dengan confirmation_token satu kali dari prepare_attendance setelah persetujuan eksplisit pengguna.", inputSchema: { type: "object", properties: { student_name: { type: "string" }, activity_name: { type: "string" }, attendance_date: { type: "string" }, status: { type: "string", enum: ["present", "absent", "permission", "sick"] }, note: { type: "string", maxLength: 500 }, confirmed: { type: "boolean" }, confirmation_token: { type: "string" } }, required: ["student_name", "activity_name", "attendance_date", "status", "confirmed", "confirmation_token"], additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } }
     ]});
   }
   if (msg.method !== "tools/call") return fail(msg.id, -32601, "Method not found");
@@ -193,21 +194,25 @@ async function handleMcp(request, env) {
       const rows = await env.DB.prepare("SELECT id, name AS kegiatan FROM activities WHERE active = 1 ORDER BY name").all();
       return reply(msg.id, { content: [{ type: "text", text: JSON.stringify(rows.results) }], structuredContent: { kegiatan: rows.results } });
     }
-    if (name === "record_attendance") {
-      if (args.confirmed !== true) throw new Error("Belum ada persetujuan eksplisit. Tampilkan rincian santri, kegiatan, tanggal, dan status kepada pengguna lalu minta persetujuan sebelum menyimpan.");
-      const studentName = String(args.student_name || "").trim();
-      const activityName = String(args.activity_name || "").trim();
-      const date = args.attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
-      const status = args.status || "absent";
-      const note = args.note == null ? null : String(args.note);
-      if (!studentName || studentName.length > 100 || !activityName || activityName.length > 100 ||
-          !validDate(date) || !["present", "absent", "permission", "sick"].includes(status) ||
-          (note !== null && note.length > 500)) throw new Error("Nama, kegiatan, tanggal, status, atau catatan tidak valid.");
-      const students = await env.DB.prepare("SELECT id, name FROM students WHERE active = 1 AND lower(name) = lower(?)").bind(studentName).all();
-      const activities = await env.DB.prepare("SELECT id, name FROM activities WHERE active = 1 AND lower(name) = lower(?)").bind(activityName).all();
-      if (students.results.length !== 1) throw new Error(students.results.length ? "Nama santri tidak unik; minta pengguna memilih santri yang tepat." : "Santri tidak ditemukan. Periksa daftar santri.");
-      if (activities.results.length !== 1) throw new Error(activities.results.length ? "Nama kegiatan tidak unik; minta pengguna memilih kegiatan yang tepat." : "Kegiatan tidak ditemukan. Periksa daftar kegiatan.");
-      const student = students.results[0], activity = activities.results[0];
+    if (name === "prepare_attendance" || name === "record_attendance") {
+      const studentName=String(args.student_name||"").trim(), activityName=String(args.activity_name||"").trim();
+      const date=args.attendance_date||new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
+      const status=args.status||"absent", note=args.note==null?null:String(args.note);
+      if(!studentName||studentName.length>100||!activityName||activityName.length>100||!validDate(date)||!["present","absent","permission","sick"].includes(status)||(note!==null&&note.length>500)) throw new Error("Nama, kegiatan, tanggal, status, atau catatan tidak valid.");
+      const students=await env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(name)=lower(?)").bind(studentName).all();
+      const activities=await env.DB.prepare("SELECT id,name FROM activities WHERE active=1 AND lower(name)=lower(?)").bind(activityName).all();
+      if(students.results.length!==1) throw new Error(students.results.length?"Nama santri tidak unik.":"Santri tidak ditemukan.");
+      if(activities.results.length!==1) throw new Error(activities.results.length?"Nama kegiatan tidak unik.":"Kegiatan tidak ditemukan.");
+      const student=students.results[0], activity=activities.results[0];
+      const payload={student_name:student.name,activity_name:activity.name,attendance_date:date,status,note};
+      if(name==="prepare_attendance"){
+        const confirmation_token=await makeConfirmationToken(0,payload,env.SESSION_SECRET,env);
+        const prepared={...payload,confirmation_token};
+        return reply(msg.id,{content:[{type:"text",text:JSON.stringify(prepared)}],structuredContent:prepared});
+      }
+      if(args.confirmed!==true||typeof args.confirmation_token!=="string") throw new Error("Persetujuan eksplisit dan token konfirmasi satu kali wajib diberikan.");
+      if(!(await verifyConfirmationToken(0,{...payload,confirmed:true,confirmation_token:args.confirmation_token},env.SESSION_SECRET,env))) throw new Error("Token konfirmasi tidak cocok, kedaluwarsa, atau sudah digunakan. Siapkan ulang konfirmasi.");
+
       const admin = await env.DB.prepare("SELECT id FROM app_users WHERE role='admin' AND active=1 ORDER BY id LIMIT 1").first();
       if (!admin) throw new Error("Akun Admin aktif tidak ditemukan; absensi tidak disimpan.");
       await env.DB.prepare("INSERT INTO attendance (student_id, activity_id, attendance_date, status, recorded_by, note) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(student_id, activity_id, attendance_date) DO UPDATE SET status = excluded.status, recorded_by = excluded.recorded_by, note = excluded.note")
@@ -339,15 +344,32 @@ async function handle(request, env) {
         pengelompokan:grouped, absensi:rows.results,
         catatan:"Agregat mencakup seluruh catatan cocok; detail dibatasi limit. Persen hadir hanya dari catatan tersimpan, bukan seluruh jadwal wajib. Data tanpa catatan tidak otomatis dianggap hadir atau alpa." });
     }
+    if (request.method === "POST" && path === "/gpt/attendance/prepare") {
+      let body;
+      try { body=await request.json(); } catch { return json({status:"error",pesan:"JSON tidak valid."},400); }
+      const sn=String(body.student_name||"").trim(), an=String(body.activity_name||"").trim();
+      const date=body.attendance_date||new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10), status=body.status||"absent", note=body.note==null?null:String(body.note).trim();
+      if(!sn||sn.length>100||!an||an.length>100||!validDate(date)||!["present","absent","permission","sick"].includes(status)||(note!==null&&note.length>500)) return json({status:"error",pesan:"Nama, kegiatan, tanggal, status, atau catatan tidak valid."},400);
+      const [students,activities]=await Promise.all([
+        env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(sn).all(),
+        env.DB.prepare("SELECT id,name FROM activities WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(an).all()
+      ]);
+      if(students.results.length!==1||activities.results.length!==1) return json({status:"error",pesan:students.results.length!==1?"Nama santri tidak ditemukan atau ambigu.":"Nama kegiatan tidak ditemukan atau ambigu."},409);
+      const payload={student_name:students.results[0].name,activity_name:activities.results[0].name,attendance_date:date,status,note};
+      const confirmation_token=await makeConfirmationToken(0,payload,env.SESSION_SECRET,env);
+      return json({status:"ok",pesan:"Tampilkan rincian ini kepada pengguna dan minta persetujuan eksplisit sebelum menyimpan.",...payload,confirmation_token});
+    }
     if (request.method === "POST" && path === "/gpt/attendance") {
       let body;
       try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
-      if (body.confirmed !== true) return json({ status:"error", pesan:"Persetujuan eksplisit belum diberikan. Tampilkan rincian santri, kegiatan, tanggal, dan status lalu minta persetujuan sebelum memanggil endpoint ini." }, 409);
+      if (body.confirmed !== true || typeof body.confirmation_token!=="string") return json({ status:"error", pesan:"Persetujuan eksplisit dan token konfirmasi satu kali wajib diberikan." }, 409);
       const studentName = String(body.student_name || "").trim();
       const activityName = String(body.activity_name || "").trim();
       const date = body.attendance_date || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
       const status = body.status || "absent";
       const note = body.note == null ? null : String(body.note).trim();
+      const tokenPayload={student_name:studentName,activity_name:activityName,attendance_date:date,status,note};
+      if(!(await verifyConfirmationToken(0,{...tokenPayload,confirmed:true,confirmation_token:body.confirmation_token},env.SESSION_SECRET,env))) return json({status:"error",pesan:"Token konfirmasi tidak cocok, kedaluwarsa, atau sudah digunakan. Siapkan ulang konfirmasi."},409);
       // GPT Actions hanya boleh mengubah satu santri per pemanggilan.
       // Nama santri lain yang tidak disebut tidak boleh otomatis dianggap hadir.
       if (!studentName || studentName.length > 100 || !activityName || activityName.length > 100 ||
