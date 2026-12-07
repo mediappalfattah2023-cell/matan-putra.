@@ -1027,9 +1027,9 @@ document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("cli
   });
   if(code!=="id"&&pending.length){
    (async()=>{
-    for(let offset=0;offset<pending.length;offset+=30){
+    for(let offset=0;offset<pending.length;offset+=20){
      if(activeLanguage!==code)break;
-     const batch=pending.slice(offset,offset+30);
+     const batch=pending.slice(offset,offset+20);
      batch.forEach(x=>inFlight.add(x.key));
      try{
       const response=await api("/ui/translate",{method:"POST",body:JSON.stringify({language:code,items:batch.map(x=>x.source)})});
