@@ -213,18 +213,18 @@ async function handle(request, env) {
       const studentName = (url.searchParams.get("student_name") || "").trim();
       const activityName = (url.searchParams.get("activity_name") || "").trim();
       const status = url.searchParams.get("status");
-      const limitText = url.searchParams.get("limit") || "500";
-      const limit = Number(limitText);
+      const groupBy = url.searchParams.get("group_by") || "";
+      const limit = Number(url.searchParams.get("limit") || "500");
       if ((date && !validDate(date)) || (start && !validDate(start)) || (end && !validDate(end)) ||
           (date && (start || end)) || (!!start !== !!end) || (start && end && start > end) ||
           (weekdayText && (!/^\d+$/.test(weekdayText) || Number(weekdayText) < 1 || Number(weekdayText) > 7)) ||
           studentName.length > 100 || activityName.length > 100 ||
           (status && !["present","absent","permission","sick"].includes(status)) ||
+          (groupBy && !["student","activity","weekday"].includes(groupBy)) ||
           !Number.isInteger(limit) || limit < 1 || limit > 1000) {
-        return json({ status: "error", pesan: "Filter laporan tidak valid. Gunakan date atau pasangan start/end, weekday 1-7, nama, kegiatan, status, dan limit 1-1000." }, 400);
+        return json({ status: "error", pesan: "Filter tidak valid. group_by hanya student, activity, atau weekday; limit 1-1000." }, 400);
       }
-      const where = [];
-      const values = [];
+      const where = [], values = [];
       if (date) { where.push("at.attendance_date = ?"); values.push(date); }
       if (start && end) { where.push("at.attendance_date >= ? AND at.attendance_date <= ?"); values.push(start, end); }
       if (weekdayText) { where.push("((CAST(strftime('%w', at.attendance_date) AS INTEGER) + 6) % 7) + 1 = ?"); values.push(Number(weekdayText)); }
@@ -233,38 +233,52 @@ async function handle(request, env) {
       if (status) { where.push("at.status = ?"); values.push(status); }
       const whereSql = where.length ? " WHERE " + where.join(" AND ") : "";
       const base = `
-        FROM attendance at
-        JOIN students st ON st.id = at.student_id
+        FROM attendance at JOIN students st ON st.id = at.student_id
         JOIN activities ac ON ac.id = at.activity_id
       `;
-      const totalRow = await env.DB.prepare("SELECT COUNT(*) AS total " + base + whereSql).bind(...values).first();
+      const summaryRow = await env.DB.prepare(`
+        SELECT COUNT(*) AS total,
+          SUM(CASE WHEN at.status='present' THEN 1 ELSE 0 END) AS hadir,
+          SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS alpa,
+          SUM(CASE WHEN at.status='permission' THEN 1 ELSE 0 END) AS izin,
+          SUM(CASE WHEN at.status='sick' THEN 1 ELSE 0 END) AS sakit
+        ` + base + whereSql
+      ).bind(...values).first();
       const rows = await env.DB.prepare(`
         SELECT at.id, st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
           at.attendance_date AS tanggal,
           CASE ((CAST(strftime('%w', at.attendance_date) AS INTEGER) + 6) % 7) + 1
-            WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu'
-            WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,
+            WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis'
+            WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END AS hari,
           at.status, at.note AS catatan
         ` + base + whereSql + " ORDER BY at.attendance_date DESC, st.name, ac.name LIMIT ?"
       ).bind(...values, limit).all();
-      const summary = { hadir: 0, alpa: 0, izin: 0, sakit: 0 };
-      for (const row of rows.results) {
-        if (row.status === "present") summary.hadir++;
-        else if (row.status === "absent") summary.alpa++;
-        else if (row.status === "permission") summary.izin++;
-        else if (row.status === "sick") summary.sakit++;
+      let grouped = [];
+      if (groupBy) {
+        const groupExpr = groupBy === "student" ? "st.id, st.name"
+          : groupBy === "activity" ? "ac.id, ac.name"
+          : "((CAST(strftime('%w', at.attendance_date) AS INTEGER) + 6) % 7) + 1";
+        const groupLabel = groupBy === "student" ? "st.name" : groupBy === "activity" ? "ac.name"
+          : "CASE ((CAST(strftime('%w', at.attendance_date) AS INTEGER) + 6) % 7) + 1 WHEN 1 THEN 'Senin' WHEN 2 THEN 'Selasa' WHEN 3 THEN 'Rabu' WHEN 4 THEN 'Kamis' WHEN 5 THEN 'Jumat' WHEN 6 THEN 'Sabtu' WHEN 7 THEN 'Minggu' END";
+        grouped = (await env.DB.prepare(`
+          SELECT ${groupExpr} AS grup_id, ${groupLabel} AS grup, COUNT(*) AS total_tercatat,
+            SUM(CASE WHEN at.status='present' THEN 1 ELSE 0 END) AS hadir,
+            SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS alpa,
+            SUM(CASE WHEN at.status='permission' THEN 1 ELSE 0 END) AS izin,
+            SUM(CASE WHEN at.status='sick' THEN 1 ELSE 0 END) AS sakit,
+            ROUND(100.0 * SUM(CASE WHEN at.status='present' THEN 1 ELSE 0 END) / NULLIF(COUNT(*),0), 1) AS persen_hadir_dari_catatan
+          ` + base + whereSql + " GROUP BY " + groupExpr + " ORDER BY total_tercatat DESC, grup"
+        ).bind(...values).all()).results;
       }
-      return json({
-        status: "ok",
-        filter: { tanggal: date || null, mulai: start || null, sampai: end || null,
-          hari_nomor: weekdayText ? Number(weekdayText) : null, santri: studentName || null,
-          kegiatan: activityName || null, status: status || null },
-        total_data_cocok: Number(totalRow?.total || 0),
-        data_ditampilkan: rows.results.length,
-        ringkasan_data_ditampilkan: summary,
-        absensi: rows.results,
-        catatan: "Rekap hanya menghitung catatan absensi yang tersimpan. Data yang tidak tercatat tidak otomatis dianggap hadir atau alpa."
-      });
+      const total = Number(summaryRow?.total || 0);
+      const summary = { hadir:Number(summaryRow?.hadir || 0), alpa:Number(summaryRow?.alpa || 0),
+        izin:Number(summaryRow?.izin || 0), sakit:Number(summaryRow?.sakit || 0) };
+      return json({ status:"ok", filter:{tanggal:date||null,mulai:start||null,sampai:end||null,
+        hari_nomor:weekdayText?Number(weekdayText):null,santri:studentName||null,kegiatan:activityName||null,
+        status:status||null,kelompok:groupBy||null}, total_data_cocok:total,
+        data_ditampilkan:rows.results.length, ringkasan_seluruh_data_cocok:summary,
+        pengelompokan:grouped, absensi:rows.results,
+        catatan:"Agregat mencakup seluruh catatan cocok; detail dibatasi limit. Persen hadir hanya dari catatan tersimpan, bukan seluruh jadwal wajib. Data tanpa catatan tidak otomatis dianggap hadir atau alpa." });
     }
     if (request.method === "POST" && path === "/gpt/attendance") {
       let body;
