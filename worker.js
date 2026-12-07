@@ -669,13 +669,17 @@ async function handle(request, env) {
             parsed.reply = "Periksa konfirmasi untuk mengaktifkan kembali " + matches.results[0].name + ".";
           } else parsed.reply = matches.results.length === 1 ? "Santri tersebut sudah aktif." : "Nama santri tidak ditemukan atau masih ambigu. Mohon perjelas.";
         } else if (operation === "delete_student") {
-          const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).all();
-          if (matches.results.length === 1) {
-            const st = matches.results[0];
-            const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE student_id=?").bind(st.id).first();
-            pending = { operation:"delete_student", student_id:st.id, student_name:st.name, attendance_count:Number(count?.total||0) };
-            parsed.reply = "Periksa konfirmasi penghapusan permanen. Riwayat absensi juga akan dihapus.";
-          } else parsed.reply = matches.results.length === 0 ? "Nama santri tidak ditemukan." : "Nama santri masih ambigu. Mohon perjelas.";
+          if (role !== "admin") {
+            parsed.reply = "Hanya Admin yang boleh menghapus permanen data santri beserta riwayat absensinya.";
+          } else {
+            const matches = await env.DB.prepare("SELECT id,name FROM students WHERE lower(trim(name))=lower(trim(?))").bind(sn).all();
+            if (matches.results.length === 1) {
+              const st = matches.results[0];
+              const count = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE student_id=?").bind(st.id).first();
+              pending = { operation:"delete_student", student_id:st.id, student_name:st.name, attendance_count:Number(count?.total||0) };
+              parsed.reply = "Periksa konfirmasi penghapusan permanen. Riwayat absensi juga akan dihapus.";
+            } else parsed.reply = matches.results.length === 0 ? "Nama santri tidak ditemukan." : "Nama santri masih ambigu. Mohon perjelas.";
+          }
         } else if (operation === "deactivate_student") {
           const matches = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 AND lower(trim(name))=lower(trim(?))").bind(sn).all();
           if (matches.results.length === 1) {
