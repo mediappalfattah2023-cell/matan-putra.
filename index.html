@@ -124,7 +124,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 </style>
 <style>
 /* Ai Matan Putra — penyempurnaan panel percakapan */
-.ai-panel{height:min(900px,calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));transition:transform .24s ease,opacity .24s ease;}
+.ai-panel{height:min(680px,calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));max-height:78dvh;transition:transform .24s ease,opacity .24s ease;}
 .ai-head{min-height:58px;touch-action:pan-y;user-select:none;cursor:grab;padding:10px 14px;}
 .ai-head-title{display:flex;align-items:center;gap:10px;min-width:0}.ai-head-title strong{font-size:15px;letter-spacing:.1px}
 .ai-drag-handle{width:30px;height:4px;border-radius:9px;background:var(--muted);opacity:.45;display:none}
@@ -135,7 +135,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 .ai-info-sheet{position:absolute;inset:0;z-index:60;background:#07130fc9;display:flex;align-items:center;justify-content:center;padding:18px;}
 .ai-info-sheet[hidden]{display:none}.ai-info-card{width:100%;max-height:82%;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:0 16px 45px #0007;color:var(--text)}
 .ai-info-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.ai-info-title strong{font-size:16px}.ai-info-title button{border:0;background:transparent;color:var(--muted);font-size:19px;padding:4px 8px}.ai-info-card h3{font-size:15px;margin:0 0 10px;color:var(--ac)}.ai-info-card p{font-size:13px;line-height:1.65;margin:0 0 10px;color:var(--text)}
-@media(max-width:700px){.ai-panel{left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;width:auto;height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));max-height:none;border-radius:24px;box-shadow:0 22px 70px #0009}.ai-head{min-height:62px;padding:10px 14px}.ai-drag-handle{display:block}.ai-compose textarea{min-height:48px;max-height:86px}.ai-messages{flex:1;min-height:0}}
+@media(max-width:700px){.ai-panel{left:8px;right:8px;top:auto;bottom:calc(var(--nav) + 8px + env(safe-area-inset-bottom,0px));width:auto;height:min(74dvh,620px);max-height:calc(100dvh - var(--nav) - 28px);border-radius:22px;box-shadow:0 18px 55px #0009}.ai-head{min-height:54px;padding:9px 12px}.ai-drag-handle{display:block}.ai-compose textarea{min-height:44px;max-height:76px}.ai-messages{flex:1;min-height:0;padding:13px 12px;gap:9px}.ai-bubble{max-width:94%;font-size:13px;line-height:1.5;padding:10px 13px}}
 </style>
 <style>
 :root{--app-font-scale:1}
@@ -991,16 +991,60 @@ document.querySelectorAll(".ai-chips button").forEach(b=>b.addEventListener("cli
    node.nodeValue=translateText(original);
   }
   const attrs=["placeholder","title","aria-label"];
+  const translationCacheKey="matan_ui_translation_cache_v1";
+  let translationCache={};
+  try{translationCache=JSON.parse(localStorage.getItem(translationCacheKey)||"{}")}catch{}
+  const pending=[],inFlight=window.__matanTranslationInFlight||(window.__matanTranslationInFlight=new Set());
+  const addPending=(source,applyResult)=>{
+   const key=code+"|"+source;
+   if(Object.prototype.hasOwnProperty.call(translationCache,key)){applyResult(translationCache[key]);return}
+   if(!source.trim()||/^[\\d\\W_]+$/.test(source)||source.length>500)return;
+   if(inFlight.has(key))return;
+   pending.push({source,key,applyResult});
+  };
+  for(const [node,original] of originalTexts){
+   if(!node.isConnected)continue;
+   const parent=node.parentElement;
+   if(parent?.closest(".ai-bubble.user,script,style,noscript,[data-no-translate]")){node.nodeValue=original;continue}
+   const base=translateText(original);
+   if(code==="id"){node.nodeValue=original;continue}
+   node.nodeValue=base;
+   addPending(original,value=>{if(node.isConnected&&activeLanguage===code)node.nodeValue=value});
+  }
   document.querySelectorAll("body *").forEach(el=>{
+   if(el.closest(".ai-bubble.user,script,style,noscript,[data-no-translate]"))return;
    for(const attr of attrs){
     const current=el.getAttribute(attr);
     if(current!==null){
      const key="original"+attr.replace(/(^|-)([a-z])/g,(_,a,c)=>c.toUpperCase());
      if(!el.dataset[key])el.dataset[key]=current;
-     el.setAttribute(attr,translateText(el.dataset[key]));
+     const original=el.dataset[key];
+     if(code==="id"){el.setAttribute(attr,original);continue}
+     el.setAttribute(attr,translateText(original));
+     addPending(original,value=>{if(el.isConnected&&activeLanguage===code)el.setAttribute(attr,value)});
     }
    }
   });
+  if(code!=="id"&&pending.length){
+   (async()=>{
+    for(let offset=0;offset<pending.length;offset+=30){
+     if(activeLanguage!==code)break;
+     const batch=pending.slice(offset,offset+30);
+     batch.forEach(x=>inFlight.add(x.key));
+     try{
+      const response=await api("/ui/translate",{method:"POST",body:JSON.stringify({language:code,items:batch.map(x=>x.source)})});
+      if(activeLanguage!==code)break;
+      response.translations.forEach((value,index)=>{
+       const item=batch[index];if(!item)return;
+       translationCache[item.key]=value;item.applyResult(value);
+      });
+      const keys=Object.keys(translationCache);if(keys.length>1400)for(const key of keys.slice(0,keys.length-1200))delete translationCache[key];
+      try{localStorage.setItem(translationCacheKey,JSON.stringify(translationCache))}catch{}
+     }catch(error){console.warn("UI translation batch failed",error)}
+     finally{batch.forEach(x=>inFlight.delete(x.key))}
+    }
+   })();
+  }
  }
  function apply(){
   const p={font:sizeEl?.value||"medium",language:langEl?.value||"id"};
