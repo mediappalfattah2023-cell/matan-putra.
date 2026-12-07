@@ -1392,8 +1392,13 @@ async function handle(request, env) {
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
     const allowed = ["start_date", "absence_conversion", "report_period_days", "point_calculation", "absence_carry_forward"];
     for (const [key, value] of Object.entries(body || {})) {
-      if (!allowed.includes(key) || typeof value !== "string" || value.length > 100) {
-        return json({ status: "error", pesan: "Pengaturan tidak valid." }, 400);
+      if (!allowed.includes(key) || typeof value !== "string" || value.length > 100 ||
+          (key === "start_date" && !validDate(value)) ||
+          (key === "absence_conversion" && (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > 100)) ||
+          (key === "report_period_days" && !["7", "14", "15", "30"].includes(value)) ||
+          (key === "point_calculation" && !["per_activity", "overall"].includes(value)) ||
+          (key === "absence_carry_forward" && !["true", "false"].includes(value.toLowerCase()))) {
+        return json({ status: "error", pesan: "Pengaturan tidak valid. point_calculation: per_activity/overall; absence_carry_forward: true/false." }, 400);
       }
       await env.DB.prepare("INSERT INTO system_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value").bind(key, value).run();
     }
