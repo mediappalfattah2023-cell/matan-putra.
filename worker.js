@@ -478,13 +478,27 @@ async function handle(request, env) {
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
     const username = String(body.username || "").trim().toLowerCase();
     const password = String(body.password || "");
-    if (!username || !password || password.length > 200) return json({ status: "error", pesan: "Username dan kata sandi wajib diisi." }, 400);
+    if (!/^[a-z0-9._-]{3,40}$/.test(username) || !password || password.length > 200) return json({ status: "error", pesan: "Username atau kata sandi tidak valid." }, 400);
+
+    // Persistent login throttling: eight failed attempts per username+client IP in 15 minutes.
+    // The IP is never stored; only a SHA-256 digest of the combined key is retained.
+    const now = Math.floor(Date.now() / 1000);
+    const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+    const attemptKey = await sha256Hex(username + "|" + clientIp);
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS login_attempts (attempt_key TEXT NOT NULL, attempted_at INTEGER NOT NULL)").run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS idx_login_attempts_key_time ON login_attempts(attempt_key, attempted_at)").run();
+    const attempts = await env.DB.prepare("SELECT COUNT(*) AS total FROM login_attempts WHERE attempt_key=? AND attempted_at>=?").bind(attemptKey, now - 900).first();
+    if (Number(attempts?.total || 0) >= 8) return json({ status: "error", pesan: "Terlalu banyak percobaan login. Silakan tunggu 15 menit." }, 429);
+
     const user = await env.DB.prepare(
       "SELECT id, auth_subject, display_name, role, active, password_hash FROM app_users WHERE auth_subject = ?"
     ).bind(username).first();
     if (!user || user.active !== 1 || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
+      await env.DB.prepare("INSERT INTO login_attempts (attempt_key, attempted_at) VALUES (?, ?)").bind(attemptKey, now).run();
       return json({ status: "error", pesan: "Username atau kata sandi salah." }, 401);
     }
+    await env.DB.prepare("DELETE FROM login_attempts WHERE attempt_key=?").bind(attemptKey).run();
+    await env.DB.prepare("DELETE FROM login_attempts WHERE attempted_at<?").bind(now - 86400).run();
     const token = await issueToken(user, env.SESSION_SECRET);
     await audit(env, user.id, "auth.login", {});
     return json({ status: "ok", token, user: { id: user.id, username: user.auth_subject, display_name: user.display_name, role: user.role } });
