@@ -734,15 +734,15 @@ const aiStatus=s=>({present:"Hadir",absent:"Alpa / tidak hadir",permission:"Izin
 function aiShowConfirmation(pending){
  aiPending=pending;const op=pending.operation,card=document.createElement("div");card.className="ai-confirm";
  const mk=(tag,txt)=>{const el=document.createElement(tag);el.textContent=String(txt??"");return el};
- let title="Konfirmasi absensi",details=[],warning="",yesLabel="Ya, simpan perubahan",danger=false;
+ let title="Konfirmasi absensi",details=[],warning="",yesLabel="Ya, simpan perubahan",danger=false;const weekdayLabel=n=>({1:"Senin",2:"Selasa",3:"Rabu",4:"Kamis",5:"Jumat",6:"Sabtu",7:"Minggu"})[Number(n)]||"Hari ke-"+n;
  if(op==="create_student"){title="Konfirmasi penambahan santri";details=[pending.student_name,"Status: Aktif"];yesLabel="Ya, tambahkan santri"}
  else if(op==="update_student"){title="Konfirmasi perubahan nama santri";details=["Nama saat ini: "+pending.student_name,"Nama baru: "+pending.new_student_name];yesLabel="Ya, ubah nama"}
  else if(op==="update_setting"){title="Konfirmasi perubahan pengaturan";details=[pending.setting_key+": "+pending.setting_value];yesLabel="Ya, ubah pengaturan"}
  else if(op==="create_user"){title="Konfirmasi pembuatan akun";details=["Nama: "+pending.display_name,"Username: "+pending.username,"Peran: "+pending.role,"Kata sandi sementara dibuat otomatis dan ditampilkan sekali setelah pembuatan."];yesLabel="Ya, buat akun"}
  else if(op==="set_user_status"){title=pending.active?"Konfirmasi membuka blokir akun":"Konfirmasi memblokir akun";details=[pending.display_name+" ("+pending.username+")",pending.active?"Status menjadi aktif":"Status menjadi diblokir"];yesLabel="Ya, lanjutkan"}
- else if(op==="create_schedule"){title="Konfirmasi pembuatan jadwal";details=["Kegiatan: "+pending.activity_name,"Hari nomor: "+pending.weekday,"Jam: "+pending.start_time+"–"+pending.end_time,"Pengajar: "+(pending.instructor||"-"),"Imam: "+(pending.imam||"-")];yesLabel="Ya, buat jadwal"}
-else if(op==="delete_schedule"){title="Konfirmasi penghapusan jadwal";details=["Kegiatan: "+pending.activity_name,"Hari nomor: "+pending.weekday];warning="Jadwal pada hari tersebut akan dihapus.";yesLabel="Ya, hapus jadwal";danger=true}
-else if(op==="update_schedule"){title="Konfirmasi perubahan jadwal";details=["Kegiatan: "+pending.activity_name,"Hari nomor: "+pending.weekday,"Jam: "+pending.start_time+"–"+pending.end_time,"Pengajar: "+(pending.instructor||"-"),"Imam: "+(pending.imam||"-")];yesLabel="Ya, ubah jadwal"}
+ else if(op==="create_schedule"){title="Konfirmasi pembuatan jadwal";details=["Kegiatan: "+pending.activity_name,"Hari: "+weekdayLabel(pending.weekday),"Jam: "+pending.start_time+"–"+pending.end_time,"Pengajar: "+(pending.instructor||"-"),"Imam: "+(pending.imam||"-")];yesLabel="Ya, buat jadwal"}
+else if(op==="delete_schedule"){title="Konfirmasi penghapusan jadwal";details=["Kegiatan: "+pending.activity_name,"Hari: "+weekdayLabel(pending.weekday)];warning="Jadwal pada hari tersebut akan dihapus.";yesLabel="Ya, hapus jadwal";danger=true}
+else if(op==="update_schedule"){title="Konfirmasi perubahan jadwal";details=["Kegiatan: "+pending.activity_name,"Hari: "+weekdayLabel(pending.weekday),"Jam: "+pending.start_time+"–"+pending.end_time,"Pengajar: "+(pending.instructor||"-"),"Imam: "+(pending.imam||"-")];yesLabel="Ya, ubah jadwal"}
  else if(op==="activate_student"){title="Konfirmasi aktivasi santri";details=[pending.student_name,"Status akan menjadi Aktif"];yesLabel="Ya, aktifkan"}
  else if(op==="deactivate_student"){title="Konfirmasi penonaktifan santri";details=[pending.student_name,"Status akan menjadi Nonaktif"];warning="Riwayat absensi tetap tersimpan.";yesLabel="Ya, nonaktifkan"}
  else if(op==="delete_student"){title="PENGHAPUSAN PERMANEN DATA SANTRI";details=[pending.student_name,"Riwayat absensi terkait: "+Number(pending.attendance_count||0)+" catatan"];warning="PERINGATAN: Data santri dan seluruh riwayat absensinya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.";yesLabel="Hapus permanen";danger=true}
@@ -759,7 +759,7 @@ else if(op==="update_schedule"){title="Konfirmasi perubahan jadwal";details=["Ke
   else if(op==="update_setting")message="Pengaturan "+d.setting_key+" berhasil diubah menjadi "+d.setting_value+".";
   else if(op==="create_user")message="Akun "+d.username+" berhasil dibuat. Kata sandi sementara (tampilkan dan simpan sekarang): "+d.kata_sandi_sementara;
   else if(op==="set_user_status")message=d.pesan+" Username: "+d.username;
-  else if(op==="update_schedule")message="Jadwal "+d.kegiatan+" berhasil diperbarui. Jam "+d.mulai+" sampai "+d.selesai+".";
+  else if(op==="create_schedule")message="Jadwal "+d.kegiatan+" berhasil dibuat untuk "+weekdayLabel(d.hari)+", pukul "+d.mulai+" sampai "+d.selesai+".";\n  else if(op==="delete_schedule")message="Jadwal "+d.kegiatan+" pada hari "+weekdayLabel(d.hari)+" berhasil dihapus.";\n  else if(op==="update_schedule")message="Jadwal "+d.kegiatan+" berhasil diperbarui untuk "+weekdayLabel(d.hari)+", pukul "+d.mulai+" sampai "+d.selesai+".";
 
   else if(op==="deactivate_student")message="Santri "+(d.santri||pending.student_name)+" dinonaktifkan. Riwayat absensi tetap tersimpan.";
   else if(op==="delete_student")message="Data santri "+(d.santri||pending.student_name)+" dan "+Number(d.deleted_attendance||0)+" catatan riwayat absensi berhasil dihapus permanen.";
