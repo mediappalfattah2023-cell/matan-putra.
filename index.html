@@ -487,43 +487,89 @@ if(prayerTimer)clearInterval(prayerTimer);
 const tick=()=>{const now=new Date(),list=[["Subuh",times.subuh],["Terbit",times.terbit],["Dhuha",times.dhuha],["Zuhur",times.zuhur],["Ashar",times.ashar],["Maghrib",times.maghrib],["Isya’",times.isya]];let next=list.map(([n,t])=>{const [h,m]=t.split(":").map(Number),d=new Date();d.setHours(h,m,0,0);if(d<=now)d.setDate(d.getDate()+1);return {n,d}}).sort((a,b)=>a.d-b.d)[0];const sec=Math.max(0,Math.floor((next.d-now)/1000)),hh=String(Math.floor(sec/3600)).padStart(2,"0"),mm=String(Math.floor(sec%3600/60)).padStart(2,"0"),ss=String(sec%60).padStart(2,"0");if($("#pnext"))$("#pnext").textContent=next.n+" · "+times[next.n==="Subuh"?"subuh":next.n==="Terbit"?"terbit":next.n==="Dhuha"?"dhuha":next.n==="Zuhur"?"zuhur":next.n==="Ashar"?"ashar":next.n==="Maghrib"?"maghrib":"isya"];if($("#pcount"))$("#pcount").textContent="Dalam "+hh+":"+mm+":"+ss;if(now.getHours()===0&&now.getMinutes()===0){draw();bind()}};
 tick();prayerTimer=setInterval(tick,1000);
 };
-/* Yasin & Tahlil: cache salinan bacaan bersumber dari Quran NU Online agar bisa dibaca offline. */
+/* Yasin & Tahlil: mode online resmi dan mode offline dengan preferensi tampilan lokal. */
 const QURAN_CACHE_KEY="matan_quran_offline_v1";
+const QURAN_PREF_KEY="matan_quran_reader_pref_v1";
 function quranSaved(){try{return JSON.parse(localStorage.getItem(QURAN_CACHE_KEY)||"{}")}catch{return {}}}
+function quranPrefs(){try{return Object.assign({font:1.0,arabic:true,tajwid:false,isyarat:false,latin:true,translation:true},JSON.parse(localStorage.getItem(QURAN_PREF_KEY)||"{}"))}catch{return {font:1.0,arabic:true,tajwid:false,isyarat:false,latin:true,translation:true}}}
 function quranStore(data){try{localStorage.setItem(QURAN_CACHE_KEY,JSON.stringify(data))}catch(e){throw new Error("Penyimpanan perangkat penuh. Hapus sebagian data aplikasi lalu coba lagi.")}}
 function quranCleanHtml(raw){
  const doc=new DOMParser().parseFromString(raw,"text/html");
  doc.querySelectorAll("script,iframe,form,button,nav,header,footer,aside,noscript,svg,video,audio").forEach(x=>x.remove());
  doc.querySelectorAll("a").forEach(x=>{x.removeAttribute("href");x.removeAttribute("target")});
- doc.querySelectorAll("*").forEach(x=>{for(const a of [...x.attributes])if(a.name.startsWith("on")||["style","class","id"].includes(a.name))x.removeAttribute(a.name)});
+ doc.querySelectorAll("*").forEach(x=>{for(const a of [...x.attributes])if(a.name.startsWith("on")||["srcdoc"].includes(a.name))x.removeAttribute(a.name)});
  const main=doc.querySelector("main,[role=main],article")||doc.body;
  return main.innerHTML.trim();
 }
 R.quran=async v=>{
- let saved=quranSaved(),kind="yasin";
+ let kind="yasin",mode="online",saved=quranSaved(),prefs=quranPrefs();
+ const title=()=>kind==="yasin"?"Surat Yasin":"Tahlil & Doa";
+ const sourceUrl=()=> "https://quran.nu.or.id/"+kind;
+ const savePrefs=()=>{localStorage.setItem(QURAN_PREF_KEY,JSON.stringify(prefs))};
  const render=()=>{
- const item=saved[kind],title=kind==="yasin"?"Surat Yasin":"Tahlil & Doa Arwah";
- v.innerHTML=`<div class="page">${hdr("quran","Bacaan bersumber dari Quran NU Online, dapat disimpan untuk dibaca offline.")}
- <div class="grid2"><button class="btn ${kind==="yasin"?"":"s"}" id="quranYasin">Surat Yasin</button><button class="btn ${kind==="tahlil"?"":"s"}" id="quranTahlil">Tahlil & Doa Arwah</button></div>
- <div class="row sp" style="margin:.7rem 0"><span class="sm muted" id="quranStatus">${item?"Tersimpan di perangkat · "+new Date(item.savedAt).toLocaleString("id-ID"):"Belum disimpan untuk offline"}</span><button class="btn" id="quranSave">↓ Simpan untuk offline</button></div>
- <div class="card" id="quranContent" style="line-height:1.9">${item?item.html:'<div class="muted">Tekan “Simpan untuk offline” saat internet tersedia. Bacaan akan diambil dari sumber Quran NU Online dan disimpan di perangkat ini.</div>'}</div>
- <div class="card"><b>Sumber bacaan</b><p class="sm muted">Materi diambil dari Quran NU Online. Saat online, simpan atau perbarui bacaan agar tersedia saat perangkat tidak tersambung internet.</p><a class="btn s" href="https://quran.nu.or.id/${kind}" target="_blank" rel="noopener">Buka sumber Quran NU Online ↗</a></div></div>`;
- $("#quranYasin").onclick=()=>{kind="yasin";render()};$("#quranTahlil").onclick=()=>{kind="tahlil";render()};
- $("#quranSave").onclick=async()=>{
- const b=$("#quranSave"),status=$("#quranStatus");if(!navigator.onLine){toast("Hubungkan internet untuk mengunduh bacaan.");return}
- b.disabled=true;b.textContent="Mengunduh…";status.textContent="Mengambil bacaan dari Quran NU Online…";
- try{
- const res=await fetch(API+"/quran-source?type="+kind,{headers:tok?{Authorization:"Bearer "+tok}:{}});
- if(!res.ok)throw new Error("Sumber bacaan belum dapat diambil (HTTP "+res.status+").");
- const raw=await res.text(),html=quranCleanHtml(raw);
- if(!html||html.replace(/<[^>]*>/g,"").trim().length<250)throw new Error("Teks bacaan tidak ditemukan pada halaman sumber. Silakan coba lagi nanti.");
- saved=quranSaved();saved[kind]={html,savedAt:new Date().toISOString(),source:"Quran NU Online"};quranStore(saved);toast("Bacaan berhasil disimpan untuk offline.");render();
- }catch(e){status.textContent=e.message;toast(e.message);b.disabled=false;b.textContent="↓ Simpan untuk offline"}
+ const item=saved[kind];
+ v.innerHTML=`<div class="page" style="padding-top:.2rem">
+ <div class="row sp" style="align-items:center;margin-bottom:.7rem"><button class="btn s" id="quranBack">‹ Kembali</button><b style="letter-spacing:.08em">BACA</b><button class="btn s" id="quranSettings">☰ Pengaturan</button></div>
+ <div class="grid2" style="margin-bottom:.7rem"><button class="btn ${mode==="online"?"":"s"}" id="quranOnline">Baca Online</button><button class="btn ${mode==="offline"?"":"s"}" id="quranOffline">Baca Offline</button></div>
+ <div class="grid2" style="margin-bottom:.7rem"><button class="btn ${kind==="yasin"?"":"s"}" id="quranYasin">Surat Yasin</button><button class="btn ${kind==="tahlil"?"":"s"}" id="quranTahlil">Tahlil & Doa</button></div>
+ <div class="row sp" style="margin:.5rem 0"><b>${title()}</b><span class="sm muted">${mode==="online"?"Quran NU Online":"Tersimpan di perangkat"}</span></div>
+ ${mode==="online"?`<div class="card" style="padding:.35rem"><iframe id="quranOnlineFrame" title="Baca ${title()} di Quran NU Online" src="${sourceUrl()}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" style="width:100%;height:calc(100vh - 245px);min-height:540px;border:0;border-radius:12px;background:white"></iframe><a class="btn s" style="display:block;text-align:center;margin:.5rem" href="${sourceUrl()}" target="_blank" rel="noopener">Jika halaman tidak tampil, buka Quran NU Online ↗</a></div>`:`<div class="row sp" style="margin:.6rem 0"><span class="sm muted">${item?"Tersimpan "+new Date(item.savedAt).toLocaleString("id-ID"):"Belum ada bacaan tersimpan"}</span><button class="btn" id="quranSave">↓ Simpan / Perbarui</button></div><div id="quranOfflineText" class="card quran-offline-content" style="line-height:1.95;font-size:${prefs.font}em">${item?item.html:'<p class="muted">Hubungkan internet lalu tekan Simpan / Perbarui untuk mengunduh bacaan.</p>'}</div>`}
+ <div class="sm muted" style="margin:.7rem 0">Sumber bacaan: <a href="${sourceUrl()}" target="_blank" rel="noopener">Quran NU Online</a>.</div>
+ </div>`;
+ $("#quranBack").onclick=()=>go("featured");
+ $("#quranOnline").onclick=()=>{mode="online";render()};
+ $("#quranOffline").onclick=()=>{mode="offline";render()};
+ $("#quranYasin").onclick=()=>{kind="yasin";render()};
+ $("#quranTahlil").onclick=()=>{kind="tahlil";render()};
+ $("#quranSettings").onclick=showSettings;
+ if(mode==="offline"){
+   applyPrefs();
+   $("#quranSave").onclick=async()=>{
+    const b=$("#quranSave");if(!navigator.onLine){toast("Hubungkan internet untuk menyimpan bacaan.");return}
+    b.disabled=true;b.textContent="Mengunduh…";
+    try{
+     const res=await fetch(API+"/quran-source?type="+kind,{headers:tok?{Authorization:"Bearer "+tok}:{}});
+     if(!res.ok)throw new Error("Sumber bacaan belum dapat diambil (HTTP "+res.status+").");
+     const raw=await res.text(),html=quranCleanHtml(raw);
+     if(!html||html.replace(/<[^>]*>/g,"").trim().length<250)throw new Error("Konten bacaan tidak ditemukan. Coba lagi nanti.");
+     saved=quranSaved();saved[kind]={html,savedAt:new Date().toISOString(),source:"Quran NU Online"};quranStore(saved);toast("Bacaan disimpan untuk offline.");render();
+    }catch(e){toast(e.message);b.disabled=false;b.textContent="↓ Simpan / Perbarui"}
+   };
+ }
  };
+ const applyPrefs=()=>{
+ const box=$("#quranOfflineText");if(!box)return;
+ box.style.fontSize=prefs.font+"em";
+ const rules=[
+  ["arabic",prefs.arabic,"[dir=rtl],[lang^=ar],[class*=arab],[class*=Arabic]"],
+  ["tajwid",prefs.tajwid,"[class*=tajwid],[class*=tajwid]"],
+  ["isyarat",prefs.isyarat,"[class*=isyarat],[class*=sign]"],
+  ["latin",prefs.latin,"[class*=latin],[class*=transliter],[class*=transliteration]"],
+  ["translation",prefs.translation,"[class*=translation],[class*=terjemah],[class*=meaning]"]
+ ];
+ rules.forEach(([key,on,selector])=>{box.querySelectorAll(selector).forEach(el=>{el.style.display=on?"":"none"})});
+ };
+ const showSettings=()=>{
+ const wrap=document.createElement("div");wrap.className="sheet";
+ wrap.innerHTML=`<div style="max-height:85vh;overflow:auto"><div class="row sp"><b>Pengaturan Bacaan</b><button class="ic" id="qPrefClose">×</button></div>
+ <div style="margin:.9rem 0"><b>Ukuran Font</b><div class="row" style="margin-top:.5rem"><button class="btn s" id="qFontDown">A−</button><button class="btn s" id="qFontReset">A</button><button class="btn s" id="qFontUp">A+</button><span class="muted sm" id="qFontValue">${Math.round(prefs.font*100)}%</span></div></div>
+ <b>Tampilkan</b>
+ <div class="it"><label><input type="checkbox" id="qArabic" ${prefs.arabic?"checked":""}> Arab</label></div>
+ <div class="it"><label><input type="checkbox" id="qTajwid" ${prefs.tajwid?"checked":""}> Tajwid</label></div>
+ <div class="it"><label><input type="checkbox" id="qIsyarat" ${prefs.isyarat?"checked":""}> Isyarat</label></div>
+ <div class="it"><label><input type="checkbox" id="qLatin" ${prefs.latin?"checked":""}> Transliterasi</label></div>
+ <div class="it"><label><input type="checkbox" id="qTranslation" ${prefs.translation?"checked":""}> Terjemahan</label></div>
+ <p class="sm muted">Pengaturan tampilan offline diterapkan pada bagian bacaan yang dikenali di halaman tersimpan. Mode online menggunakan tampilan dan pengaturan resmi Quran NU Online.</p></div>`;
+ document.body.appendChild(wrap);
+ const close=()=>wrap.remove();$("#qPrefClose").onclick=close;wrap.onclick=e=>{if(e.target===wrap)close()};
+ const update=()=>{prefs.arabic=$("#qArabic").checked;prefs.tajwid=$("#qTajwid").checked;prefs.isyarat=$("#qIsyarat").checked;prefs.latin=$("#qLatin").checked;prefs.translation=$("#qTranslation").checked;savePrefs();applyPrefs()};
+ ["qArabic","qTajwid","qIsyarat","qLatin","qTranslation"].forEach(id=>$("#"+id).onchange=update);
+ $("#qFontDown").onclick=()=>{prefs.font=Math.max(.75,Math.round((prefs.font-.1)*10)/10);$("#qFontValue").textContent=Math.round(prefs.font*100)+"%";savePrefs();applyPrefs()};
+ $("#qFontUp").onclick=()=>{prefs.font=Math.min(1.6,Math.round((prefs.font+.1)*10)/10);$("#qFontValue").textContent=Math.round(prefs.font*100)+"%";savePrefs();applyPrefs()};
+ $("#qFontReset").onclick=()=>{prefs.font=1;$("#qFontValue").textContent="100%";savePrefs();applyPrefs()};
  };
  render();
 };
-
 R.todaySched=async v=>{const d=await api("/activities"),date=jd(),dow=new Date(date+"T12:00:00Z").getUTCDay()||7,rows=(d.jadwal||[]).filter(x=>Number(x.hari_nomor)===dow).sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai)));const nowLabel=new Intl.DateTimeFormat("id-ID",{timeZone:APP_TZ,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date());v.innerHTML=`<div class="page">${hdr("todaySched",new Intl.DateTimeFormat("id-ID",{timeZone:APP_TZ,weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(date+"T12:00:00Z")))}<div class="card"><div class="row sp"><b>Kegiatan hari ini</b><span class="pill">${nowLabel} ${TZ_LABELS[APP_TZ]||"WIB"}</span></div>${rows.map(x=>{const libur=String(x.pengajar||"").trim().toUpperCase()==="LIBUR",state=nowLabel>=String(x.mulai)&&nowLabel<=String(x.selesai)?"Berlangsung":nowLabel<String(x.mulai)?"Akan datang":"Selesai";return `<div class="it"><span class="tm">${E(x.mulai)}–${E(x.selesai)}</span><div class="i"><b>${E(x.kegiatan)}</b><small class="muted">${libur?"LIBUR":E([x.pengajar&&"Pengajar: "+x.pengajar,x.imam&&"Imam: "+x.imam].filter(Boolean).join(" · "))}</small></div><span class="tg">${libur?"LIBUR":state}</span></div>`}).join("")||`<div class="muted">Tidak ada kegiatan terjadwal hari ini.</div>`}</div><button class="btn s" onclick="go('sched')">Lihat Semua Jadwal</button></div>`};
 /* ===== Santri ===== */
 let stuC=[];
