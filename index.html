@@ -349,7 +349,7 @@ function setLang(i){LI=i;pref.language=LANGS[i];UI_TRANSLATIONS=UI_TRANSLATION_C
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";try{const d=await api("/login",{method:"POST",body:JSON.stringify({username:$("#lu").value,password:$("#lp").value})});tok=d.token;localStorage.setItem("matan_token",tok);enter(d.user)}catch(x){$("#le").textContent=x.message}};
 $("#tsu").onclick=()=>{$("#sf").classList.toggle("hide");$("#lf").classList.toggle("hide")};
 $("#sf").onsubmit=async e=>{e.preventDefault();try{const r=await fetch(API+"/setup",{method:"POST",headers:{"Content-Type":"application/json","X-Bootstrap-Secret":$("#ss").value},body:JSON.stringify({display_name:$("#sn").value,username:$("#su").value,password:$("#sp").value})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.pesan||t("setupFailed"));$("#lu").value=$("#su").value;$("#tsu").click();$("#le").textContent=t("saved")}catch(x){$("#le").textContent=x.message}};
-function enter(u){U=u;$("#login").classList.add("hide");$("#app").classList.remove("hide");UI_TRANSLATIONS=UI_TRANSLATION_CACHE[LANGS[LI]]||{};buildNav();aiLoad();renderChips();go(location.hash.slice(1)||"home",true);syncNotifications();scheduleMonthlyNotices();if(localStorage.getItem(nrOnK())==="on")scheduleActivityReminders();loadUiTranslations()}
+function enter(u){U=u;$("#login").classList.add("hide");$("#app").classList.remove("hide");UI_TRANSLATIONS=UI_TRANSLATION_CACHE[LANGS[LI]]||{};buildNav();aiLoad();renderChips();go(location.hash.slice(1)||"home",true);if(pendingReportNotification){pendingReportNotification=false;go("reports")}syncNotifications();scheduleMonthlyNotices();if(localStorage.getItem(nrOnK())==="on")scheduleActivityReminders();loadUiTranslations()}
 function logout(){localStorage.removeItem("matan_token");tok="";U=null;$("#app").classList.add("hide");$("#ai").classList.add("hide");$("#login").classList.remove("hide")}
 async function restore(){if(tok){try{const d=await api("/me");enter(d.user);return}catch(e){if(e.status===401||e.status===403){localStorage.removeItem("matan_token");tok=""}else{$("#login").classList.remove("hide");$("#le").textContent=e.message||t("fail");return}}}$("#login").classList.remove("hide")}
 /* ===== navigasi ===== */
@@ -460,8 +460,10 @@ function notifBadge(){const n=U?notifs().filter(x=>!x.read).length:0,b=$("#nb");
 async function notifPermission(){try{if(window.MatanLocalNotifications){let p=await MatanLocalNotifications.checkPermissions();if(p.display!=="granted")p=await MatanLocalNotifications.requestPermissions();if(p.display==="granted"){await MatanLocalNotifications.createChannel({id:"matan-alerts-v2",name:t("channelName"),description:t("channelDesc"),importance:5,sound:"default",vibration:true});return true}return false}if("Notification" in window){let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();return p==="granted"}return false}catch(e){console.warn("Izin notifikasi:",e);return false}}
 const nrK=()=>"matan_android_reminder_ids_v1:"+pid(),nrOnK=()=>"matan_android_reminders_on_v1:"+pid();
 const monthlyNotifK=()=>"matan_monthly_notification_ids_v1:"+pid();
-let monthlyNotifActionReady=false;
+let monthlyNotifActionReady=false,pendingReportNotification=false;
+function installMonthlyNotifAction(){if(monthlyNotifActionReady||!window.MatanLocalNotifications?.addListener)return;monthlyNotifActionReady=true;MatanLocalNotifications.addListener("localNotificationActionPerformed",action=>{if(action?.notification?.extra?.route==="reports"){if(U)go("reports");else pendingReportNotification=true}})}
 async function scheduleMonthlyNotices(){
+ installMonthlyNotifAction();
  if(!window.MatanLocalNotifications)return;
  const ok=await notifPermission();if(!ok)return;
  try{
@@ -480,10 +482,7 @@ async function scheduleMonthlyNotices(){
   }
   if(items.length)await MatanLocalNotifications.schedule({notifications:items});
   LSs(monthlyNotifK(),items.map(x=>x.id));
-  if(!monthlyNotifActionReady&&MatanLocalNotifications.addListener){
-   monthlyNotifActionReady=true;
-   await MatanLocalNotifications.addListener("localNotificationActionPerformed",action=>{if(action?.notification?.extra?.route==="reports"&&U)go("reports")});
-  }
+  
  }catch(e){console.warn("Jadwal notifikasi rekap:",e)}
 }
 
@@ -585,7 +584,7 @@ $("#ai_in").oninput=e=>{e.target.style.height="auto";e.target.style.height=Math.
 $("#af").onsubmit=e=>{e.preventDefault();const m=$("#ai_in").value.trim();if(m)aiSend(m)};
 /* Tombol Kembali Android (Capacitor) */
 (async()=>{const a=window.MatanNativeApp;if(!window.Capacitor?.isNativePlatform?.()||!a?.addListener)return;try{await a.addListener("backButton",async()=>{if(!$("#isheet").classList.contains("hide")){$("#isheet").classList.add("hide");return}if(!$("#ai").classList.contains("hide")){aiOpen(false);return}const s=document.querySelector(".sheet");if(s){s.remove();return}if(page!=="home")go("home");else try{await a.minimizeApp()}catch{}})}catch{}})();
-applyPref();fxSync();restore().catch(e=>{console.error("Pemulihan sesi:",e);$("#login").classList.remove("hide");$("#le").textContent=e.message||t("fail")}).finally(()=>setTimeout(()=>$("#ld").classList.add("x"),250));
+applyPref();fxSync();installMonthlyNotifAction();restore().catch(e=>{console.error("Pemulihan sesi:",e);$("#login").classList.remove("hide");$("#le").textContent=e.message||t("fail")}).finally(()=>setTimeout(()=>$("#ld").classList.add("x"),250));
 </script>
 </body>
 </html>
