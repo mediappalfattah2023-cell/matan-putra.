@@ -436,8 +436,10 @@ async function scheduleActivityReminders(){
  const ok=await notifPermission();if(!ok){toast(t("notifPermissionDenied"));return}
  try{
   const data=await api("/activities"),rows=(data.jadwal||[]).filter(x=>x.hari_nomor&&x.mulai&&String(x.pengajar||"").toUpperCase()!=="LIBUR");
-  if(!rows.length){toast(t("noSchedule"));return}
   const old=LSg(nrK(),[]);if(old.length)await MatanLocalNotifications.cancel({notifications:old.map(id=>({id}))});
+  LSs(nrK(),[]);localStorage.setItem(nrOnK(),"off");
+  const statusEl=$("#nrstatus");if(statusEl)statusEl.textContent=t("notifPrevOff");
+  if(!rows.length){if(statusEl)statusEl.textContent=t("noSchedule");toast(t("noSchedule"));return}
   const now=new Date(),items=[];
   for(let day=0;day<8;day++){
    const date=new Date(now);date.setHours(0,0,0,0);date.setDate(date.getDate()+day);
@@ -450,7 +452,7 @@ async function scheduleActivityReminders(){
     items.push({id,title:t("reminderTitle"),body:(x.kegiatan||t("core"))+" "+t("startsAt")+" "+String(x.mulai).slice(0,5)+" ("+t("fiveMinutesLeft")+").",channelId:"matan-alerts-v2",schedule:{at},sound:localStorage.getItem(nsK())==="off"?undefined:"default"});
    });
   }
-  if(!items.length){toast(t("noActivity8"));return}
+  if(!items.length){if(statusEl)statusEl.textContent=t("noActivity8");toast(t("noActivity8"));return}
   await MatanLocalNotifications.schedule({notifications:items});
   LSs(nrK(),items.map(x=>x.id));localStorage.setItem(nrOnK(),"on");
   $("#nrstatus").textContent=t("reminderActiveCount")+" ("+items.length+" "+t("reminders") + "), "+t("withAppClosed");
