@@ -1501,12 +1501,12 @@ async function handle(request, env) {
     try { await audit(env, user.id, "student.create", { student_id: inserted.meta?.last_row_id, name }); } catch (error) { console.error("Audit student.create gagal:", error); }
     return json({ status: "ok", pesan: "Data santri berhasil ditambahkan.", id: inserted.meta?.last_row_id, nama: name }, 201);
   }
-  if (request.method === "POST" && /^\\/students\\/\\d+$/.test(path)) {
+  if (request.method === "POST" && path.startsWith("/students/") && /^\d+$/.test(path.split("/")[2])) {
     if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat mengubah nama santri." }, 403);
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "Data perubahan tidak valid." }, 400); }
     const studentId = Number(path.split("/")[2]);
-    const name = String(body.nama || "").trim().replace(/\\s+/g, " ");
+    const name = String(body.nama || "").trim().replace(/\s+/g, " ");
     if (!Number.isSafeInteger(studentId) || studentId < 1) return json({ status: "error", pesan: "ID santri tidak valid." }, 400);
     if (!name || name.length > 100) return json({ status: "error", pesan: "Nama santri wajib diisi dan maksimal 100 karakter." }, 400);
     const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=?").bind(studentId).first();
