@@ -1546,10 +1546,11 @@ async function handle(request, env) {
     if ((requestedStart && !validDate(requestedStart)) || (requestedEnd && !validDate(requestedEnd))) return json({ status: "error", pesan: "Format tanggal harus YYYY-MM-DD." }, 400);
     const startDate = requestedStart || config.start_date || "2026-12-01";
     const endDate = requestedEnd || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
-    if (startDate > endDate || startDate < (config.start_date || "2026-12-01")) return json({ status: "error", pesan: "Rentang laporan tidak valid." }, 400);
+    if (startDate > endDate) return json({ status: "error", pesan: "Rentang laporan tidak valid." }, 400);
     await ensureReportArchive(env);
     const archived=await env.DB.prepare("SELECT report_json FROM report_archives WHERE period_start=? AND period_end=?").bind(startDate,endDate).first();
     if(archived){let saved=[];try{saved=JSON.parse(archived.report_json)}catch{}return json({status:"ok",mulai:startDate,sampai:endDate,durasi_hari:15,laporan:saved,arsip:true});}
+    if(startDate < (config.start_date || "2026-12-01")) return json({status:"error",pesan:"Data periode ini sudah diarsipkan atau tidak tersedia."},404);
     const result = await env.DB.prepare(`
       SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
         SUM(CASE WHEN at.status = 'present' THEN 1 ELSE 0 END) AS hadir,
