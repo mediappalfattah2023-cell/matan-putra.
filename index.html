@@ -231,7 +231,7 @@ const R={};
 R.home=async v=>{const [st,ac,at,pt]=await Promise.all([api("/students"),api("/activities"),api("/attendance?date="+jd()),api("/points").catch(()=>({poin:[]}))]);
  const rows=at.absensi||[],c={present:0,absent:0,permission:0,sick:0};rows.forEach(x=>{if(x.status in c)c[x.status]++});const n=rows.length,sj=ac.jadwal||[];
  const act=st.santri.filter(s=>Number(s.aktif)===1||s.aktif===true).length,ids=new Set(sj.map(x=>x.id)),pp=(pt.poin||[]).reduce((a,x)=>a+Number(x.poin||0),0);
- const expected=act*ids.size,recorded=rows.length,unrecorded=Math.max(0,expected-recorded),attendancePct=expected?Math.round(c.present/expected*100):0;
+ const expected=Math.max(act*ids.size,rows.length),recorded=rows.length,unrecorded=Math.max(0,expected-recorded),attendancePct=expected?Math.round(c.present/expected*100):0;
  const dow=({Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7})[new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date())];
  const td=sj.filter(x=>Number(x.hari_nomor)===dow).sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai)));
  const col={present:"var(--ac)",absent:"var(--bad)",permission:"var(--gold)",sick:"#6fb3ff"};
