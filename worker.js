@@ -94,9 +94,22 @@ async function verifyConfirmationToken(userId, body, secret, env) {
   return Number(consumed.meta?.changes || 0) === 1;
 }
 
+let accountSchemaReady = false;
+async function ensureAccountSchema(env) {
+  if (accountSchemaReady) return;
+  for (const sql of [
+    "ALTER TABLE app_users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 1",
+    "ALTER TABLE app_users ADD COLUMN deleted_at TEXT"
+  ]) {
+    try { await env.DB.prepare(sql).run(); }
+    catch (error) { if (!String(error?.message || error).toLowerCase().includes("duplicate column")) throw error; }
+  }
+  accountSchemaReady = true;
+}
 async function issueToken(user, secret) {
   const payload = b64url(new TextEncoder().encode(JSON.stringify({
-    sub: user.id, role: user.role, name: user.display_name,
+    sub: user.id, role: user.role, name: user.display_name, username: user.auth_subject,
+    sv: Number(user.session_version || 1),
     exp: Math.floor(Date.now() / 1000) + 24 * 60 * 60
   })));
   const sig = b64url(await hmac(secret, payload));
@@ -104,6 +117,7 @@ async function issueToken(user, secret) {
 }
 async function authenticate(request, env) {
   if (!env.SESSION_SECRET) return null;
+  await ensureAccountSchema(env);
   const header = request.headers.get("Authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   const parts = token.split(".");
@@ -113,10 +127,8 @@ async function authenticate(request, env) {
   try {
     const payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
     if (!Number.isInteger(payload.sub) || payload.exp < Math.floor(Date.now() / 1000)) return null;
-    const user = await env.DB.prepare(
-      "SELECT id, auth_subject, display_name, role, active FROM app_users WHERE id = ?"
-    ).bind(payload.sub).first();
-    if (!user || user.active !== 1) return null;
+    const user = await env.DB.prepare("SELECT id, auth_subject, display_name, role, active, session_version, deleted_at FROM app_users WHERE id = ?").bind(payload.sub).first();
+    if (!user || user.active !== 1 || user.deleted_at || user.auth_subject !== payload.username || Number(user.session_version || 1) !== Number(payload.sv || 0)) return null;
     return user;
   } catch { return null; }
 }
@@ -483,6 +495,7 @@ async function handle(request, env) {
   }
 
   if (path === "/login" && request.method === "POST") {
+    await ensureAccountSchema(env);
     if (!env.SESSION_SECRET) return json({ status: "error", pesan: "Secret SESSION_SECRET belum dipasang." }, 503);
     let body;
     try { body = await request.json(); } catch { return json({ status: "error", pesan: "JSON tidak valid." }, 400); }
@@ -501,12 +514,13 @@ async function handle(request, env) {
     if (Number(attempts?.total || 0) >= 8) return json({ status: "error", pesan: "Terlalu banyak percobaan login. Silakan tunggu 15 menit." }, 429);
 
     const user = await env.DB.prepare(
-      "SELECT id, auth_subject, display_name, role, active, password_hash FROM app_users WHERE auth_subject = ?"
+      "SELECT id, auth_subject, display_name, role, active, password_hash, session_version, deleted_at FROM app_users WHERE auth_subject = ?"
     ).bind(username).first();
-    if (!user || user.active !== 1 || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
+    if (!user || user.deleted_at || !user.password_hash || !(await verifyPassword(password, user.password_hash))) {
       await env.DB.prepare("INSERT INTO login_attempts (attempt_key, attempted_at) VALUES (?, ?)").bind(attemptKey, now).run();
       return json({ status: "error", pesan: "Username atau kata sandi salah." }, 401);
     }
+    if (user.active !== 1) return json({ status: "error", pesan: "Akun Anda diblokir oleh Admin. Silakan hubungi Admin untuk membuka akses." }, 403);
     await env.DB.prepare("DELETE FROM login_attempts WHERE attempt_key=?").bind(attemptKey).run();
     await env.DB.prepare("DELETE FROM login_attempts WHERE attempted_at<?").bind(now - 86400).run();
     const token = await issueToken(user, env.SESSION_SECRET);
