@@ -1,4 +1,4 @@
-const CACHE="matan-putra-shell-v3";
+const CACHE="matan-putra-shell-v4";
 const FILES=["./","./index.html","./brand-icon.svg","./brand-mark.svg","./ai-default-wallpaper.svg","./ai-default-wallpaper-light.svg","./native-notifications.js"];
 self.addEventListener("install",event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES);await self.skipWaiting()})()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith("matan-putra-shell-")&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
