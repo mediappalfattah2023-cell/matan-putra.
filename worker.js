@@ -149,7 +149,8 @@ function validDate(value) {
 async function calculatePoints(env, config) {
   const startDate = validDate(config.start_date) ? config.start_date : "2026-12-01";
   // Only count attendance up to the current Jakarta calendar date; future-dated records must not affect today's discipline points.
-  const endDate = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const timezone = ["Asia/Jakarta","Asia/Makassar","Asia/Jayapura","Asia/Riyadh"].includes(config.timezone) ? config.timezone : "Asia/Jakarta";
+  const endDate = new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
   const conversion = Number(config.absence_conversion || 3);
   const calculation = String(config.point_calculation || "per_activity");
   const carryForward = String(config.absence_carry_forward ?? "true").toLowerCase() === "true";
@@ -1580,7 +1581,10 @@ async function handle(request, env) {
   }
   if (request.method === "GET" && path === "/settings") {
     const result = await env.DB.prepare("SELECT setting_key, setting_value FROM system_settings ORDER BY setting_key").all();
-    return json({ status: "ok", pengaturan: Object.fromEntries(result.results.map(x => [x.setting_key, x.setting_value])) });
+    const allSettings = Object.fromEntries(result.results.map(x => [x.setting_key, x.setting_value]));
+    // Pengurus hanya menerima zona waktu bersama; pengaturan sistem lainnya tetap khusus Admin.
+    const visibleSettings = role === "admin" ? allSettings : { timezone: allSettings.timezone || "Asia/Jakarta" };
+    return json({ status: "ok", pengaturan: visibleSettings });
   }
   if (request.method === "POST" && path === "/settings") {
     if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat mengubah pengaturan." }, 403);
