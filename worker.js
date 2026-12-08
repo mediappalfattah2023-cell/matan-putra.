@@ -1501,6 +1501,24 @@ async function handle(request, env) {
     try { await audit(env, user.id, "student.create", { student_id: inserted.meta?.last_row_id, name }); } catch (error) { console.error("Audit student.create gagal:", error); }
     return json({ status: "ok", pesan: "Data santri berhasil ditambahkan.", id: inserted.meta?.last_row_id, nama: name }, 201);
   }
+  if (request.method === "POST" && /^\\/students\\/\\d+$/.test(path)) {
+    if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat mengubah nama santri." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ status: "error", pesan: "Data perubahan tidak valid." }, 400); }
+    const studentId = Number(path.split("/")[2]);
+    const name = String(body.nama || "").trim().replace(/\\s+/g, " ");
+    if (!Number.isSafeInteger(studentId) || studentId < 1) return json({ status: "error", pesan: "ID santri tidak valid." }, 400);
+    if (!name || name.length > 100) return json({ status: "error", pesan: "Nama santri wajib diisi dan maksimal 100 karakter." }, 400);
+    const student = await env.DB.prepare("SELECT id,name FROM students WHERE id=?").bind(studentId).first();
+    if (!student) return json({ status: "error", pesan: "Data santri tidak ditemukan." }, 404);
+    const duplicate = await env.DB.prepare("SELECT id FROM students WHERE lower(trim(name))=lower(trim(?)) AND id<>?").bind(name, studentId).first();
+    if (duplicate) return json({ status: "error", pesan: "Nama tersebut sudah digunakan santri lain." }, 409);
+    await env.DB.prepare("UPDATE students SET name=? WHERE id=?").bind(name, studentId).run();
+    const verify = await env.DB.prepare("SELECT name FROM students WHERE id=?").bind(studentId).first();
+    if (verify?.name !== name) return json({ status: "error", pesan: "Perubahan nama belum terverifikasi." }, 500);
+    try { await audit(env, user.id, "student.renamed", { student_id: studentId, old_name: student.name, new_name: name }); } catch (error) { console.error("Audit perubahan nama gagal:", error); }
+    return json({ status: "ok", pesan: "Nama santri berhasil diperbarui.", nama: name });
+  }
   if (request.method === "DELETE" && /^\/students\/\d+$/.test(path)) {
     if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat menghapus permanen data santri." }, 403);
     let body;
