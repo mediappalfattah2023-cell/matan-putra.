@@ -414,13 +414,26 @@ R.reports=async v=>{const cfg=await api("/reports");if(typeof cfg.mulai==="strin
  v.innerHTML=`<div class="page">${hdr("reports",t("rptD"))}${ps.map(p=>`<div class="card row sp"><div><b>${t("period")} ${p.i}</b><div class="sm muted">${fd(p.start)} – ${fd(p.end)}</div></div><div class="row"><button class="btn" data-r="pdf" data-id="${p.id}">${t("pdf")}</button><button class="btn s" data-r="word" data-id="${p.id}">${t("word")}</button><button class="btn d" data-r="hide" data-id="${p.id}">${t("hide")}</button></div></div>`).join("")||`<div class="card muted">${t("noRpt")}</div>`}</div>`;
  v.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>rpt(b.dataset.r,b.dataset.id))};
 async function rpt(kind,id){if(kind==="hide"){if(confirm(t("hide")+"?")){const h=LSg("matan_hidden_reports_v1",[]);h.push(id);LSs("matan_hidden_reports_v1",h);render()}return}
- const p=periods().find(x=>x.id===id);if(!p)return;try{const d=await api("/reports?start="+p.start+"&end="+p.end),A={};let T={h:0,a:0,i:0,s:0};
- (d.laporan||[]).forEach(r=>{const a=A[r.activity_id]??={k:r.kegiatan,h:0,a:0,i:0,s:0};a.h+=+r.hadir||0;a.a+=+r.alpa||0;a.i+=+r.izin||0;a.s+=+r.sakit||0;T.h+=+r.hadir||0;T.a+=+r.alpa||0;T.i+=+r.izin||0;T.s+=+r.sakit||0});
- const pc=x=>{const n=x.h+x.a+x.i+x.s;return n?Math.round(x.h/n*100)+"%":"—"};
- const body=`<h1 style="text-align:center">MATAN PUTRA</h1><p style="text-align:center">${t("collectiveReport").toUpperCase()}<br>${fd(p.start)} – ${fd(p.end)}</p><table border="1" cellpadding="6" style="border-collapse:collapse;width:100%;font-size:12px"><tr><th>No</th><th>${t("act")}</th><th>${t("present")}</th><th>${t("absent")}</th><th>${t("permission")}</th><th>${t("sick")}</th><th>%</th></tr>${Object.values(A).sort((a,b)=>a.k.localeCompare(b.k)).map((x,i)=>`<tr><td>${i+1}</td><td>${E(x.k)}</td><td>${x.h}</td><td>${x.a}</td><td>${x.i}</td><td>${x.s}</td><td>${pc(x)}</td></tr>`).join("")}<tr><th colspan="2">${t("grandTotal").toUpperCase()}</th><th>${T.h}</th><th>${T.a}</th><th>${T.i}</th><th>${T.s}</th><th>${pc(T)}</th></tr></table><p style="font-size:10px;color:#555">${t("collectiveNote")}</p>`;
- const html=`<!doctype html><html lang="${LANGS[LI]}" dir="${document.dir||"ltr"}"><head><meta charset="utf-8"><title>${t("reportDocTitle")}</title><style>body{font-family:Arial;padding:18px}</style></head><body>${body}</body></html>`;
- if(kind==="word"){const u=URL.createObjectURL(new Blob(["\ufeff",html],{type:"application/msword"})),a=document.createElement("a");a.href=u;a.download="Rekap-MATAN-PUTRA-"+p.start+".doc";a.click();URL.revokeObjectURL(u)}
- else{const w=window.open("","_blank");if(!w)throw new Error(t("popupBlocked"));w.document.write(html+"<script>onload=()=>print()<\/script>");w.document.close()}}catch(e){toast(t("fail")+": "+e.message)}}
+ const p=periods().find(x=>x.id===id);if(!p)return;try{
+  const d=await api("/reports?start="+p.start+"&end="+p.end),A={},S={};let T={h:0,a:0,i:0,s:0};
+  (d.laporan||[]).forEach(r=>{
+   const a=A[r.activity_id]??={k:r.kegiatan,h:0,a:0,i:0,s:0};
+   const st=S[r.student_id]??={name:r.santri,activities:{},h:0,a:0,i:0,s:0};
+   const sa=st.activities[r.activity_id]??={k:r.kegiatan,h:0,a:0,i:0,s:0};
+   for(const [key,val] of [["h","hadir"],["a","alpa"],["i","izin"],["s","sakit"]]){
+    const count=Number(r[val]||0);a[key]+=count;st[key]+=count;sa[key]+=count;T[key]+=count;
+   }
+  });
+  const pc=x=>{const n=x.h+x.a+x.i+x.s;return n?Math.round(x.h/n*100)+"%":"—"};
+  const cols=`<tr><th>No</th><th>${t("act")}</th><th>${t("present")}</th><th>${t("absent")}</th><th>${t("permission")}</th><th>${t("sick")}</th><th>%</th></tr>`;
+  const tableStyle="border-collapse:collapse;width:100%;font-size:11px;margin:8px 0 18px";
+  const summary=`<h2>Ringkasan seluruh kegiatan</h2><table border="1" cellpadding="6" style="${tableStyle}">${cols}${Object.values(A).sort((a,b)=>a.k.localeCompare(b.k)).map((x,i)=>`<tr><td>${i+1}</td><td>${E(x.k)}</td><td>${x.h}</td><td>${x.a}</td><td>${x.i}</td><td>${x.s}</td><td>${pc(x)}</td></tr>`).join("")}<tr><th colspan="2">${t("grandTotal").toUpperCase()}</th><th>${T.h}</th><th>${T.a}</th><th>${T.i}</th><th>${T.s}</th><th>${pc(T)}</th></tr></table>`;
+  const details=Object.values(S).sort((a,b)=>a.name.localeCompare(b.name,"id")).map((st,index)=>`<section style="page-break-inside:avoid;margin-top:22px"><h2>${index+1}. ${E(st.name)}</h2><p>Hadir: <b>${st.h}</b> · Tidak hadir: <b>${st.a}</b> · Izin: <b>${st.i}</b> · Sakit: <b>${st.s}</b> · Kehadiran: <b>${pc(st)}</b></p><table border="1" cellpadding="6" style="${tableStyle}">${cols}${Object.values(st.activities).sort((a,b)=>a.k.localeCompare(b.k)).map((x,i)=>`<tr><td>${i+1}</td><td>${E(x.k)}</td><td>${x.h}</td><td>${x.a}</td><td>${x.i}</td><td>${x.s}</td><td>${pc(x)}</td></tr>`).join("")}</table></section>`).join("");
+  const body=`<h1 style="text-align:center">MATAN PUTRA</h1><p style="text-align:center"><b>${t("collectiveReport").toUpperCase()}</b><br>${fd(p.start)} – ${fd(p.end)}</p>${summary}<h2>Detail per santri</h2>${details||"<p>Belum ada data santri pada periode ini.</p>"}<p style="font-size:10px;color:#555">${t("collectiveNote")}</p>`;
+  const html=`<!doctype html><html lang="${LANGS[LI]}" dir="${document.dir||"ltr"}"><head><meta charset="utf-8"><title>${t("reportDocTitle")}</title><style>body{font-family:Arial;padding:18px;color:#111}h2{font-size:15px;margin:18px 0 8px}th{background:#eee}</style></head><body>${body}</body></html>`;
+  if(kind==="word"){const u=URL.createObjectURL(new Blob(["\\ufeff",html],{type:"application/msword"})),a=document.createElement("a");a.href=u;a.download="Rekap-MATAN-PUTRA-"+p.start+".doc";a.click();URL.revokeObjectURL(u)}
+  else{const w=window.open("","_blank");if(!w)throw new Error(t("popupBlocked"));w.document.write(html+"<script>onload=()=>print()<\\/script>");w.document.close()}
+ }catch(e){toast(t("fail")+": "+e.message)}}
 /* ===== Audit (Admin) ===== */
 let au={o:0,f:"",n:0};
 R.audit=async v=>{if(!isA())throw new Error(t("adminOnly"));const q=new URLSearchParams({limit:50,offset:au.o});if(au.f)q.set("action",au.f);const d=await api("/audit-logs?"+q),it=d.riwayat||[];au.n=+d.total||0;
