@@ -777,7 +777,7 @@ function aiSave(){try{if(!aiS)aiS=Date.now();localStorage.setItem(aiK(),JSON.str
 function aiLoad(){aiH=[];aiT=[];aiS=0;$("#am").innerHTML="";let s=LSg(aiK(),null);if(s&&Date.now()-Number(s.createdAt||s.updatedAt||0)>=TTL){localStorage.removeItem(aiK());s=null}
  if(s&&Array.isArray(s.messages)){aiS=+s.createdAt||Date.now();aiT=s.messages.filter(x=>x&&typeof x.content==="string").slice(-300);aiH=(s.history||[]).slice(-16);aiT.forEach(x=>bubble(x.role,x.content,false))}
  if(!aiT.length)bubble("assistant",t("aiHi"),false);aiWall()}
-function renderChips(){$("#chips").innerHTML=["c1","c2","c3"].map(k=>`<button type="button">${t(k)}</button>`).join("");$$("#chips button").forEach(b=>b.onclick=()=>aiSend(b.textContent))}
+function renderChips(){$("#chips").innerHTML="";$("#chips").style.display="none"}
 const wK=()=>"matan_ai_wallpaper_"+pid();
 function aiWall(){let d="";try{d=localStorage.getItem(wK())||""}catch{}const box=$("#am");box.classList.toggle("am-default-wall",!d);box.style.backgroundImage=d?`url("${d}")`:""}
 let aiPageY=0;
