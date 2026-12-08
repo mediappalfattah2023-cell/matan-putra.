@@ -44,6 +44,25 @@ jobs:
       - name: Add Android platform
         run: npx cap add android
 
+      - name: Add permissions for location, compass and camera
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          xml = p.read_text()
+          permissions = [
+              "android.permission.ACCESS_COARSE_LOCATION",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.CAMERA",
+              "android.permission.VIBRATE",
+          ]
+          missing = [name for name in permissions if f'name="{name}"' not in xml]
+          block = "".join(f'    <uses-permission android:name="{name}" />\\n' for name in missing)
+          if block:
+              xml = xml.replace("<application", block + "    <application", 1)
+              p.write_text(xml)
+          PY
+
       - name: Create MATAN notification chime
         run: |
           mkdir -p android/app/src/main/res/raw
