@@ -270,7 +270,31 @@ officers:"Akun Pengurus|Officer Accounts|حسابات المشرفين|Akun Peng
 aiInfo:"Info Ai Matan Putra|About Ai Matan Putra|معلومات المساعد|Info Ai Matan Putra",wall:"Ubah wallpaper percakapan|Change chat wallpaper|تغيير خلفية المحادثة|Ganti latar obrolan",wallR:"Hapus wallpaper|Remove wallpaper|حذف الخلفية|Busak latar",clrChat:"Hapus percakapan / histori|Delete chat / history|حذف المحادثة / السجل|Busak obrolan / riwayat",aiPh:"Tulis pesan...|Type a message...|اكتب رسالة...|Tulis pesen...",thinking:"Sedang berpikir…|Thinking…|جارٍ التفكير…|Lagi mikir…",confirm:"Konfirmasi tindakan|Confirm action|تأكيد الإجراء|Konfirmasi tumindak",yes:"Ya, lanjutkan|Yes, proceed|نعم، تابع|Ya, terusna",no:"Batalkan|Cancel|إلغاء|Batalna",cancelled:"Dibatalkan. Tidak ada perubahan disimpan.|Cancelled. Nothing was saved.|أُلغي. لم يُحفظ أي تغيير.|Dibatalkan. Ora ana owah-owahan sing disimpen.",cleared:"Percakapan dibersihkan.|Chat cleared.|تم مسح المحادثة.|Obrolan wis diresiki.",
 tooBig:"Gambar maksimal 1,8 MB.|Image max 1.8 MB.|الحد الأقصى للصورة 1.8 ميغابايت.|Gambar paling gedhe 1,8 MB.",mon:"Senin|Monday|الاثنين|Senen",tue:"Selasa|Tuesday|الثلاثاء|Selasa",wed:"Rabu|Wednesday|الأربعاء|Rebo",thu:"Kamis|Thursday|الخميس|Kemis",fri:"Jumat|Friday|الجمعة|Jemuwah",sat:"Sabtu|Saturday|السبت|Setu",sun:"Minggu|Sunday|الأحد|Minggu"
 });
-Object.assign(D,{adminRole:"Admin|Admin|المسؤول|Admin",officerRole:"Pengurus|Officer|المشرف|Pengurus",reportDocTitle:"Laporan MATAN PUTRA|MATAN PUTRA Report|تقرير ماتان بوترا|Laporan MATAN PUTRA"});const t=k=>{const v=D[k];return v?(v.split("|")[LI]||v.split("|")[0]):k};
+Object.assign(D,{adminRole:"Admin|Admin|المسؤول|Admin",officerRole:"Pengurus|Officer|المشرف|Pengurus",reportDocTitle:"Laporan MATAN PUTRA|MATAN PUTRA Report|تقرير ماتان بوترا|Laporan MATAN PUTRA"});Object.assign(D,{
+tag:"Asisten Santri Pintar|Smart Student Assistant|مساعد الطالب الذكي|Asisten Santri Pinter",
+signinD:"Gunakan akun pribadi untuk mengakses sistem kedisiplinan santri.|Use your personal account to access the student discipline system.|استخدم حسابك الشخصي للدخول إلى نظام انضباط الطلاب.|Gunakna akun pribadhi kanggo mlebu sistem tata tertib santri.",
+secret:"Kode setup rahasia|Secret setup code|رمز الإعداد السري|Kode rahasia kanggo nyiyapake",
+setup:"Buat akun Admin pertama|Create first Admin|إنشاء أول مسؤول|Gawe akun Admin kapisan",
+setupT:"Setup Admin pertama|First Admin setup|إعداد المسؤول الأول|Nyiyapake Admin kapisan",
+welcome:"Selamat datang di Matan Putra|Welcome to Matan Putra|مرحبًا بكم في ماتان بوترا|Sugeng rawuh ing Matan Putra",
+welD:"Kelola data santri, absensi, dan kedisiplinan dalam satu tempat.|Manage students, attendance and discipline in one place.|إدارة الطلاب والحضور والانضباط في مكان واحد.|Atur data santri, presensi, lan tata tertib ing sak panggonan.",
+period:"Laporan 2 Mingguan|Biweekly Report|تقرير كل أسبوعين|Laporan saben rong minggu",
+markRead:"Tandai dibaca|Mark read|تحديد كمقروء|Tandhani wis diwaca",
+title:"Jabatan|Title|المسمى|Pangkat",
+hist14:"Riwayat tersimpan · otomatis dibersihkan setiap 14 hari|History saved · cleared automatically every 14 days|السجل محفوظ · يُمسح تلقائيًا كل 14 يومًا|Riwayat disimpen · otomatis diresiki saben 14 dina",
+aiInfo:"Info Ai Matan Putra|About Ai Matan Putra|معلومات المساعد|Info Ai Matan Putra",
+wall:"Ubah wallpaper percakapan|Change chat wallpaper|تغيير خلفية المحادثة|Ganti latar obrolan",
+wallR:"Hapus wallpaper|Remove wallpaper|حذف الخلفية|Busak latar obrolan",
+clrChat:"Hapus percakapan / histori|Delete chat / history|حذف المحادثة / السجل|Busak obrolan / riwayat",
+aiHi:"Assalamu'alaikum! Saya Ai Matan Putra. Silakan bertanya atau minta pencatatan absensi; saya akan meminta konfirmasi sebelum mengubah data.|Assalamu'alaikum! I'm Ai Matan Putra. Ask me anything or request attendance entries; I'll ask for confirmation before changing data.|السلام عليكم! أنا مساعد ماتان بوترا. اسألني أو اطلب تسجيل الحضور، وسأطلب التأكيد قبل تغيير البيانات.|Assalamu'alaikum! Aku Ai Matan Putra. Monggo takon utawa njaluk nyathet presensi; aku bakal njaluk konfirmasi sadurunge ngowahi data.",
+c1:"Tampilkan rekap absensi hari ini|Show today's attendance summary|عرض ملخص حضور اليوم|Tampilna ringkesan presensi dina iki",
+c2:"Siapa yang tidak ikut ngaji pagi?|Who missed morning recitation?|من لم يحضر تلاوة الصباح؟|Sapa sing ora melu ngaji esuk?",
+c3:"Berapa santri yang hadir?|How many students are present?|كم عدد الحاضرين؟|Pira santri sing rawuh?",
+noRpt:"Belum ada periode yang selesai. Periode pertama: 1–14 Desember 2026.|No completed period yet. First: 1–14 Dec 2026.|لا توجد فترة مكتملة بعد. الأولى: 1–14 ديسمبر 2026.|Durung ana periode sing rampung. Periode kapisan: 1–14 Desember 2026.",
+addSch:"Tambah/ubah jadwal (Admin)|Add/edit schedule (Admin)|إضافة/تعديل جدول (مسؤول)|Tambah utawa owahi jadwal (Admin)",
+role:"Peran|Role|الدور|Kalungguhan"
+});
+const t=k=>{const v=D[k];return v?(v.split("|")[LI]||v.split("|")[0]):k};
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"],dn=n=>t(DAYS[(Number(n)||1)-1]);
 const ST={present:"present",absent:"absent",permission:"permission",sick:"sick"};
 const jd=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(new Date());
@@ -375,7 +399,7 @@ R.audit=async v=>{if(!isA())throw new Error(t("adminOnly"));const q=new URLSearc
  $("#afb").onclick=()=>{au.f=$("#afl").value.trim();au.o=0;render()};$("#apv").onclick=()=>{au.o=Math.max(0,au.o-50);render()};$("#anx").onclick=()=>{au.o+=50;render()}};
 /* ===== Profil ===== */
 const photoK=()=>"matan_profile_photo_v1:"+pid(),setK=()=>"matan_profile_settings_v1:"+pid();
-R.prof=async v=>{const sp=LSg(setK(),{}),nm=sp.name||U.display_name||"U",ph=localStorage.getItem(photoK()),ro=isA()?"Admin":"Pengurus";
+R.prof=async v=>{const sp=LSg(setK(),{}),nm=sp.name||U.display_name||"U",ph=localStorage.getItem(photoK()),ro=t(isA()?"adminRole":"officerRole");
  v.innerHTML=`<div class="page">${hdr("prof",t("profD"))}<div class="card row"><div style="width:5rem;height:5rem;border-radius:50%;background:var(--ac);color:var(--ink);display:grid;place-items:center;font-size:2rem;font-weight:800;overflow:hidden">${ph?`<img src="${ph}" style="width:100%;height:100%;object-fit:cover" alt="">`:E(nm[0].toUpperCase())}</div><div><b style="font-size:1.1rem">${E(nm)}</b><div class="muted">${ro}${sp.job?" · "+E(sp.job):""}</div><div class="row" style="margin-top:.5rem"><label class="btn s" style="cursor:pointer">${t("photo")}<input type="file" id="pf" accept="image/*" hidden></label>${ph?`<button class="btn d" id="pr">${t("del")}</button>`:""}</div></div></div>
  <form class="card" id="pform" style="display:grid;gap:.8rem"><label class="f">${t("name")}<input id="pn" maxlength="80" value="${E(nm)}" required></label><label class="f">${t("title")}<input id="pj" maxlength="80" value="${E(sp.job||"")}"></label><button class="btn">${t("save")}</button></form><button class="btn d" onclick="logout()">${t("logout")}</button></div>`;
  $("#pform").onsubmit=e=>{e.preventDefault();LSs(setK(),{name:$("#pn").value.trim(),job:$("#pj").value.trim()});toast(t("saved"));render()};
@@ -472,8 +496,8 @@ $("#awr").onclick=()=>{try{localStorage.removeItem(wK())}catch{}$("#amenu").clas
 $("#awf").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(!f.type.startsWith("image/")||f.size>1.8e6){toast(t("tooBig"));return}const r=new FileReader();r.onload=()=>{try{localStorage.setItem(wK(),r.result);aiWall()}catch{toast(t("tooBig"))}};r.readAsDataURL(f)};
 $("#aclr").onclick=()=>{$("#amenu").classList.add("hide");if(!confirm(t("clrAsk")))return;localStorage.removeItem(aiK());aiH=[];aiT=[];aiS=0;$("#am").innerHTML="";bubble("assistant",t("cleared"),false)};
 setInterval(()=>{if(!U)return;const s=LSg(aiK(),null);if(s&&Date.now()-Number(s.createdAt||s.updatedAt||0)>=TTL)aiLoad()},60000);
-function confirmCard(p){const c=document.createElement("div");c.className="cf";const h=document.createElement("b");h.textContent=t("confirm")+" · "+(p.operation||"absensi");c.appendChild(h);
- for(const [k,v] of Object.entries(p)){if(k==="operation"||k==="confirmed"||v==null||v==="")continue;const q=document.createElement("p");let s=Array.isArray(v)?v.map(x=>typeof x==="object"?(x.student_name||x.activity_name||JSON.stringify(x)):x).join(", "):typeof v==="object"?JSON.stringify(v):String(v);if(/pass|token|secret/i.test(k))continue;q.textContent=k.replace(/_/g," ")+": "+s;c.appendChild(q)}
+function confirmCard(p){const FIELD_LABELS={student_id:"Santri",activity_id:"Kegiatan",attendance_date:"Tanggal",status:"Status",note:"Catatan",activity_name:"Kegiatan",weekday:"Dina",start_time:"Jam wiwit",end_time:"Jam rampung",instructor:"Pengajar",imam:"Imam",operation:"Tumindak",student_name:"Jeneng santri",confirmed:"Konfirmasi"};const c=document.createElement("div");c.className="cf";const h=document.createElement("b");h.textContent=t("confirm")+" · "+(p.operation||"absensi");c.appendChild(h);
+ for(const [k,v] of Object.entries(p)){if(k==="operation"||k==="confirmed"||v==null||v==="")continue;const q=document.createElement("p");let s=Array.isArray(v)?v.map(x=>typeof x==="object"?(x.student_name||x.activity_name||JSON.stringify(x)):x).join(", "):typeof v==="object"?JSON.stringify(v):String(v);if(/pass|token|secret/i.test(k))continue;q.textContent=(LI===3?(FIELD_LABELS[k]||k.replace(/_/g," ")):k.replace(/_/g," "))+": "+s;c.appendChild(q)}
  const r=document.createElement("div");r.className="row";const y=document.createElement("button"),n=document.createElement("button");y.className="btn";n.className="btn s";y.type=n.type="button";y.textContent=t("yes");n.textContent=t("no");
  y.onclick=async()=>{y.disabled=n.disabled=true;try{const d=await api("/ai/confirm",{method:"POST",body:JSON.stringify({...p,confirmed:true})});let m=d.pesan||t("saved");if(d.kata_sandi_sementara)m+="\n"+t("pass")+": "+d.kata_sandi_sementara;aiH.push({role:"assistant",content:m});bubble("assistant",m);c.remove();if(U)render()}catch(e){bubble("assistant",t("fail")+": "+e.message,false);y.disabled=n.disabled=false}};
  n.onclick=()=>{c.remove();bubble("assistant",t("cancelled"))};r.append(y,n);c.appendChild(r);$("#am").appendChild(c);$("#am").scrollTop=1e9}
