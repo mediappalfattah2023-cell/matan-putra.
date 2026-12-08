@@ -1547,6 +1547,9 @@ async function handle(request, env) {
     const startDate = requestedStart || config.start_date || "2026-12-01";
     const endDate = requestedEnd || new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     if (startDate > endDate || startDate < (config.start_date || "2026-12-01")) return json({ status: "error", pesan: "Rentang laporan tidak valid." }, 400);
+    await ensureReportArchive(env);
+    const archived=await env.DB.prepare("SELECT report_json FROM report_archives WHERE period_start=? AND period_end=?").bind(startDate,endDate).first();
+    if(archived){let saved=[];try{saved=JSON.parse(archived.report_json)}catch{}return json({status:"ok",mulai:startDate,sampai:endDate,durasi_hari:15,laporan:saved,arsip:true});}
     const result = await env.DB.prepare(`
       SELECT st.id AS student_id, st.name AS santri, ac.id AS activity_id, ac.name AS kegiatan,
         SUM(CASE WHEN at.status = 'present' THEN 1 ELSE 0 END) AS hadir,
@@ -1560,6 +1563,11 @@ async function handle(request, env) {
       GROUP BY st.id, st.name, ac.id, ac.name ORDER BY st.name, ac.name
     `).bind(startDate, endDate).all();
     return json({ status: "ok", mulai: startDate, sampai: endDate, durasi_hari: periodDays, laporan: result.results });
+  }
+  if (request.method === "GET" && path === "/reports/archives") {
+    await ensureReportArchive(env);
+    const rows=await env.DB.prepare("SELECT period_start AS mulai,period_end AS sampai,created_at FROM report_archives ORDER BY period_start DESC").all();
+    return json({status:"ok",arsip:rows.results});
   }
   if (request.method === "GET" && path === "/settings") {
     if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat melihat pengaturan." }, 403);
@@ -1587,7 +1595,46 @@ async function handle(request, env) {
   }
   return json({ status: "error", pesan: "Endpoint tidak ditemukan." }, 404);
 }
+async function ensureReportArchive(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS report_archives (period_start TEXT NOT NULL, period_end TEXT NOT NULL, report_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(period_start,period_end))").run();
+}
+async function archiveReportPeriod(env,startDate,endDate) {
+  await ensureReportArchive(env);
+  const existing=await env.DB.prepare("SELECT period_start FROM report_archives WHERE period_start=? AND period_end=?").bind(startDate,endDate).first();
+  if(existing)return false;
+  const sql="SELECT st.id AS student_id,st.name AS santri,ac.id AS activity_id,ac.name AS kegiatan,"+
+    "SUM(CASE WHEN at.status='present' THEN 1 ELSE 0 END) AS hadir,"+
+    "SUM(CASE WHEN at.status='absent' THEN 1 ELSE 0 END) AS alpa,"+
+    "SUM(CASE WHEN at.status='permission' THEN 1 ELSE 0 END) AS izin,"+
+    "SUM(CASE WHEN at.status='sick' THEN 1 ELSE 0 END) AS sakit "+
+    "FROM students st CROSS JOIN activities ac LEFT JOIN attendance at ON at.student_id=st.id AND at.activity_id=ac.id AND at.attendance_date>=? AND at.attendance_date<=? "+
+    "WHERE st.active=1 AND ac.active=1 GROUP BY st.id,st.name,ac.id,ac.name ORDER BY st.name,ac.name";
+  const rows=await env.DB.prepare(sql).bind(startDate,endDate).all();
+  await env.DB.prepare("INSERT OR IGNORE INTO report_archives(period_start,period_end,report_json) VALUES(?,?,?)").bind(startDate,endDate,JSON.stringify(rows.results||[])).run();
+  return true;
+}
+async function runScheduledMaintenance(event,env) {
+  const local=new Date(Number(event.scheduledTime||Date.now())+7*60*60*1000);
+  const year=local.getUTCFullYear(),month=local.getUTCMonth(),day=local.getUTCDate(),hour=local.getUTCHours();
+  const monthStart=String(year)+"-"+String(month+1).padStart(2,"0")+"-01";
+  const monthEnd=new Date(Date.UTC(year,month+1,0)).toISOString().slice(0,10);
+  const prefix=String(year)+"-"+String(month+1).padStart(2,"0")+"-";
+  if(hour===22&&day===15)await archiveReportPeriod(env,monthStart,prefix+"15");
+  if(hour===22&&day===new Date(Date.UTC(year,month+1,0)).getUTCDate())await archiveReportPeriod(env,prefix+"16",monthEnd);
+  if(hour===1&&day===1){
+    const prev=new Date(Date.UTC(year,month-1,1)),py=prev.getUTCFullYear(),pm=prev.getUTCMonth()+1;
+    const pp=String(py)+"-"+String(pm).padStart(2,"0")+"-",prevStart=pp+"01",prevMid=pp+"15",prevSecond=pp+"16",prevEnd=new Date(Date.UTC(py,pm,0)).toISOString().slice(0,10);
+    await archiveReportPeriod(env,prevStart,prevMid);
+    await archiveReportPeriod(env,prevSecond,prevEnd);
+    await env.DB.batch([env.DB.prepare("DELETE FROM attendance WHERE attendance_date < ?").bind(monthStart),env.DB.prepare("INSERT INTO system_settings(setting_key,setting_value) VALUES('start_date',?) ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value").bind(monthStart)]);
+    await audit(env,null,"monthly.reset",{new_period:monthStart,deleted_before:monthStart,archives:[{start:prevStart,end:prevMid},{start:prevSecond,end:prevEnd}]});
+  }
+}
 export default {
+  async scheduled(event, env, ctx) {
+    try { await runScheduledMaintenance(event, env); }
+    catch (error) { console.error("MATAN PUTRA scheduled maintenance failed:", error); }
+  },
   async fetch(request, env) {
     try { if (new URL(request.url).pathname.replace(/\/$/, "") === "/mcp") return await handleMcp(request, env); return await handle(request, env); }
     catch (error) {
