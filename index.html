@@ -178,7 +178,7 @@ nav.bn button{transition:background .25s,color .25s,transform .2s}nav.bn button.
 
 <script>
 const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
 const E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LSg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const LSs=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -336,7 +336,7 @@ function fxLoop(){cx.clearRect(0,0,innerWidth,innerHeight);for(const p of P){p.x
 function fxSync(){cancelAnimationFrame(raf);cx.clearRect(0,0,cv.width,cv.height);const on=fxOn();cv.style.display=on?"block":"none";if(on){fxInit();fxLoop()}}
 addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(fxSync,250)});document.addEventListener("visibilitychange",fxSync);
 let AC=null;async function chime(){try{const C=window.AudioContext||window.webkitAudioContext;AC=AC||new C();if(AC.state!=="running")await AC.resume();const s=AC.currentTime+.04;[{t:0,f:1046.5,d:.22,g:.1},{t:.16,f:1568,d:.34,g:.08}].forEach(n=>{const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.value=n.f;g.gain.setValueAtTime(.0001,s+n.t);g.gain.exponentialRampToValueAtTime(n.g,s+n.t+.018);g.gain.exponentialRampToValueAtTime(.0001,s+n.t+n.d);o.connect(g);g.connect(AC.destination);o.start(s+n.t);o.stop(s+n.t+n.d+.02)})}catch{}}
-function applyPref(){document.title=t("appTitle");document.documentElement.style.fontSize={small:14,medium:16,large:18}[pref.font]+"px";document.documentElement.lang=LANGS[LI];document.documentElement.dir=LANGS[LI]==="ar"?"rtl":"ltr";LSs("matan_app_preferences_v1",pref);$$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$("#ai_in").placeholder=t("aiPh");$("#fab").setAttribute("aria-label",t("aiLabel"));$("#af button").setAttribute("aria-label",t("send"));$("header .hr button:nth-child(1)").setAttribute("aria-label",t("theme"));$("header .hr button:nth-child(2)").setAttribute("aria-label",t("notif"));$("header .hr button:nth-child(3)").setAttribute("aria-label",t("menu"));$("#lang0").innerHTML=LANGS.map((c,i)=>`<button class="btn ${i===LI?"":"s"}" type="button" onclick="setLang(${i})">${LN[i]}</button>`).join("")}
+function applyPref(){document.title=t("appTitle");document.documentElement.style.fontSize={small:14,medium:16,large:18}[pref.font]+"px";document.documentElement.lang=LANGS[LI];document.documentElement.dir=LANGS[LI]==="ar"?"rtl":"ltr";LSs("matan_app_preferences_v1",pref);$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$("#ai_in").placeholder=t("aiPh");$("#fab").setAttribute("aria-label",t("aiLabel"));$("#af button").setAttribute("aria-label",t("send"));$("header .hr button:nth-child(1)").setAttribute("aria-label",t("theme"));$("header .hr button:nth-child(2)").setAttribute("aria-label",t("notif"));$("header .hr button:nth-child(3)").setAttribute("aria-label",t("menu"));$("#lang0").innerHTML=LANGS.map((c,i)=>`<button class="btn ${i===LI?"":"s"}" type="button" onclick="setLang(${i})">${LN[i]}</button>`).join("")}
 function setLang(i){LI=i;pref.language=LANGS[i];UI_TRANSLATIONS=UI_TRANSLATION_CACHE[LANGS[i]]||{};applyPref();if(U){buildNav();aiLoad();renderChips();render();loadUiTranslations();if(localStorage.getItem(nrOnK())==="on")scheduleActivityReminders()}}
 /* ===== login ===== */
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";try{const d=await api("/login",{method:"POST",body:JSON.stringify({username:$("#lu").value,password:$("#lp").value})});tok=d.token;localStorage.setItem("matan_token",tok);enter(d.user)}catch(x){$("#le").textContent=x.message}};
@@ -352,7 +352,7 @@ function buildNav(){const m=[["home","⌂"],["att","☑"],["monitoring","◈"],[
 function menu(){const s=document.createElement("div");s.className="sheet";s.onclick=e=>{if(e.target===s)s.remove()};s.innerHTML="<div>"+PAGES().filter(([k])=>!["points","reports"].includes(k)).map(([k,i])=>`<button class="m" data-g="${k}"><span style="width:1.4rem;text-align:center">${i}</span>${t(k)}</button>`).join("")+`<button class="m" data-g="_out" style="color:var(--bad)"><span style="width:1.4rem;text-align:center">↪</span>${t("logout")}</button></div>`;s.onclick=e=>{const b=e.target.closest("[data-g]");if(b){s.remove();b.dataset.g==="_out"?logout():go(b.dataset.g)}else if(e.target===s)s.remove()};document.body.appendChild(s)}
 function go(p,silent){if(!PAGES().some(x=>x[0]===p))p="home";page=p;if(!silent)try{history.pushState({p},"","#"+p)}catch{}render();scrollTo(0,0)}
 addEventListener("popstate",e=>{if(U){page=e.state?.p||location.hash.slice(1)||"home";render()}});
-async function render(){$("#pt").textContent=t(page);$$("#bn button[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===page||(b.dataset.p==="monitoring"&&["points","reports"].includes(page))));const v=$("#view");v.innerHTML=`<div class="muted">${t("loading")}</div>`;try{await R[page](v)}catch(e){v.innerHTML=`<div class="card muted">${E(e.message)}</div>`}notifBadge()}
+async function render(){$("#pt").textContent=t(page);$("#bn button[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===page||(b.dataset.p==="monitoring"&&["points","reports"].includes(page))));const v=$("#view");v.innerHTML=`<div class="muted">${t("loading")}</div>`;try{await R[page](v)}catch(e){v.innerHTML=`<div class="card muted">${E(e.message)}</div>`}notifBadge()}
 const hdr=(k,d,x="")=>`<div class="row sp"><div><h2>${t(k)}</h2>${d?`<p class="sub">${d}</p>`:""}</div>${x}</div>`;
 const R={};
 /* ===== Beranda ===== */
@@ -401,7 +401,7 @@ R.points=async v=>{const d=await api("/points"),rows=(d.poin||[]).map(x=>({...x,
 let RS="2026-12-01",RD=14;const shift=(i,n)=>{const d=new Date(i+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
 function periods(){const td=jd(),o=[];let c=RS,i=1;const days=Math.max(1,Math.min(30,Number(RD)||14));while(i<500){const e=shift(c,days-1);if(e>=td)break;o.push({id:c+"_"+e,start:c,end:e,i:i++});c=shift(e,1)}return o.reverse()}
 const fd=i=>new Date(i+"T00:00:00Z").toLocaleDateString(["id-ID","en-US","ar-SA","jv-ID"][LI],{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
-R.reports=async v=>{const cfg=await api("/reports");if(typeof cfg.mulai==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(cfg.mulai))RS=cfg.mulai;const days=Number(cfg.durasi_hari);if([7,14,15,30].includes(days))RD=days;const hid=LSg("matan_hidden_reports_v1",[]),ps=periods().filter(p=>!hid.includes(p.id));
+R.reports=async v=>{const cfg=await api("/reports");if(typeof cfg.mulai==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(cfg.mulai))RS=cfg.mulai;const days=Number(cfg.durasi_hari);if([7,14,15,30].includes(days))RD=days;const hid=LSg("matan_hidden_reports_v1",[]),ps=periods().filter(p=>!hid.includes(p.id));
  v.innerHTML=`<div class="page">${hdr("reports",t("rptD").replace(/14/g,String(RD)))}${ps.map(p=>`<div class="card row sp"><div><b>${t("period")} ${p.i}</b><div class="sm muted">${fd(p.start)} – ${fd(p.end)}</div></div><div class="row"><button class="btn" data-r="pdf" data-id="${p.id}">${t("pdf")}</button><button class="btn s" data-r="word" data-id="${p.id}">${t("word")}</button><button class="btn d" data-r="hide" data-id="${p.id}">${t("hide")}</button></div></div>`).join("")||`<div class="card muted">${t("noRpt")}</div>`}</div>`;
  v.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>rpt(b.dataset.r,b.dataset.id))};
 async function rpt(kind,id){if(kind==="hide"){if(confirm(t("hide")+"?")){const h=LSg("matan_hidden_reports_v1",[]);h.push(id);LSs("matan_hidden_reports_v1",h);render()}return}
@@ -445,7 +445,7 @@ async function scheduleActivityReminders(){
    const date=new Date(now);date.setHours(0,0,0,0);date.setDate(date.getDate()+day);
    const weekday=((date.getDay()+6)%7)+1;
    rows.filter(x=>Number(x.hari_nomor)===weekday).forEach((x,index)=>{
-    const m=String(x.mulai).match(/^(\\d{1,2}):(\\d{2})/);if(!m)return;
+    const m=String(x.mulai).match(/^(\d{1,2}):(\d{2})/);if(!m)return;
     const start=new Date(date);start.setHours(Number(m[1]),Number(m[2]),0,0);
     const at=new Date(start.getTime()-5*60*1000);if(at.getTime()<=Date.now()+15000)return;
     const id=710000+day*1000+index;
@@ -505,7 +505,7 @@ function aiSave(){try{if(!aiS)aiS=Date.now();localStorage.setItem(aiK(),JSON.str
 function aiLoad(){aiH=[];aiT=[];aiS=0;$("#am").innerHTML="";let s=LSg(aiK(),null);if(s&&Date.now()-Number(s.createdAt||s.updatedAt||0)>=TTL){localStorage.removeItem(aiK());s=null}
  if(s&&Array.isArray(s.messages)){aiS=+s.createdAt||Date.now();aiT=s.messages.filter(x=>x&&typeof x.content==="string").slice(-300);aiH=(s.history||[]).slice(-16);aiT.forEach(x=>bubble(x.role,x.content,false))}
  if(!aiT.length)bubble("assistant",t("aiHi"),false);aiWall()}
-function renderChips(){$("#chips").innerHTML=["c1","c2","c3"].map(k=>`<button type="button">${t(k)}</button>`).join("");$$("#chips button").forEach(b=>b.onclick=()=>aiSend(b.textContent))}
+function renderChips(){$("#chips").innerHTML=["c1","c2","c3"].map(k=>`<button type="button">${t(k)}</button>`).join("");$("#chips button").forEach(b=>b.onclick=()=>aiSend(b.textContent))}
 const wK=()=>"matan_ai_wallpaper_"+pid();
 function aiWall(){let d="";try{d=localStorage.getItem(wK())||""}catch{}$("#am").style.backgroundImage=d?`linear-gradient(var(--scrim),var(--scrim)),url("${d}")`:"none"}
 function aiOpen(o){$("#ai").classList.toggle("hide",!o);$("#fab").classList.toggle("hide",o);$("#amenu").classList.add("hide");if(o){aiWall();setTimeout(()=>$("#ai_in").focus(),60)}}
