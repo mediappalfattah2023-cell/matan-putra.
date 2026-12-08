@@ -16,8 +16,8 @@ let html = await readFile(path, "utf8");
 const bridgeTag = '<script src="native-notifications.js"></script>';
 if (!html.includes(bridgeTag)) {
   const headClose = html.indexOf("</head>");
-  if (headClose < 0 || html.indexOf("</head>", headClose + 7) >= 0) {
-    throw new Error("Penutup </head> tidak ditemukan atau jumlahnya tidak sesuai.");
+  if (headClose < 0) {
+    throw new Error("Penutup </head> tidak ditemukan.");
   }
   html = html.slice(0, headClose) + bridgeTag + "\n" + html.slice(headClose);
 }
