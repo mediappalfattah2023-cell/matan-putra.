@@ -12,6 +12,11 @@ for (const [density,size] of Object.entries(sizes)) {
 }
 const drawable = `${root}/drawable-nodpi`;
 await mkdir(drawable,{recursive:true});
+const statDir = `${root}/drawable`;
+await mkdir(statDir,{recursive:true});
+const statSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><path d="M365 690 V400 L512 560 L659 400 V690" fill="none" stroke="#FFFFFF" stroke-width="78" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+await sharp(Buffer.from(statSvg)).resize(96,96).png().toFile(`${statDir}/ic_stat_matan.png`);
+
 await sharp(source).resize(432,432).png().toFile(`${drawable}/matan_icon_foreground.png`);
 const adaptive = `${root}/mipmap-anydpi-v26`;
 await mkdir(adaptive,{recursive:true});
