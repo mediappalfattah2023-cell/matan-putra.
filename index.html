@@ -556,7 +556,7 @@ R.quran=async v=>{
     const data=json.data||json;
     entries=(data.ayat||[]).map(x=>({number:x.nomorAyat,arabic:x.teksArab,translation:x.teksIndonesia}));
    }else{
-    const res=await fetch("/api/quran-data/tahlil",{headers:{"Accept":"application/json"}});
+    const res=await fetch("/quran-data/tahlil",{headers:{"Accept":"application/json"}});
     if(!res.ok)throw new Error("Server bacaan Tahlil tidak merespons ("+res.status+").");
     const json=await res.json();
     const data=json.data;
