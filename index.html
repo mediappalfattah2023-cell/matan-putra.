@@ -359,9 +359,10 @@ const R={};
 R.home=async v=>{const [st,ac,at,pt]=await Promise.all([api("/students"),api("/activities"),api("/attendance?date="+jd()),api("/points").catch(()=>({poin:[]}))]);
  const rows=at.absensi||[],c={present:0,absent:0,permission:0,sick:0};rows.forEach(x=>{if(x.status in c)c[x.status]++});const n=rows.length,sj=ac.jadwal||[];
  const act=st.santri.filter(s=>Number(s.aktif)===1||s.aktif===true).length,ids=new Set(sj.map(x=>x.id)),pp=(pt.poin||[]).reduce((a,x)=>a+Number(x.poin||0),0);
- const expected=Math.max(act*ids.size,rows.length),recorded=rows.length,unrecorded=Math.max(0,expected-recorded),attendancePct=expected?Math.round(c.present/expected*100):0;
  const dow=({Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7})[new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Jakarta",weekday:"short"}).format(new Date())];
  const td=sj.filter(x=>Number(x.hari_nomor)===dow).sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai)));
+ const todayActivityCount=new Set(td.map(x=>x.id)).size;
+ const expected=Math.max(act*todayActivityCount,rows.length),recorded=rows.length,unrecorded=Math.max(0,expected-recorded),attendancePct=expected?Math.round(c.present/expected*100):0;
  const col={present:"var(--ac)",absent:"var(--bad)",permission:"var(--gold)",sick:"#6fb3ff"};
  const g={};rows.forEach(x=>(g[x.kegiatan]??=[]).push(x));
  v.innerHTML=`<div class="page"><div class="hero"><span class="pill">${new Date().toLocaleDateString(["id-ID","en-US","ar-SA","jv-ID"][LI],{weekday:"long",day:"numeric",month:"long"})}</span><h1>${t("welcome")}</h1><p class="muted" style="margin:0">${t("welD")}</p></div>
@@ -397,11 +398,11 @@ R.monitoring=async v=>{v.innerHTML=`<div class="page">${hdr("monitoring",t("monP
 R.points=async v=>{const d=await api("/points"),rows=(d.poin||[]).map(x=>({...x,total_alpa:+x.total_alpa||0,poin:+x.poin||0,sisa_alpa:+x.sisa_alpa||0})).filter(x=>x.total_alpa>0);
  v.innerHTML=`<div class="page">${hdr("points",t("rule"))}<div class="stats"><div class="stat"><small>${t("pts")}</small><b>${rows.reduce((a,x)=>a+x.poin,0)}</b></div><div class="stat"><small>${t("name")}</small><b>${new Set(rows.map(x=>x.student_id)).size}</b></div><div class="stat"><small>${t("tot")}</small><b>${rows.reduce((a,x)=>a+x.total_alpa,0)}</b></div></div><div class="card tw"><table><thead><tr><th>${t("name")}</th><th>${t("act")}</th><th>${t("tot")}</th><th>${t("pts")}</th><th>${t("rest")}</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${E(x.santri)}</b></td><td>${E(x.kegiatan)}</td><td>${x.total_alpa}</td><td><b>${x.poin}</b></td><td>${x.sisa_alpa}</td></tr>`).join("")||`<tr><td colspan="5" class="muted">${t("none")}</td></tr>`}</tbody></table></div></div>`};
 /* ===== Laporan ===== */
-const RS="2026-12-01",shift=(i,n)=>{const d=new Date(i+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
-function periods(){const td=jd(),o=[];let c=RS,i=1;while(i<500){const e=shift(c,13);if(e>=td)break;o.push({id:c+"_"+e,start:c,end:e,i:i++});c=shift(e,1)}return o.reverse()}
+let RS="2026-12-01",RD=14;const shift=(i,n)=>{const d=new Date(i+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+function periods(){const td=jd(),o=[];let c=RS,i=1;const days=Math.max(1,Math.min(30,Number(RD)||14));while(i<500){const e=shift(c,days-1);if(e>=td)break;o.push({id:c+"_"+e,start:c,end:e,i:i++});c=shift(e,1)}return o.reverse()}
 const fd=i=>new Date(i+"T00:00:00Z").toLocaleDateString(["id-ID","en-US","ar-SA","jv-ID"][LI],{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
-R.reports=async v=>{const hid=LSg("matan_hidden_reports_v1",[]),ps=periods().filter(p=>!hid.includes(p.id));
- v.innerHTML=`<div class="page">${hdr("reports",t("rptD"))}${ps.map(p=>`<div class="card row sp"><div><b>${t("period")} ${p.i}</b><div class="sm muted">${fd(p.start)} – ${fd(p.end)}</div></div><div class="row"><button class="btn" data-r="pdf" data-id="${p.id}">${t("pdf")}</button><button class="btn s" data-r="word" data-id="${p.id}">${t("word")}</button><button class="btn d" data-r="hide" data-id="${p.id}">${t("hide")}</button></div></div>`).join("")||`<div class="card muted">${t("noRpt")}</div>`}</div>`;
+R.reports=async v=>{const cfg=await api("/reports");if(typeof cfg.mulai==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(cfg.mulai))RS=cfg.mulai;const days=Number(cfg.durasi_hari);if([7,14,15,30].includes(days))RD=days;const hid=LSg("matan_hidden_reports_v1",[]),ps=periods().filter(p=>!hid.includes(p.id));
+ v.innerHTML=`<div class="page">${hdr("reports",t("rptD").replace(/14/g,String(RD)))}${ps.map(p=>`<div class="card row sp"><div><b>${t("period")} ${p.i}</b><div class="sm muted">${fd(p.start)} – ${fd(p.end)}</div></div><div class="row"><button class="btn" data-r="pdf" data-id="${p.id}">${t("pdf")}</button><button class="btn s" data-r="word" data-id="${p.id}">${t("word")}</button><button class="btn d" data-r="hide" data-id="${p.id}">${t("hide")}</button></div></div>`).join("")||`<div class="card muted">${t("noRpt")}</div>`}</div>`;
  v.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>rpt(b.dataset.r,b.dataset.id))};
 async function rpt(kind,id){if(kind==="hide"){if(confirm(t("hide")+"?")){const h=LSg("matan_hidden_reports_v1",[]);h.push(id);LSs("matan_hidden_reports_v1",h);render()}return}
  const p=periods().find(x=>x.id===id);if(!p)return;try{const d=await api("/reports?start="+p.start+"&end="+p.end),A={};let T={h:0,a:0,i:0,s:0};
