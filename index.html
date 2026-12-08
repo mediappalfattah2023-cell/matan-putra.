@@ -220,7 +220,14 @@ notifDeleteAll:"Hapus semua|Delete all|حذف الكل|Busak kabeh",
 notifDeleteAsk:"Hapus semua notifikasi?|Delete all notifications?|حذف جميع الإشعارات؟|Busak kabeh notifikasi?",
 notifDeleted:"Hapus|Delete|حذف|Busak",
 notifSoundEnabled:"Suara notifikasi diaktifkan.|Notification sound enabled.|تم تفعيل صوت الإشعارات.|Swara notifikasi diaktifake.",
-notifActiveStatus:"Pengingat Android aktif untuk 8 hari ke depan, termasuk saat aplikasi ditutup.|Android reminders are active for the next 8 days, even when the app is closed.|تذكيرات أندرويد نشطة للأيام الثمانية القادمة، حتى عند إغلاق التطبيق.|Pangeling Android aktif kanggo 8 dina sabanjure, kalebu nalika aplikasi ditutup."
+notifActiveStatus:"Pengingat Android aktif untuk 8 hari ke depan, termasuk saat aplikasi ditutup.|Android reminders are active for the next 8 days, even when the app is closed.|تذكيرات أندرويد نشطة للأيام الثمانية القادمة، حتى عند إغلاق التطبيق.|Pangeling Android aktif kanggo 8 dina sabanjure, kalebu nalika aplikasi ditutup.",
+monthlyReportTitle:"Rekap MATAN PUTRA siap|MATAN PUTRA report ready|تقرير ماتان بوترا جاهز|Rekap MATAN PUTRA wis siap",
+monthlyReportFirst:"Rekap tanggal 1–15 {month} sudah siap. Ketuk untuk membuka unduhan.|The report for days 1–15 of {month} is ready. Tap to open downloads.|تقرير الأيام 1–15 من {month} جاهز. اضغط لفتح التنزيلات.|Rekap tanggal 1–15 {month} wis siap. Tutul kanggo mbukak undhuhan.",
+monthlyReportSecond:"Rekap tanggal 16–akhir bulan {month} sudah siap. Ketuk untuk membuka unduhan.|The report for the 16th–last day of {month} is ready. Tap to open downloads.|تقرير يوم 16 حتى آخر يوم من {month} جاهز. اضغط لفتح التنزيلات.|Rekap tanggal 16–pungkasan sasi {month} wis siap. Tutul kanggo mbukak undhuhan.",
+monthlyResetWarningTitle:"Pemberitahuan reset MATAN PUTRA|MATAN PUTRA reset notice|إشعار إعادة ضبط ماتان بوترا|Kabar reset MATAN PUTRA",
+monthlyResetWarningBody:"Rekap {month} sudah diarsipkan. Pukul 01.00 data absensi bulan lalu akan dihapus permanen dan poin dimulai dari nol.|The {month} report is archived. At 1:00 AM, last month’s attendance will be permanently deleted and points will restart at zero.|تمت أرشفة تقرير {month}. في الساعة 1:00 صباحًا، سيتم حذف حضور الشهر الماضي نهائيًا وستبدأ النقاط من الصفر.|Rekap {month} wis diarsipake. Jam 01.00 data presensi sasi kepungkur bakal dibusak permanen lan poin diwiwiti saka nol.",
+monthlyResetDoneTitle:"Reset bulanan selesai|Monthly reset complete|اكتملت إعادة الضبط الشهرية|Reset saben wulan rampung",
+monthlyResetDoneBody:"Rekap {month} tersimpan sebagai arsip ringkas. Data absensi bulan lalu telah dihapus dan poin bulan baru kembali nol.|The {month} report is saved as a compact archive. Last month’s attendance has been deleted and new-month points are back to zero.|تم حفظ تقرير {month} كأرشيف موجز. حُذفت سجلات حضور الشهر الماضي وعادت نقاط الشهر الجديد إلى الصفر.|Rekap {month} disimpen dadi arsip ringkes. Data presensi sasi kepungkur wis dibusak lan poin sasi anyar bali nol."
 });
 Object.assign(D,{
 notRecorded:"Belum dicatat|Not recorded|لم يُسجل|Durung dicathet",
@@ -337,12 +344,12 @@ function fxSync(){cancelAnimationFrame(raf);cx.clearRect(0,0,cv.width,cv.height)
 addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(fxSync,250)});document.addEventListener("visibilitychange",fxSync);
 let AC=null;async function chime(){try{const C=window.AudioContext||window.webkitAudioContext;AC=AC||new C();if(AC.state!=="running")await AC.resume();const s=AC.currentTime+.04;[{t:0,f:1046.5,d:.22,g:.1},{t:.16,f:1568,d:.34,g:.08}].forEach(n=>{const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.value=n.f;g.gain.setValueAtTime(.0001,s+n.t);g.gain.exponentialRampToValueAtTime(n.g,s+n.t+.018);g.gain.exponentialRampToValueAtTime(.0001,s+n.t+n.d);o.connect(g);g.connect(AC.destination);o.start(s+n.t);o.stop(s+n.t+n.d+.02)})}catch{}}
 function applyPref(){document.title=t("appTitle");document.documentElement.style.fontSize={small:14,medium:16,large:18}[pref.font]+"px";document.documentElement.lang=LANGS[LI];document.documentElement.dir=LANGS[LI]==="ar"?"rtl":"ltr";LSs("matan_app_preferences_v1",pref);$$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$("#ai_in").placeholder=t("aiPh");$("#fab").setAttribute("aria-label",t("aiLabel"));$("#af button").setAttribute("aria-label",t("send"));$("header .hr button:nth-child(1)").setAttribute("aria-label",t("theme"));$("header .hr button:nth-child(2)").setAttribute("aria-label",t("notif"));$("header .hr button:nth-child(3)").setAttribute("aria-label",t("menu"));$("#lang0").innerHTML=LANGS.map((c,i)=>`<button class="btn ${i===LI?"":"s"}" type="button" onclick="setLang(${i})">${LN[i]}</button>`).join("")}
-function setLang(i){LI=i;pref.language=LANGS[i];UI_TRANSLATIONS=UI_TRANSLATION_CACHE[LANGS[i]]||{};applyPref();if(U){buildNav();aiLoad();renderChips();render();loadUiTranslations();if(localStorage.getItem(nrOnK())==="on")scheduleActivityReminders()}}
+function setLang(i){LI=i;pref.language=LANGS[i];UI_TRANSLATIONS=UI_TRANSLATION_CACHE[LANGS[i]]||{};applyPref();if(U){buildNav();aiLoad();renderChips();render();loadUiTranslations();if(localStorage.getItem(nrOnK())==="on")scheduleActivityReminders();scheduleMonthlyNotices()}}
 /* ===== login ===== */
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";try{const d=await api("/login",{method:"POST",body:JSON.stringify({username:$("#lu").value,password:$("#lp").value})});tok=d.token;localStorage.setItem("matan_token",tok);enter(d.user)}catch(x){$("#le").textContent=x.message}};
 $("#tsu").onclick=()=>{$("#sf").classList.toggle("hide");$("#lf").classList.toggle("hide")};
 $("#sf").onsubmit=async e=>{e.preventDefault();try{const r=await fetch(API+"/setup",{method:"POST",headers:{"Content-Type":"application/json","X-Bootstrap-Secret":$("#ss").value},body:JSON.stringify({display_name:$("#sn").value,username:$("#su").value,password:$("#sp").value})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.pesan||t("setupFailed"));$("#lu").value=$("#su").value;$("#tsu").click();$("#le").textContent=t("saved")}catch(x){$("#le").textContent=x.message}};
-function enter(u){U=u;$("#login").classList.add("hide");$("#app").classList.remove("hide");UI_TRANSLATIONS=UI_TRANSLATION_CACHE[LANGS[LI]]||{};buildNav();aiLoad();renderChips();go(location.hash.slice(1)||"home",true);syncNotifications();if(localStorage.getItem(nrOnK())==="on")scheduleActivityReminders();loadUiTranslations()}
+function enter(u){U=u;$("#login").classList.add("hide");$("#app").classList.remove("hide");UI_TRANSLATIONS=UI_TRANSLATION_CACHE[LANGS[LI]]||{};buildNav();aiLoad();renderChips();go(location.hash.slice(1)||"home",true);syncNotifications();scheduleMonthlyNotices();if(localStorage.getItem(nrOnK())==="on")scheduleActivityReminders();loadUiTranslations()}
 function logout(){localStorage.removeItem("matan_token");tok="";U=null;$("#app").classList.add("hide");$("#ai").classList.add("hide");$("#login").classList.remove("hide")}
 async function restore(){if(tok){try{const d=await api("/me");enter(d.user);return}catch(e){if(e.status===401||e.status===403){localStorage.removeItem("matan_token");tok=""}else{$("#login").classList.remove("hide");$("#le").textContent=e.message||t("fail");return}}}$("#login").classList.remove("hide")}
 /* ===== navigasi ===== */
@@ -452,6 +459,34 @@ function notifs(){const rd=new Set(LSg(nK(),[])),del=new Set(LSg(ndK(),[])),l=[{
 function notifBadge(){const n=U?notifs().filter(x=>!x.read).length:0,b=$("#nb");b.textContent=n;b.classList.toggle("hide",!n)}
 async function notifPermission(){try{if(window.MatanLocalNotifications){let p=await MatanLocalNotifications.checkPermissions();if(p.display!=="granted")p=await MatanLocalNotifications.requestPermissions();if(p.display==="granted"){await MatanLocalNotifications.createChannel({id:"matan-alerts-v2",name:t("channelName"),description:t("channelDesc"),importance:5,sound:"default",vibration:true});return true}return false}if("Notification" in window){let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();return p==="granted"}return false}catch(e){console.warn("Izin notifikasi:",e);return false}}
 const nrK=()=>"matan_android_reminder_ids_v1:"+pid(),nrOnK=()=>"matan_android_reminders_on_v1:"+pid();
+const monthlyNotifK=()=>"matan_monthly_notification_ids_v1:"+pid();
+let monthlyNotifActionReady=false;
+async function scheduleMonthlyNotices(){
+ if(!window.MatanLocalNotifications)return;
+ const ok=await notifPermission();if(!ok)return;
+ try{
+  const old=LSg(monthlyNotifK(),[]);if(old.length)await MatanLocalNotifications.cancel({notifications:old.map(id=>({id}))});
+  const items=[],now=Date.now(),months=["id-ID","en-US","ar-SA","jv-ID"][LI];
+  const add=(id,at,title,body)=>{if(at.getTime()>now+15000)items.push({id,title,body,channelId:"matan-alerts-v2",smallIcon:"ic_stat_matan",extra:{route:"reports"},schedule:{at},sound:localStorage.getItem(nsK())==="off"?undefined:"default"})};
+  for(let offset=0;offset<3;offset++){
+   const base=new Date();base.setDate(1);base.setHours(0,0,0,0);base.setMonth(base.getMonth()+offset);
+   const y=base.getFullYear(),m=base.getMonth(),label=new Date(y,m,1).toLocaleDateString(months,{month:"long",year:"numeric"});
+   add(830000+offset*10,new Date(y,m,15,22,0,0),t("monthlyReportTitle"),t("monthlyReportFirst").replace("{month}",label));
+   const last=new Date(y,m+1,0).getDate();
+   add(830001+offset*10,new Date(y,m,last,22,0,0),t("monthlyReportTitle"),t("monthlyReportSecond").replace("{month}",label));
+   const nextLabel=new Date(y,m,1).toLocaleDateString(months,{month:"long",year:"numeric"});
+   add(830002+offset*10,new Date(y,m+1,1,0,55,0),t("monthlyResetWarningTitle"),t("monthlyResetWarningBody").replace("{month}",label));
+   add(830003+offset*10,new Date(y,m+1,1,1,5,0),t("monthlyResetDoneTitle"),t("monthlyResetDoneBody").replace("{month}",label));
+  }
+  if(items.length)await MatanLocalNotifications.schedule({notifications:items});
+  LSs(monthlyNotifK(),items.map(x=>x.id));
+  if(!monthlyNotifActionReady&&MatanLocalNotifications.addListener){
+   monthlyNotifActionReady=true;
+   await MatanLocalNotifications.addListener("localNotificationActionPerformed",action=>{if(action?.notification?.extra?.route==="reports"&&U)go("reports")});
+  }
+ }catch(e){console.warn("Jadwal notifikasi rekap:",e)}
+}
+
 async function scheduleActivityReminders(){
  if(!window.MatanLocalNotifications){toast(t("reminderNeedApp"));return}
  const ok=await notifPermission();if(!ok){toast(t("notifPermissionDenied"));return}
@@ -470,7 +505,7 @@ async function scheduleActivityReminders(){
     const start=new Date(date);start.setHours(Number(m[1]),Number(m[2]),0,0);
     const at=new Date(start.getTime()-5*60*1000);if(at.getTime()<=Date.now()+15000)return;
     const id=710000+day*1000+index;
-    items.push({id,title:t("reminderTitle"),body:(x.kegiatan||t("core"))+" "+t("startsAt")+" "+String(x.mulai).slice(0,5)+" ("+t("fiveMinutesLeft")+").",channelId:"matan-alerts-v2",schedule:{at},sound:localStorage.getItem(nsK())==="off"?undefined:"default"});
+    items.push({id,title:t("reminderTitle"),body:(x.kegiatan||t("core"))+" "+t("startsAt")+" "+String(x.mulai).slice(0,5)+" ("+t("fiveMinutesLeft")+").",channelId:"matan-alerts-v2",smallIcon:"ic_stat_matan",schedule:{at},sound:localStorage.getItem(nsK())==="off"?undefined:"default"});
    });
   }
   if(!items.length){if(statusEl)statusEl.textContent=t("noActivity8");toast(t("noActivity8"));return}
@@ -481,10 +516,10 @@ async function scheduleActivityReminders(){
  }catch(e){console.warn("Pengingat Android:",e);toast(t("scheduleFail")+": "+e.message)}
 }
 function playNotifSound(){notifSound();toast(t("soundTestPlayed"));}
-async function notifTest(){const ok=await notifPermission();if(!ok){toast(t("notifAndroidDenied"));return}try{if(window.MatanLocalNotifications)await MatanLocalNotifications.schedule({notifications:[{id:910002,title:"MATAN PUTRA",body:t("notifPhoneEnabled"),channelId:"matan-alerts-v2",schedule:{at:new Date(Date.now()+1200)},sound:localStorage.getItem(nsK())==="off"?undefined:"default"}]});else new Notification("MATAN PUTRA",{body:t("notifPhoneEnabled")});toast(t("notifTestSent"))}catch(e){toast(t("notifSendFail")+": "+e.message)}}
+async function notifTest(){const ok=await notifPermission();if(!ok){toast(t("notifAndroidDenied"));return}try{if(window.MatanLocalNotifications)await MatanLocalNotifications.schedule({notifications:[{id:910002,title:"MATAN PUTRA",body:t("notifPhoneEnabled"),channelId:"matan-alerts-v2",smallIcon:"ic_stat_matan",schedule:{at:new Date(Date.now()+1200)},sound:localStorage.getItem(nsK())==="off"?undefined:"default"}]});else new Notification("MATAN PUTRA",{body:t("notifPhoneEnabled")});toast(t("notifTestSent"))}catch(e){toast(t("notifSendFail")+": "+e.message)}}
 function notifSound(){if(localStorage.getItem(nsK())==="off")return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.08,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.22);o.start();o.stop(c.currentTime+.24);o.onended=()=>c.close()}catch{}}
 const nSeenK=()=>"matan_notifications_seen_v1:"+pid();
-async function syncNotifications(){try{const items=notifs(),ids=items.map(x=>x.id),old=LSg(nSeenK(),null);if(old===null){LSs(nSeenK(),ids);return}const fresh=items.filter(x=>!old.includes(x.id));if(!fresh.length)return;LSs(nSeenK(),[...old,...fresh.map(x=>x.id)]);notifSound();if(window.MatanLocalNotifications){const p=await MatanLocalNotifications.checkPermissions();if(p.display==="granted"){await MatanLocalNotifications.createChannel({id:"matan-alerts-v2",name:"Notifikasi MATAN PUTRA",description:"Pemberitahuan aplikasi MATAN PUTRA",importance:5,sound:"default",vibration:true});await MatanLocalNotifications.schedule({notifications:fresh.map((x,i)=>({id:920000+i,title:x.title,body:x.msg,channelId:"matan-alerts-v2",schedule:{at:new Date(Date.now()+1200+i*800)},sound:localStorage.getItem(nsK())==="off"?undefined:"default"}))})}}}catch(e){console.warn("Sinkronisasi notifikasi:",e)}}
+async function syncNotifications(){try{const items=notifs(),ids=items.map(x=>x.id),old=LSg(nSeenK(),null);if(old===null){LSs(nSeenK(),ids);return}const fresh=items.filter(x=>!old.includes(x.id));if(!fresh.length)return;LSs(nSeenK(),[...old,...fresh.map(x=>x.id)]);notifSound();if(window.MatanLocalNotifications){const p=await MatanLocalNotifications.checkPermissions();if(p.display==="granted"){await MatanLocalNotifications.createChannel({id:"matan-alerts-v2",name:"Notifikasi MATAN PUTRA",description:"Pemberitahuan aplikasi MATAN PUTRA",importance:5,sound:"default",vibration:true});await MatanLocalNotifications.schedule({notifications:fresh.map((x,i)=>({id:920000+i,title:x.title,body:x.msg,channelId:"matan-alerts-v2",smallIcon:"ic_stat_matan",schedule:{at:new Date(Date.now()+1200+i*800)},sound:localStorage.getItem(nsK())==="off"?undefined:"default"}))})}}}catch(e){console.warn("Sinkronisasi notifikasi:",e)}}
 R.notif=async v=>{const l=notifs(),active=localStorage.getItem(nrOnK())==="on";v.innerHTML=`<div class="page">${hdr("notif","",`<div class="row"><button class="btn s" id="nr">${t("markRead")}</button><button class="btn d s" id="nclear">${t("notifDeleteAll")}</button></div>`)}
  <div class="card"><h3 style="margin:.1rem 0 .4rem">${t("notifSoundTitle")}</h3><p class="muted sm">${t("notifSoundDesc")}</p>
  <div class="row"><button class="btn s" id="nsoundon">${t("notifEnableSound")}</button><button class="btn s" id="ntest">${t("notifTestSound")}</button></div>
