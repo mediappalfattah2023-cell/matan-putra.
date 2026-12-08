@@ -294,6 +294,12 @@ noRpt:"Belum ada periode yang selesai. Periode pertama: 1–14 Desember 2026.|No
 addSch:"Tambah/ubah jadwal (Admin)|Add/edit schedule (Admin)|إضافة/تعديل جدول (مسؤول)|Tambah utawa owahi jadwal (Admin)",
 role:"Peran|Role|الدور|Kalungguhan"
 });
+Object.assign(D,{
+libur:"LIBUR|HOLIDAY|عطلة|Prei",
+channelName:"Notifikasi MATAN PUTRA|MATAN PUTRA notifications|إشعارات ماتان بوترا|Kabar MATAN PUTRA",
+channelDesc:"Pemberitahuan aplikasi MATAN PUTRA|MATAN PUTRA app notifications|إشعارات تطبيق ماتان بوترا|Kabar saka aplikasi MATAN PUTRA",
+roleAdmin:"Admin|Admin|المسؤول|Admin",roleOfficer:"Pengurus|Officer|المشرف|Pengurus"
+});
 const t=k=>{const v=D[k];return v?(v.split("|")[LI]||v.split("|")[0]):k};
 const DAYS=["mon","tue","wed","thu","fri","sat","sun"],dn=n=>t(DAYS[(Number(n)||1)-1]);
 const ST={present:"present",absent:"absent",permission:"permission",sick:"sick"};
@@ -409,7 +415,7 @@ R.prof=async v=>{const sp=LSg(setK(),{}),nm=sp.name||U.display_name||"U",ph=loca
 const nK=()=>"matan_notifications_v2:"+pid(),ndK=()=>"matan_notifications_deleted_v1:"+pid(),nsK=()=>"matan_notifications_sound_v1:"+pid();
 function notifs(){const rd=new Set(LSg(nK(),[])),del=new Set(LSg(ndK(),[])),l=[{id:"w",title:t("welN"),msg:t("welM")}];periods().forEach(p=>l.push({id:"r"+p.id,title:t("rptN"),msg:fd(p.start)+" – "+fd(p.end)}));return l.filter(x=>!del.has(x.id)).map(x=>({...x,read:rd.has(x.id)}))}
 function notifBadge(){const n=U?notifs().filter(x=>!x.read).length:0,b=$("#nb");b.textContent=n;b.classList.toggle("hide",!n)}
-async function notifPermission(){try{if(window.MatanLocalNotifications){let p=await MatanLocalNotifications.checkPermissions();if(p.display!=="granted")p=await MatanLocalNotifications.requestPermissions();if(p.display==="granted"){await MatanLocalNotifications.createChannel({id:"matan-alerts-v2",name:"Notifikasi MATAN PUTRA",description:"Pemberitahuan aplikasi MATAN PUTRA",importance:5,sound:"default",vibration:true});return true}return false}if("Notification" in window){let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();return p==="granted"}return false}catch(e){console.warn("Izin notifikasi:",e);return false}}
+async function notifPermission(){try{if(window.MatanLocalNotifications){let p=await MatanLocalNotifications.checkPermissions();if(p.display!=="granted")p=await MatanLocalNotifications.requestPermissions();if(p.display==="granted"){await MatanLocalNotifications.createChannel({id:"matan-alerts-v2",name:t("channelName"),description:t("channelDesc"),importance:5,sound:"default",vibration:true});return true}return false}if("Notification" in window){let p=Notification.permission;if(p==="default")p=await Notification.requestPermission();return p==="granted"}return false}catch(e){console.warn("Izin notifikasi:",e);return false}}
 const nrK=()=>"matan_android_reminder_ids_v1:"+pid(),nrOnK=()=>"matan_android_reminders_on_v1:"+pid();
 async function scheduleActivityReminders(){
  if(!window.MatanLocalNotifications){toast(t("reminderNeedApp"));return}
@@ -463,7 +469,7 @@ R.sett=async v=>{v.innerHTML=`<div class="page">${hdr("sett",t("prefD"))}<div cl
  ${isA()?`<h2>${t("officers")}</h2><form class="card grid2" id="uf"><label class="f">${t("name")}<input id="un" required maxlength="80"></label><label class="f">${t("user")}<input id="uu" required minlength="3" maxlength="40" pattern="[a-zA-Z0-9._-]+"></label><label class="f full">${t("pass")} (≥10)<input id="up" type="password" required minlength="10" autocomplete="new-password"></label><div class="full row"><button class="btn">${t("create")}</button><span class="sm" id="um"></span></div></form><div class="card tw"><table><thead><tr><th>${t("name")}</th><th>${t("user")}</th><th>${t("role")}</th><th>${t("status")}</th><th>${t("actions")}</th></tr></thead><tbody id="ub"><tr><td colspan="5" class="muted">${t("loading")}</td></tr></tbody></table></div>`:""}</div>`;
  $("#pfz").onchange=e=>{pref.font=e.target.value;applyPref()};$("#plg").onchange=e=>setLang(LANGS.indexOf(e.target.value));
  if(isA()){loadUsers();$("#uf").onsubmit=async e=>{e.preventDefault();try{const d=await api("/users",{method:"POST",body:JSON.stringify({username:$("#uu").value.trim().toLowerCase(),display_name:$("#un").value.trim(),password:$("#up").value,role:"pengurus"})});$("#um").textContent=d.pesan||t("saved");e.target.reset();loadUsers()}catch(x){$("#um").textContent=t("fail")+": "+x.message}}}};
-async function loadUsers(){try{const d=await api("/users");$("#ub").innerHTML=(d.users||[]).map(u=>`<tr><td><b>${E(u.display_name)}</b></td><td>${E(u.username)}</td><td>${u.role==="admin"?"Admin":"Pengurus"}</td><td>${u.active===1?t("active"):"✕"}</td><td>${u.role==="pengurus"?`<button class="btn ${u.active===1?"d":""}" onclick="blk(${+u.id},${u.active===1})">${u.active===1?t("block"):t("unblock")}</button>`:"—"}</td></tr>`).join("")}catch(e){$("#ub").innerHTML=`<tr><td colspan="5">${E(e.message)}</td></tr>`}}
+async function loadUsers(){try{const d=await api("/users");$("#ub").innerHTML=(d.users||[]).map(u=>`<tr><td><b>${E(u.display_name)}</b></td><td>${E(u.username)}</td><td>${t(u.role==="admin"?"roleAdmin":"roleOfficer")}</td><td>${u.active===1?t("active"):"✕"}</td><td>${u.role==="pengurus"?`<button class="btn ${u.active===1?"d":""}" onclick="blk(${+u.id},${u.active===1})">${u.active===1?t("block"):t("unblock")}</button>`:"—"}</td></tr>`).join("")}catch(e){$("#ub").innerHTML=`<tr><td colspan="5">${E(e.message)}</td></tr>`}}
 async function blk(id,a){if(!confirm(t("confirmBlock")))return;try{const d=await api("/users/"+id+"/status",{method:"POST",body:JSON.stringify({active:!a})});toast(d.pesan||t("saved"));loadUsers()}catch(e){toast(e.message)}}
 /* ===== Info ===== */
 R.info=async v=>{const admin=isA(),sp=LSg(setK(),{}),nm=sp.name||U.display_name||"U",ph=localStorage.getItem(photoK()),ro=t(admin?"adminRole":"officerRole");v.innerHTML=`<div class="page">${hdr("info","")}
