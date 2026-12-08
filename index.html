@@ -597,7 +597,7 @@ async function aiSend(m){const i=$("#ai_in");bubble("user",m);i.value="";i.style
 $("#ai_in").oninput=e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,88)+"px"};
 $("#af").onsubmit=e=>{e.preventDefault();const m=$("#ai_in").value.trim();if(m)aiSend(m)};
 /* Tombol Kembali Android (Capacitor) */
-(async()=>{const a=window.MatanNativeApp;if(!window.Capacitor?.isNativePlatform?.()||!a?.addListener)return;try{await a.addListener("backButton",async()=>{if(!$("#isheet").classList.contains("hide")){$("#isheet").classList.add("hide");return}if(!$("#ai").classList.contains("hide")){aiOpen(false);return}const s=document.querySelector(".sheet");if(s){s.remove();return}if(navIndex>0||page!=="home"){goBack();return}try{await a.minimizeApp()}catch{}})}catch{}})();
+(async()=>{const a=window.MatanNativeApp;if(!a?.addListener)return;try{await a.addListener("backButton",async()=>{if(!$("#isheet").classList.contains("hide")){$("#isheet").classList.add("hide");return}if(!$("#ai").classList.contains("hide")){aiOpen(false);return}const s=document.querySelector(".sheet");if(s){s.remove();return}if(navIndex>0||page!=="home"){goBack();return}try{await a.minimizeApp()}catch{}})}catch(e){console.warn("Listener navigasi Android:",e)}})();
 applyPref();fxSync();installMonthlyNotifAction();restore().catch(e=>{console.error("Pemulihan sesi:",e);$("#login").classList.remove("hide");$("#le").textContent=e.message||t("fail")}).finally(()=>setTimeout(()=>$("#ld").classList.add("x"),250));
 </script>
 </body>
