@@ -2,63 +2,42 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // Deterministic date/time answers from the server, never model guesses.
-    if (request.method === "POST" && ["/api/ai/chat", "/ai/chat"].includes(url.pathname)) {
+    // Server-side proxy for Tahlil & Doa, avoiding browser CORS issues.
+    if (url.pathname === "/quran-data/tahlil" && request.method === "GET") {
       try {
-        const body = await request.clone().json();
-        const message = String(body?.message || "").toLocaleLowerCase("id-ID");
-        const asksDate = message.includes("tanggal berapa") || message.includes("tanggal sekarang") || message.includes("sekarang tanggal") || message.includes("hari apa");
-        const asksTime = message.includes("jam berapa") || message.includes("pukul berapa") || message.includes("sekarang jam") || message.includes("waktu sekarang");
-        if (asksDate || asksTime) {
-          const parts = Object.fromEntries(new Intl.DateTimeFormat("id-ID", {
-            timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long",
-            year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-          }).formatToParts(new Date()).map(x => [x.type, x.value]));
-          const dateText = parts.weekday + ", " + parts.day + " " + parts.month + " " + parts.year;
-          const timeText = parts.hour + ":" + parts.minute + " WIB";
-          const reply = asksDate && asksTime ? "Sekarang " + dateText + ", pukul " + timeText + "." :
-            asksDate ? "Hari ini " + dateText + "." : "Sekarang pukul " + timeText + ".";
-          return Response.json({ status: "ok", reply, pending: null }, {
-            headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
-          });
-        }
-      } catch {}
-    }
+        let upstream = await fetch("https://equran.id/api/doa?grup=tahlil", {
+          headers: { "Accept": "application/json" }
+        });
+        let payload = await upstream.json();
+        let rows = Array.isArray(payload?.data) ? payload.data :
+          Array.isArray(payload?.data?.data) ? payload.data.data : [];
 
-    // Tahlil & Doa proxy. Accept both public paths and normalize EQuran response.
-    if (["/quran-data/tahlil", "/api/quran-data/tahlil"].includes(url.pathname) && request.method === "GET") {
-      try {
-        const parseRows = payload => Array.isArray(payload?.data) ? payload.data :
-          Array.isArray(payload?.data?.data) ? payload.data.data : Array.isArray(payload) ? payload : [];
-        let upstream = await fetch("https://equran.id/api/doa?grup=tahlil", { headers: { "Accept": "application/json" } });
-        let payload = await upstream.json().catch(() => ({}));
-        let rows = parseRows(payload);
+        // Some API records use different group labels; retrieve the full list
+        // and filter the Tahlil collection by group/tag when needed.
         if (!upstream.ok || !rows.length) {
-          upstream = await fetch("https://equran.id/api/doa", { headers: { "Accept": "application/json" } });
-          payload = await upstream.json().catch(() => ({}));
-          rows = parseRows(payload).filter(item => {
-            const group = String(item.grup || item.group || item.kategori || "").toLocaleLowerCase("id-ID");
-            const tags = Array.isArray(item.tag) ? item.tag.map(t => typeof t === "string" ? t : String(t?.nama || t?.name || "")).join(" ").toLocaleLowerCase("id-ID") : String(item.tag || "").toLocaleLowerCase("id-ID");
-            const name = String(item.nama || item.name || item.judul || "").toLocaleLowerCase("id-ID");
-            return group.includes("tahlil") || tags.includes("tahlil") || name.includes("tahlil");
+          upstream = await fetch("https://equran.id/api/doa", {
+            headers: { "Accept": "application/json" }
+          });
+          payload = await upstream.json();
+          const all = Array.isArray(payload?.data) ? payload.data :
+            Array.isArray(payload?.data?.data) ? payload.data.data : [];
+          rows = all.filter(item => {
+            const group = String(item.grup || item.group || item.kategori || "").toLowerCase();
+            const tags = Array.isArray(item.tag) ? item.tag.map(t =>
+              typeof t === "string" ? t : String(t?.nama || t?.name || "")
+            ).join(" ").toLowerCase() : String(item.tag || "").toLowerCase();
+            return group.includes("tahlil") || tags.includes("tahlil");
           });
         }
-        rows = rows.map(item => ({
-          ...item, nama: item.nama || item.name || item.judul || "Bacaan Tahlil",
-          ar: item.ar || item.arabic || item.teksArab || "",
-          tr: item.tr || item.latin || item.teksLatin || "",
-          idn: item.idn || item.arti || item.terjemah || item.translation || ""
-        })).filter(item => item.ar || item.idn);
-        if (!rows.length) return Response.json({ status: "error", message: "Data Tahlil belum tersedia dari EQuran.id." }, {
-          status: 502, headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
-        });
+
+        if (!upstream.ok && !rows.length) {
+          return Response.json({ status: "error", message: "Sumber doa tidak merespons." }, { status: 502 });
+        }
         return Response.json({ status: "success", data: rows }, {
-          headers: { "Cache-Control": "public, max-age=900", "Access-Control-Allow-Origin": "*" }
+          headers: { "Cache-Control": "public, max-age=900" }
         });
-      } catch {
-        return Response.json({ status: "error", message: "Sumber Tahlil sedang tidak dapat dihubungi." }, {
-          status: 502, headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" }
-        });
+      } catch (error) {
+        return Response.json({ status: "error", message: "Gagal mengambil data Tahlil & Doa." }, { status: 502 });
       }
     }
 
