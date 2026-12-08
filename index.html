@@ -66,13 +66,13 @@ nav.bn button:active{transform:scale(.97)}
 .sheet button.m:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:5.5rem;z-index:50;background:var(--text);color:var(--bg);padding:.6rem 1rem;border-radius:2rem;font-size:.78rem;font-weight:600;max-width:90vw}
 .fab{position:fixed;inset-inline-end:1rem;bottom:6rem;z-index:7;width:3.3rem;height:3.3rem;border:0;border-radius:50%;background:linear-gradient(145deg,var(--ac),color-mix(in srgb,var(--ac) 55%,#000));color:var(--ink);font-size:1.4rem;box-shadow:0 8px 24px #0006}
-#ai{position:fixed;inset-inline:.5rem;top:auto;bottom:calc(4.35rem + env(safe-area-inset-bottom,0));height:min(76dvh,42rem);max-height:calc(100dvh - 5.2rem - env(safe-area-inset-top,0));z-index:31;background:var(--bg);border:1px solid var(--line);border-radius:1.25rem;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 48px #0008;animation:up .25s both;max-width:46rem;margin-inline:auto}
+#ai{position:fixed;inset-inline:.5rem;top:auto;bottom:calc(4.35rem + env(safe-area-inset-bottom,0));height:min(76dvh,42rem);max-height:calc(100dvh - 5.2rem - env(safe-area-inset-top,0));z-index:31;background:var(--bg);border:1px solid var(--line);border-radius:1.25rem;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 16px 48px #0008;animation:up .25s both;max-width:46rem;margin-inline:auto}#ai{min-height:0;overscroll-behavior:contain;touch-action:pan-y}
 #ai .ah{display:flex;align-items:center;justify-content:space-between;padding:.5rem .8rem;background:var(--deep);touch-action:pan-y;user-select:none;position:relative}
 .gr{position:absolute;top:.3rem;left:50%;width:2rem;height:.22rem;border-radius:1rem;background:var(--muted);opacity:.5;transform:translateX(-50%)}
 .am{position:absolute;top:2.6rem;inset-inline-end:.6rem;width:15rem;background:var(--bg);border:1px solid var(--line);border-radius:.9rem;padding:.4rem;z-index:5;box-shadow:0 12px 30px #0008}
 .am small{display:block;padding:.4rem .6rem;color:var(--muted);font-size:.68rem}
 .am button{width:100%;text-align:start;border:0;background:transparent;padding:.6rem;border-radius:.6rem;font-size:.78rem;font-weight:600}.am button:hover{background:color-mix(in srgb,var(--ac) 10%,transparent)}
-#am{flex:1;overflow:auto;padding:.7rem;display:flex;flex-direction:column;gap:.5rem;background-size:cover;background-position:center}
+#am{flex:1 1 0%;min-height:0;height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:.7rem;display:flex;flex-direction:column;gap:.5rem;background-size:cover;background-position:center}
 .bb{max-width:92%;padding:.55rem .8rem;border-radius:1rem;font-size:.78rem;white-space:pre-wrap;overflow-wrap:anywhere}
 .bb.a{align-self:flex-start;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-end-start-radius:.3rem}
 .bb.u{align-self:flex-end;background:var(--ac);color:var(--ink);border-end-end-radius:.3rem}
