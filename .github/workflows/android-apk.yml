@@ -8,6 +8,7 @@ on:
       - "brand-mark.svg"
       - "brand-icon.svg"
       - "ai-default-wallpaper.svg"
+      - "ai-default-wallpaper-light.svg"
       - "generate-android-icons.mjs"
       - "index.html"
       - "native-notifications.js"
