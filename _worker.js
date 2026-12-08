@@ -3,7 +3,7 @@ export default {
     const url = new URL(request.url);
 
     // Server-side proxy for Tahlil & Doa, avoiding browser CORS issues.
-    if (url.pathname === "/quran-data/tahlil" && request.method === "GET") {
+    if ((url.pathname === "/quran-data/tahlil" || url.pathname === "/api/quran-data/tahlil") && request.method === "GET") {
       try {
         let upstream = await fetch("https://equran.id/api/doa?grup=tahlil", {
           headers: { "Accept": "application/json" }
