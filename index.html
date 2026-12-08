@@ -337,7 +337,7 @@ const toast=m=>{const e=document.createElement("div");e.className="toast";e.text
 let offlineDataUsed=false;
 const API_CACHE="matan-putra-api-cache-v1";
 const apiCacheKey=p=>(localStorage.getItem("matan_user_id")||"session")+"|"+p;
-async function apiCacheRead(p){try{const c=await caches.open(API_CACHE),r=await c.match(new Request(location.origin+"/__matan_cache__/"+encodeURIComponent(apiCacheKey(p))));return r?await r.json():null}catch{return null}}
+async function apiCacheRead(p){try{const c=await caches.open(API_CACHE),u=location.origin+"/__matan_cache__/"+encodeURIComponent(apiCacheKey(p));let r=await c.match(new Request(u));if(!r&&p==="/me")r=await c.match(new Request(location.origin+"/__matan_cache__/"+encodeURIComponent("session|/me")));return r?await r.json():null}catch{return null}}
 async function apiCacheWrite(p,d){try{const c=await caches.open(API_CACHE),u=location.origin+"/__matan_cache__/"+encodeURIComponent(apiCacheKey(p));await c.put(new Request(u),new Response(JSON.stringify(d),{headers:{"Content-Type":"application/json"}}))}catch(e){console.warn("Cache data offline:",e)}}
 async function api(p,o={}){const method=String(o.method||"GET").toUpperCase(),read=method==="GET",h={"Content-Type":"application/json",...(o.headers||{})};if(tok)h.Authorization="Bearer "+tok;
  if(!read&&!navigator.onLine)throw new Error("Koneksi internet diperlukan untuk menambah, mengubah, menghapus, atau menyimpan data.");
