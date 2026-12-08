@@ -414,7 +414,7 @@ function periods(){
   for(const [start,end] of spans){if(start>end||start>today)continue;const complete=end<today||(end===today&&now.getHours()>=22);if(complete)o.push({id:start+"_"+end,start,end,i:n++})}
   month.setUTCMonth(month.getUTCMonth()+1);
  }
- return o.reverse();
+ const merged=[...ARCHIVED_REPORTS,...o.reverse()];return Array.from(new Map(merged.map(p=>[p.id,p])).values());
 }
 const fd=i=>new Date(i+"T00:00:00Z").toLocaleDateString(["id-ID","en-US","ar-SA","jv-ID"][LI],{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
 R.reports=async v=>{const cfg=await api("/reports");if(typeof cfg.mulai==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(cfg.mulai))RS=cfg.mulai;const archived=await api("/reports/archives");ARCHIVED_REPORTS=(archived.arsip||[]).map(x=>({id:x.mulai+"_"+x.sampai,start:x.mulai,end:x.sampai,i:"Arsip"}));const hid=LSg("matan_hidden_reports_v1",[]),ps=periods().filter(p=>!hid.includes(p.id));
