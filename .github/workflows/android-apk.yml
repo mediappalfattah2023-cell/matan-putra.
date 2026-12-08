@@ -57,7 +57,7 @@ jobs:
               "android.permission.VIBRATE",
           ]
           missing = [name for name in permissions if f'name="{name}"' not in xml]
-          block = "".join(f'    <uses-permission android:name="{name}" />\\n' for name in missing)
+          block = "".join(f'    <uses-permission android:name="{name}" />\n' for name in missing)
           if block:
               xml = xml.replace("<application", block + "    <application", 1)
               p.write_text(xml)
