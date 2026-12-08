@@ -556,22 +556,39 @@ R.quran=async v=>{
     const data=json.data||json;
     entries=(data.ayat||[]).map(x=>({number:x.nomorAyat,arabic:x.teksArab,translation:x.teksIndonesia}));
    }else{
-    let res=await fetch("https://equran.id/api/doa?grup=tahlil",{headers:{"Accept":"application/json"}});
-    let json=res.ok?await res.json():null;
-    let data=Array.isArray(json?.data)?json.data:[];
-    if(!res.ok||!data.length){
-     res=await fetch("https://equran.id/api/doa",{headers:{"Accept":"application/json"}});
-     if(!res.ok)throw new Error("Sumber bacaan Tahlil tidak merespons ("+res.status+").");
-     json=await res.json();
-     const all=Array.isArray(json?.data)?json.data:[];
-     data=all.filter(x=>{
-      const group=String(x.grup||x.group||x.kategori||"").toLowerCase();
-      const rawTags=x.tag||x.tags||[];
-      const tags=(Array.isArray(rawTags)?rawTags:[rawTags]).map(t=>typeof t==="string"?t:String(t?.nama||t?.name||"")).join(" ").toLowerCase();
-      return group.includes("tahlil")||tags.includes("tahlil");
-     });
+    const urls=[
+     "https://equran.id/api/doa?tag=tahlil",
+     "https://equran.id/api/doa?grup=tahlil",
+     "https://equran.id/api/doa"
+    ];
+    let all=[];
+    let lastStatus=0;
+    for(const url of urls){
+     const res=await fetch(url,{headers:{"Accept":"application/json"}});
+     lastStatus=res.status;
+     if(!res.ok)continue;
+     const json=await res.json();
+     const rows=Array.isArray(json?.data)?json.data:Array.isArray(json)?json:[];
+     if(!rows.length)continue;
+     all=rows;
+     if(url.includes("?tag=")||url.includes("?grup="))break;
     }
-    entries=data.map((x,i)=>({number:i+1,name:x.nama||x.judul||x.name||("Bacaan "+(i+1)),arabic:x.ar||x.arabic||x.teksArab||"",translation:x.idn||x.arti||x.terjemah||x.translation||""})).filter(x=>x.arabic||x.translation);
+    if(!all.length)throw new Error("Sumber bacaan Tahlil tidak mengirim data (HTTP "+lastStatus+").");
+    const hasTahlil=x=>{
+     const rawTags=x.tags||x.tag||[];
+     const tags=(Array.isArray(rawTags)?rawTags:[rawTags]).map(t=>typeof t==="string"?t:String(t?.name||t?.nama||"")).join(" ");
+     const fields=[x.grup,x.group,x.kategori,x.name,x.nama,x.judul,tags].join(" ").toLowerCase();
+     return fields.includes("tahlil");
+    };
+    let data=all.filter(hasTahlil);
+    if(!data.length&&all.length<20)data=all;
+    entries=data.map((x,i)=>({
+     number:i+1,
+     name:x.name||x.nama||x.judul||("Bacaan "+(i+1)),
+     arabic:x.ar||x.arabic||x.teksArab||"",
+     translation:x.idn||x.indonesian||x.arti||x.terjemah||x.translation||"",
+     latin:x.tr||x.latin||x.teksLatin||""
+    })).filter(x=>x.arabic||x.translation);
    }
    if(current!==loadNo)return;
    if(!entries.length)throw new Error("Bacaan belum tersedia dari sumber. Silakan coba lagi.");
