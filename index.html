@@ -453,7 +453,7 @@ $("#qcamera").onclick=async()=>{const vid=$("#qvideo");if(qiblaStream){qiblaStre
 /* Perhitungan waktu salat: parameter LFNU Indonesia (Subuh -20°, Isya -18°, Dhuha 4,5°, Asar Syafi'i, tanpa ihtiyath default). */
 function prayerTz(lon){if(lon>=127.5)return 9;if(lon>=112.5)return 8;if(lon>=94.5)return 7;return -new Date().getTimezoneOffset()/60}
 function calcPrayerTimes(lat,lon,elev,date,tz){
-const rad=Math.PI/180,day=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000+2440587.5,n=day-2451545+.0008,J=n-lon/360,M=(357.5291+.98560028*J)*rad,C=(1.9148*Math.sin(M)+.0200*Math.sin(2*M)+.0003*Math.sin(3*M))*rad,lam=M+C+Math.PI+102.9372*rad,Jtrans=2451545+J+.0053*Math.sin(M)-.0069*Math.sin(2*lam),dec=Math.asin(Math.sin(lam)*Math.sin(23.4397*rad)),noon=(Jtrans-day)*1440+tz*60,phi=lat*rad;
+const rad=Math.PI/180,day=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate())/86400000+2440587.5,n=Math.round(day-2451545+lon/360-.0009),J=n-lon/360+.0009,M=(357.5291+.98560028*J)*rad,C=(1.9148*Math.sin(M)+.0200*Math.sin(2*M)+.0003*Math.sin(3*M))*rad,lam=M+C+Math.PI+102.9372*rad,Jtrans=2451545+J+.0053*Math.sin(M)-.0069*Math.sin(2*lam),dec=Math.asin(Math.sin(lam)*Math.sin(23.4397*rad)),noon=(Jtrans-day)*1440+tz*60,phi=lat*rad;
 const ha=alt=>{const c=(Math.sin(alt*rad)-Math.sin(phi)*Math.sin(dec))/(Math.cos(phi)*Math.cos(dec));return Math.acos(Math.max(-1,Math.min(1,c)))/rad*4};
 const riseAlt=-(.833+.0347*Math.sqrt(Math.max(0,elev))),sunrise=noon-ha(riseAlt),sunset=noon+ha(riseAlt),fajr=noon-ha(-20),isha=noon+ha(-18),dhuha=noon-ha(4.5),asrAlt=Math.atan(1/(1+Math.tan(Math.abs(phi-dec))))/rad,asr=noon+ha(asrAlt);
 const fmt=x=>{x=((Math.ceil(x)+1440*4)%1440);return String(Math.floor(x/60)).padStart(2,"0")+":"+String(x%60).padStart(2,"0")};
