@@ -1619,8 +1619,8 @@ async function runScheduledMaintenance(event,env) {
   const monthStart=String(year)+"-"+String(month+1).padStart(2,"0")+"-01";
   const monthEnd=new Date(Date.UTC(year,month+1,0)).toISOString().slice(0,10);
   const prefix=String(year)+"-"+String(month+1).padStart(2,"0")+"-";
-  if(hour===22&&day===15)await archiveReportPeriod(env,monthStart,prefix+"15");
-  if(hour===22&&day===new Date(Date.UTC(year,month+1,0)).getUTCDate())await archiveReportPeriod(env,prefix+"16",monthEnd);
+  if(hour===21&&day===15)await archiveReportPeriod(env,monthStart,prefix+"15");
+  if(hour===21&&day===new Date(Date.UTC(year,month+1,0)).getUTCDate())await archiveReportPeriod(env,prefix+"16",monthEnd);
   if(hour===1&&day===1){
     const prev=new Date(Date.UTC(year,month-1,1)),py=prev.getUTCFullYear(),pm=prev.getUTCMonth()+1;
     const pp=String(py)+"-"+String(pm).padStart(2,"0")+"-",prevStart=pp+"01",prevMid=pp+"15",prevSecond=pp+"16",prevEnd=new Date(Date.UTC(py,pm,0)).toISOString().slice(0,10);
