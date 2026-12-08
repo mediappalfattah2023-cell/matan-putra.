@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 2400" width="1080" height="2400">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="85%"><stop offset="0" stop-color="#0b1f19"/><stop offset="1" stop-color="#040b09"/></radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="45%" r="75%"><stop offset="0.35" stop-color="#040b09" stop-opacity="0"/><stop offset="1" stop-color="#040b09" stop-opacity="0.85"/></radialGradient>
+    <g id="star"><rect x="-28" y="-28" width="56" height="56"/><rect x="-28" y="-28" width="56" height="56" transform="rotate(45)"/><circle r="9"/></g>
+    <pattern id="geo" x="0" y="0" width="120" height="120" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#2f7a64" stroke-width="1.2" stroke-linejoin="round" opacity="0.22">
+        <use xlink:href="#star" x="60" y="60"/><use xlink:href="#star" x="0" y="0"/><use xlink:href="#star" x="120" y="0"/><use xlink:href="#star" x="0" y="120"/><use xlink:href="#star" x="120" y="120"/>
+        <rect x="-9" y="-9" width="18" height="18" transform="translate(60 0) rotate(45)"/><rect x="-9" y="-9" width="18" height="18" transform="translate(0 60) rotate(45)"/><rect x="-9" y="-9" width="18" height="18" transform="translate(120 60) rotate(45)"/><rect x="-9" y="-9" width="18" height="18" transform="translate(60 120) rotate(45)"/>
+      </g>
+    </pattern>
+  </defs>
+  <rect width="1080" height="2400" fill="url(#bg)"/><rect width="1080" height="2400" fill="url(#geo)"/><rect width="1080" height="2400" fill="url(#vignette)"/>
+</svg>
