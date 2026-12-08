@@ -1299,7 +1299,7 @@ async function handle(request, env) {
       // and verifies every row before reporting success.
       for (const entry of entries) {
         await env.DB.prepare("INSERT INTO attendance (student_id,activity_id,attendance_date,status,recorded_by,note) VALUES (?,?,?,?,?,NULL) ON CONFLICT(student_id,activity_id,attendance_date) DO UPDATE SET status='absent',recorded_by=excluded.recorded_by,note=NULL")
-          .bind(Number(entry.student_id),batchActivityId,batchDate,user.id).run();
+          .bind(Number(entry.student_id),batchActivityId,batchDate,"absent",user.id).run();
       }
       const saved = await env.DB.prepare("SELECT COUNT(*) AS total FROM attendance WHERE activity_id=? AND attendance_date=? AND status='absent' AND student_id IN ("+entries.map(()=>"?").join(",")+")")
         .bind(batchActivityId,batchDate,...entries.map(x=>Number(x.student_id))).first();
