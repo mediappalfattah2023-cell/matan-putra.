@@ -207,7 +207,7 @@ infoSchedules:"Jadwal, poin, dan laporan|Schedules, points, and reports|الجد
 infoSecurityTitle:"Keamanan|Security|الأمان|Keamanan",
 infoAssistant:"Asisten AI|AI Assistant|مساعد الذكاء الاصطناعي|Asisten AI",
 infoHomeTitle:"Beranda|Home|الرئيسية|Ngarep",
-infoRole:"Info AI untuk Admin|AI information for Admin|معلومات المساعد للمسؤول|Info AI kanggo Admin",
+infoRoleAdmin:"Info AI untuk Admin|AI information for Admin|معلومات المساعد للمسؤول|Info AI kanggo Admin",infoRoleOfficer:"Info AI untuk Pengurus|AI information for Officers|معلومات المساعد للمشرفين|Info AI kanggo Pengurus",
 notifSoundTitle:"Suara notifikasi|Notification sound|صوت الإشعارات|Swara notifikasi",
 notifSoundDesc:"Pengingat Android dapat berbunyi 5 menit sebelum kegiatan, termasuk ketika aplikasi ditutup. Aktifkan izin notifikasi pada perangkat.|Android reminders can sound 5 minutes before an activity, even when the app is closed. Enable notifications on your device.|يمكن أن تصدر تذكيرات أندرويد قبل النشاط بخمس دقائق، حتى عند إغلاق التطبيق. فعّل الإشعارات على جهازك.|Pangeling Android bisa muni 5 menit sadurunge kegiatan, kalebu nalika aplikasi ditutup. Aktifake idin notifikasi ing piranti.",
 notifEnableSound:"Aktifkan suara|Enable sound|تفعيل الصوت|Aktifake swara",
@@ -373,11 +373,11 @@ async function notifTest(){const ok=await notifPermission();if(!ok){toast("Izin 
 function notifSound(){if(localStorage.getItem(nsK())==="off")return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.exponentialRampToValueAtTime(.08,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.22);o.start();o.stop(c.currentTime+.24);o.onended=()=>c.close()}catch{}}
 const nSeenK=()=>"matan_notifications_seen_v1:"+pid();
 async function syncNotifications(){try{const items=notifs(),ids=items.map(x=>x.id),old=LSg(nSeenK(),null);if(old===null){LSs(nSeenK(),ids);return}const fresh=items.filter(x=>!old.includes(x.id));if(!fresh.length)return;LSs(nSeenK(),[...old,...fresh.map(x=>x.id)]);notifSound();if(window.MatanLocalNotifications){const p=await MatanLocalNotifications.checkPermissions();if(p.display==="granted"){await MatanLocalNotifications.createChannel({id:"matan-alerts-v2",name:"Notifikasi MATAN PUTRA",description:"Pemberitahuan aplikasi MATAN PUTRA",importance:5,sound:"default",vibration:true});await MatanLocalNotifications.schedule({notifications:fresh.map((x,i)=>({id:920000+i,title:x.title,body:x.msg,channelId:"matan-alerts-v2",schedule:{at:new Date(Date.now()+1200+i*800)},sound:localStorage.getItem(nsK())==="off"?undefined:"default"}))})}}}catch(e){console.warn("Sinkronisasi notifikasi:",e)}}
-R.notif=async v=>{const l=notifs(),active=localStorage.getItem(nrOnK())==="on";v.innerHTML=`<div class="page">${hdr("notif","",`<div class="row"><button class="btn s" id="nr">${t("markRead")}</button><button class="btn d s" id="nclear">Hapus semua</button></div>`)}
- <div class="card"><h3 style="margin:.1rem 0 .4rem">Suara notifikasi</h3><p class="muted sm">Pengingat Android dapat berbunyi 5 menit sebelum kegiatan, termasuk ketika aplikasi ditutup. Aktifkan izin notifikasi pada perangkat.</p>
+R.notif=async v=>{const l=notifs(),active=localStorage.getItem(nrOnK())==="on";v.innerHTML=`<div class="page">${hdr("notif","",`<div class="row"><button class="btn s" id="nr">${t("markRead")}</button><button class="btn d s" id="nclear">${t("notifDeleteAll")}</button></div>`)}
+ <div class="card"><h3 style="margin:.1rem 0 .4rem">${t("notifSoundTitle")}</h3><p class="muted sm">${t("notifSoundDesc")}</p>
  <div class="row"><button class="btn s" id="nsoundon">${t("notifEnableSound")}</button><button class="btn s" id="ntest">${t("notifTestSound")}</button></div>
  <label class="row" style="margin-top:.7rem;font-size:.78rem"><input id="nsound" type="checkbox" ${localStorage.getItem(nsK())==="off"?"":"checked"} style="width:1.2rem;height:1.2rem"> ${t("notifSoundOn")}</label>
- <div style="margin-top:1rem"><button class="btn" id="nremind">${t("notifEnableAndroid")}</button><p class="muted sm" id="nrstatus" style="margin:.6rem 0 0">${active?"Pengingat Android sebelumnya diaktifkan. Tekan tombol untuk memperbarui jadwal 8 hari ke depan.":"Pengingat Android belum diaktifkan pada perangkat ini."}</p></div>
+ <div style="margin-top:1rem"><button class="btn" id="nremind">${t("notifEnableAndroid")}</button><p class="muted sm" id="nrstatus" style="margin:.6rem 0 0">${active?t("notifPrevOn"):t("notifPrevOff")}</p></div>
  <p class="muted sm" style="margin:.8rem 0 0"><b>${t("notifAbout")}</b><br>${t("notifDesc")}</p></div>
  ${l.map(x=>`<div class="card row sp" style="border-inline-start:3px solid ${x.read?"var(--line)":"var(--ac)"}"><div style="min-width:0;flex:1"><b>${E(x.title)}</b><div class="muted">${E(x.msg)}</div></div><button class="btn d s" data-del="${E(x.id)}">${t("notifDeleted")}</button></div>`).join("")||`<div class="card muted">${t("notifNoItems")}</div>`}</div>`;
  $("#nr").onclick=()=>{LSs(nK(),[...new Set([...LSg(nK(),[]),...l.map(x=>x.id)])]);render()};
@@ -405,7 +405,7 @@ R.info=async v=>{const admin=isA(),sp=LSg(setK(),{}),nm=sp.name||U.display_name|
 <div class="card"><h3>${t("infoSchedules")}</h3><p>${t("infoSchedule")}</p></div>
 <div class="card"><h3>${t("infoAssistant")}</h3><p>${t("infoAI")}</p></div>
 <div class="card"><h3>${t("infoSecurityTitle")}</h3><p>${t("infoSecurity")}</p></div>
-<div class="card"><h3>${admin?"Info AI untuk Admin": "Info AI untuk Pengurus"}</h3><p>${t(admin?"aiAdmin":"aiOff")}</p></div></div>`};
+<div class="card"><h3>${t(admin?"infoRoleAdmin":"infoRoleOfficer")}</h3><p>${t(admin?"aiAdmin":"aiOff")}</p></div></div>`};
 
 /* ===== Ai Matan Putra ===== */
 let aiH=[],aiT=[],aiS=0;const TTL=14*864e5,aiK=()=>"matan_ai_chat_"+pid();
