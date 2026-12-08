@@ -500,7 +500,7 @@ addEventListener("popstate",e=>showPage(e.state?.matanPage||location.hash.slice(
    const menu=$("moreMenu");
    if(menu&&!menu.hidden){closeMoreMenu();return}
    const aiPanel=$("aiPanel");
-   if(aiPanel&&!aiPanel.hidden){aiPanel.hidden=true;$("aiFab").hidden=false;return}
+   if(aiPanel&&!aiPanel.hidden){aiToggle(false);return}
    const openDialog=document.querySelector("dialog[open]");
    if(openDialog){openDialog.close();return}
    const activePage=document.querySelector(".page.active")?.id||"dashboard";
