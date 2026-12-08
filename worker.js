@@ -1420,6 +1420,34 @@ async function handle(request, env) {
     return json({ status: "ok", pesan: "Akun berhasil dibuat." }, 201);
   }
 
+  const accountPath = path.split('/');
+  const accountId = Number(accountPath[2]);
+  if (request.method === 'POST' && accountPath[1] === 'users' && Number.isInteger(accountId) && accountId > 0 && accountPath[3] === 'update') {
+    if (role !== 'admin') return json({status:'error',pesan:'Hanya Admin yang dapat mengedit akun.'},403);
+    let body; try { body=await request.json(); } catch { return json({status:'error',pesan:'JSON tidak valid.'},400); }
+    const target=await env.DB.prepare('SELECT id,auth_subject,role,deleted_at FROM app_users WHERE id=?').bind(accountId).first();
+    if (!target || target.deleted_at) return json({status:'error',pesan:'Akun tidak ditemukan.'},404);
+    if (target.role !== 'pengurus') return json({status:'error',pesan:'Akun Admin utama tidak dapat diedit dari menu ini.'},403);
+    const username=String(body.username||'').trim().toLowerCase(), displayName=String(body.display_name||'').trim(), password=String(body.password||'');
+    if (!/^[a-z0-9._-]{3,40}$/.test(username) || !displayName || displayName.length>80 || (password && (password.length<10 || password.length>200))) return json({status:'error',pesan:'Nama wajib diisi, username 3–40 karakter, dan kata sandi baru minimal 10 karakter.'},400);
+    const duplicate=await env.DB.prepare('SELECT id FROM app_users WHERE lower(auth_subject)=lower(?) AND id<>? AND deleted_at IS NULL').bind(username,accountId).first();
+    if (duplicate) return json({status:'error',pesan:'Username sudah digunakan.'},409);
+    if (password) { const hash=await hashPassword(password); await env.DB.prepare('UPDATE app_users SET auth_subject=?,display_name=?,password_hash=?,session_version=session_version+1 WHERE id=? AND role=?').bind(username,displayName,hash,accountId,'pengurus').run(); }
+    else await env.DB.prepare('UPDATE app_users SET auth_subject=?,display_name=?,session_version=session_version+1 WHERE id=? AND role=?').bind(username,displayName,accountId,'pengurus').run();
+    try { await audit(env,user.id,'user.update',{id:accountId,username,password_changed:!!password}); } catch(error) { console.error('Audit user.update gagal:',error); }
+    return json({status:'ok',pesan:password?'Username, nama, dan kata sandi berhasil diubah. Pengguna harus masuk kembali.':'Username dan nama berhasil diubah. Pengguna harus masuk kembali.'});
+  }
+  if (request.method === 'POST' && accountPath[1] === 'users' && Number.isInteger(accountId) && accountId > 0 && accountPath[3] === 'delete') {
+    if (role !== 'admin') return json({status:'error',pesan:'Hanya Admin yang dapat menghapus akun.'},403);
+    const target=await env.DB.prepare('SELECT id,auth_subject,role,deleted_at FROM app_users WHERE id=?').bind(accountId).first();
+    if (!target || target.deleted_at) return json({status:'error',pesan:'Akun tidak ditemukan.'},404);
+    if (target.role !== 'pengurus') return json({status:'error',pesan:'Akun Admin utama tidak dapat dihapus.'},403);
+    const deletedAt=new Date().toISOString();
+    await env.DB.prepare('UPDATE app_users SET auth_subject=?,display_name=?,active=0,deleted_at=?,session_version=session_version+1 WHERE id=?').bind('deleted_'+accountId+'_'+Date.now(),'Akun dihapus',deletedAt,accountId).run();
+    try { await audit(env,user.id,'user.delete',{id:accountId,username:target.auth_subject}); } catch(error) { console.error('Audit user.delete gagal:',error); }
+    return json({status:'ok',pesan:'Akun berhasil dihapus. Riwayat absensi dan audit tetap tersimpan.'});
+  }
+
   if (request.method === "POST" && /^\/users\/\d+\/status$/.test(path)) {
     if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin utama yang dapat memblokir akun." }, 403);
     let body;
@@ -1429,7 +1457,7 @@ async function handle(request, env) {
     const target = await env.DB.prepare("SELECT id, auth_subject, role FROM app_users WHERE id = ?").bind(targetId).first();
     if (!target) return json({ status: "error", pesan: "Akun tidak ditemukan." }, 404);
     if (target.role !== "pengurus") return json({ status: "error", pesan: "Akun Admin utama tidak dapat diblokir dari menu ini." }, 403);
-    await env.DB.prepare("UPDATE app_users SET active = ? WHERE id = ? AND role = 'pengurus'").bind(body.active ? 1 : 0, targetId).run();
+    await env.DB.prepare("UPDATE app_users SET active = ?, session_version=session_version+1 WHERE id = ? AND role = ?").bind(body.active ? 1 : 0, targetId, "pengurus").run();
     try { await audit(env, user.id, body.active ? "user.unblock" : "user.block", { username: target.auth_subject }); }
     catch (error) { console.error("Audit status akun gagal:", error); }
     return json({ status: "ok", pesan: body.active ? "Blokir akun berhasil dibuka." : "Akun berhasil diblokir." });
@@ -1438,7 +1466,7 @@ async function handle(request, env) {
   if (request.method === "GET" && path === "/users") {
     if (role !== "admin") return json({ status: "error", pesan: "Hanya Admin yang dapat melihat daftar akun." }, 403);
     const result = await env.DB.prepare(
-      "SELECT id, auth_subject AS username, display_name, role, active FROM app_users ORDER BY display_name"
+      "SELECT id, auth_subject AS username, display_name, role, active FROM app_users WHERE deleted_at IS NULL ORDER BY display_name"
     ).all();
     return json({ status: "ok", users: result.results });
   }
