@@ -178,7 +178,7 @@ nav.bn button{transition:background .25s,color .25s,transform .2s}nav.bn button.
 
 <script>
 const API="https://matan-putra-api.mediappalfattah2023.workers.dev";
-const $=s=>document.querySelector(s),$=s=>[...document.querySelectorAll(s)];
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const E=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const LSg=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const LSs=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -319,8 +319,8 @@ const ST={present:"present",absent:"absent",permission:"permission",sick:"sick"}
 const jd=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta"}).format(new Date());
 const toast=m=>{const e=document.createElement("div");e.className="toast";e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2800)};
 async function api(p,o={}){const h={"Content-Type":"application/json",...(o.headers||{})};if(tok)h.Authorization="Bearer "+tok;
- const r=await fetch(API+p,{...o,headers:h}),raw=await r.text();let d;try{d=JSON.parse(raw)}catch{throw new Error("Server bukan JSON (HTTP "+r.status+")")}
- if(!r.ok){let msg=d.pesan||"HTTP "+r.status;if(LI!==0&&tok){try{const tr=await fetch(API+"/ui/translate",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({language:LANGS[LI],items:[msg]})});const td=await tr.json();if(tr.ok&&td.status==="ok"&&td.translations?.[0])msg=td.translations[0]}catch{}}throw new Error(msg)}return d}
+ const r=await fetch(API+p,{...o,headers:h}),raw=await r.text();let d;try{d=JSON.parse(raw)}catch{const e=new Error("Server bukan JSON (HTTP "+r.status+")");e.status=r.status;throw e}
+ if(!r.ok){let msg=d.pesan||"HTTP "+r.status;if(LI!==0&&tok){try{const tr=await fetch(API+"/ui/translate",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({language:LANGS[LI],items:[msg]})});const td=await tr.json();if(tr.ok&&td.status==="ok"&&td.translations?.[0])msg=td.translations[0]}catch{}}const e=new Error(msg);e.status=r.status;throw e}return d}
 const isA=()=>U&&U.role==="admin",pid=()=>String(U?(U.id??U.username):"x");
 
 /* ===== tema, font, bahasa ===== */
@@ -336,7 +336,7 @@ function fxLoop(){cx.clearRect(0,0,innerWidth,innerHeight);for(const p of P){p.x
 function fxSync(){cancelAnimationFrame(raf);cx.clearRect(0,0,cv.width,cv.height);const on=fxOn();cv.style.display=on?"block":"none";if(on){fxInit();fxLoop()}}
 addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(fxSync,250)});document.addEventListener("visibilitychange",fxSync);
 let AC=null;async function chime(){try{const C=window.AudioContext||window.webkitAudioContext;AC=AC||new C();if(AC.state!=="running")await AC.resume();const s=AC.currentTime+.04;[{t:0,f:1046.5,d:.22,g:.1},{t:.16,f:1568,d:.34,g:.08}].forEach(n=>{const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.value=n.f;g.gain.setValueAtTime(.0001,s+n.t);g.gain.exponentialRampToValueAtTime(n.g,s+n.t+.018);g.gain.exponentialRampToValueAtTime(.0001,s+n.t+n.d);o.connect(g);g.connect(AC.destination);o.start(s+n.t);o.stop(s+n.t+n.d+.02)})}catch{}}
-function applyPref(){document.title=t("appTitle");document.documentElement.style.fontSize={small:14,medium:16,large:18}[pref.font]+"px";document.documentElement.lang=LANGS[LI];document.documentElement.dir=LANGS[LI]==="ar"?"rtl":"ltr";LSs("matan_app_preferences_v1",pref);$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$("#ai_in").placeholder=t("aiPh");$("#fab").setAttribute("aria-label",t("aiLabel"));$("#af button").setAttribute("aria-label",t("send"));$("header .hr button:nth-child(1)").setAttribute("aria-label",t("theme"));$("header .hr button:nth-child(2)").setAttribute("aria-label",t("notif"));$("header .hr button:nth-child(3)").setAttribute("aria-label",t("menu"));$("#lang0").innerHTML=LANGS.map((c,i)=>`<button class="btn ${i===LI?"":"s"}" type="button" onclick="setLang(${i})">${LN[i]}</button>`).join("")}
+function applyPref(){document.title=t("appTitle");document.documentElement.style.fontSize={small:14,medium:16,large:18}[pref.font]+"px";document.documentElement.lang=LANGS[LI];document.documentElement.dir=LANGS[LI]==="ar"?"rtl":"ltr";LSs("matan_app_preferences_v1",pref);$$("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));$("#ai_in").placeholder=t("aiPh");$("#fab").setAttribute("aria-label",t("aiLabel"));$("#af button").setAttribute("aria-label",t("send"));$("header .hr button:nth-child(1)").setAttribute("aria-label",t("theme"));$("header .hr button:nth-child(2)").setAttribute("aria-label",t("notif"));$("header .hr button:nth-child(3)").setAttribute("aria-label",t("menu"));$("#lang0").innerHTML=LANGS.map((c,i)=>`<button class="btn ${i===LI?"":"s"}" type="button" onclick="setLang(${i})">${LN[i]}</button>`).join("")}
 function setLang(i){LI=i;pref.language=LANGS[i];UI_TRANSLATIONS=UI_TRANSLATION_CACHE[LANGS[i]]||{};applyPref();if(U){buildNav();aiLoad();renderChips();render();loadUiTranslations();if(localStorage.getItem(nrOnK())==="on")scheduleActivityReminders()}}
 /* ===== login ===== */
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#le").textContent="";try{const d=await api("/login",{method:"POST",body:JSON.stringify({username:$("#lu").value,password:$("#lp").value})});tok=d.token;localStorage.setItem("matan_token",tok);enter(d.user)}catch(x){$("#le").textContent=x.message}};
@@ -344,7 +344,7 @@ $("#tsu").onclick=()=>{$("#sf").classList.toggle("hide");$("#lf").classList.togg
 $("#sf").onsubmit=async e=>{e.preventDefault();try{const r=await fetch(API+"/setup",{method:"POST",headers:{"Content-Type":"application/json","X-Bootstrap-Secret":$("#ss").value},body:JSON.stringify({display_name:$("#sn").value,username:$("#su").value,password:$("#sp").value})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.pesan||t("setupFailed"));$("#lu").value=$("#su").value;$("#tsu").click();$("#le").textContent=t("saved")}catch(x){$("#le").textContent=x.message}};
 function enter(u){U=u;$("#login").classList.add("hide");$("#app").classList.remove("hide");UI_TRANSLATIONS=UI_TRANSLATION_CACHE[LANGS[LI]]||{};buildNav();aiLoad();renderChips();go(location.hash.slice(1)||"home",true);syncNotifications();if(localStorage.getItem(nrOnK())==="on")scheduleActivityReminders();loadUiTranslations()}
 function logout(){localStorage.removeItem("matan_token");tok="";U=null;$("#app").classList.add("hide");$("#ai").classList.add("hide");$("#login").classList.remove("hide")}
-async function restore(){if(tok){try{const d=await api("/me");enter(d.user);return}catch{localStorage.removeItem("matan_token");tok=""}}$("#login").classList.remove("hide")}
+async function restore(){if(tok){try{const d=await api("/me");enter(d.user);return}catch(e){if(e.status===401||e.status===403){localStorage.removeItem("matan_token");tok=""}else{$("#login").classList.remove("hide");$("#le").textContent=e.message||t("fail");return}}}$("#login").classList.remove("hide")}
 /* ===== navigasi ===== */
 let page="home";
 const PAGES=()=>[["home","⌂"],["students","♙"],["att","☑"],["sched","▤"],["monitoring","◈"],["points","◇"],["reports","▥"],...(isA()?[["audit","≡"]]:[]),["prof","☺"],["sett","⚙"],["notif","🔔"],["info","ⓘ"]];
@@ -352,7 +352,7 @@ function buildNav(){const m=[["home","⌂"],["att","☑"],["monitoring","◈"],[
 function menu(){const s=document.createElement("div");s.className="sheet";s.onclick=e=>{if(e.target===s)s.remove()};s.innerHTML="<div>"+PAGES().filter(([k])=>!["points","reports"].includes(k)).map(([k,i])=>`<button class="m" data-g="${k}"><span style="width:1.4rem;text-align:center">${i}</span>${t(k)}</button>`).join("")+`<button class="m" data-g="_out" style="color:var(--bad)"><span style="width:1.4rem;text-align:center">↪</span>${t("logout")}</button></div>`;s.onclick=e=>{const b=e.target.closest("[data-g]");if(b){s.remove();b.dataset.g==="_out"?logout():go(b.dataset.g)}else if(e.target===s)s.remove()};document.body.appendChild(s)}
 function go(p,silent){if(!PAGES().some(x=>x[0]===p))p="home";page=p;if(!silent)try{history.pushState({p},"","#"+p)}catch{}render();scrollTo(0,0)}
 addEventListener("popstate",e=>{if(U){page=e.state?.p||location.hash.slice(1)||"home";render()}});
-async function render(){$("#pt").textContent=t(page);$("#bn button[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===page||(b.dataset.p==="monitoring"&&["points","reports"].includes(page))));const v=$("#view");v.innerHTML=`<div class="muted">${t("loading")}</div>`;try{await R[page](v)}catch(e){v.innerHTML=`<div class="card muted">${E(e.message)}</div>`}notifBadge()}
+async function render(){$("#pt").textContent=t(page);$$("#bn button[data-p]").forEach(b=>b.classList.toggle("on",b.dataset.p===page||(b.dataset.p==="monitoring"&&["points","reports"].includes(page))));const v=$("#view");v.innerHTML=`<div class="muted">${t("loading")}</div>`;try{await R[page](v)}catch(e){v.innerHTML=`<div class="card muted">${E(e.message)}</div>`}notifBadge()}
 const hdr=(k,d,x="")=>`<div class="row sp"><div><h2>${t(k)}</h2>${d?`<p class="sub">${d}</p>`:""}</div>${x}</div>`;
 const R={};
 /* ===== Beranda ===== */
@@ -505,7 +505,7 @@ function aiSave(){try{if(!aiS)aiS=Date.now();localStorage.setItem(aiK(),JSON.str
 function aiLoad(){aiH=[];aiT=[];aiS=0;$("#am").innerHTML="";let s=LSg(aiK(),null);if(s&&Date.now()-Number(s.createdAt||s.updatedAt||0)>=TTL){localStorage.removeItem(aiK());s=null}
  if(s&&Array.isArray(s.messages)){aiS=+s.createdAt||Date.now();aiT=s.messages.filter(x=>x&&typeof x.content==="string").slice(-300);aiH=(s.history||[]).slice(-16);aiT.forEach(x=>bubble(x.role,x.content,false))}
  if(!aiT.length)bubble("assistant",t("aiHi"),false);aiWall()}
-function renderChips(){$("#chips").innerHTML=["c1","c2","c3"].map(k=>`<button type="button">${t(k)}</button>`).join("");$("#chips button").forEach(b=>b.onclick=()=>aiSend(b.textContent))}
+function renderChips(){$("#chips").innerHTML=["c1","c2","c3"].map(k=>`<button type="button">${t(k)}</button>`).join("");$$("#chips button").forEach(b=>b.onclick=()=>aiSend(b.textContent))}
 const wK=()=>"matan_ai_wallpaper_"+pid();
 function aiWall(){let d="";try{d=localStorage.getItem(wK())||""}catch{}$("#am").style.backgroundImage=d?`linear-gradient(var(--scrim),var(--scrim)),url("${d}")`:"none"}
 function aiOpen(o){$("#ai").classList.toggle("hide",!o);$("#fab").classList.toggle("hide",o);$("#amenu").classList.add("hide");if(o){aiWall();setTimeout(()=>$("#ai_in").focus(),60)}}
@@ -529,7 +529,7 @@ $("#ai_in").oninput=e=>{e.target.style.height="auto";e.target.style.height=Math.
 $("#af").onsubmit=e=>{e.preventDefault();const m=$("#ai_in").value.trim();if(m)aiSend(m)};
 /* Tombol Kembali Android (Capacitor) */
 (async()=>{const a=window.MatanNativeApp;if(!window.Capacitor?.isNativePlatform?.()||!a?.addListener)return;try{await a.addListener("backButton",async()=>{if(!$("#isheet").classList.contains("hide")){$("#isheet").classList.add("hide");return}if(!$("#ai").classList.contains("hide")){aiOpen(false);return}const s=document.querySelector(".sheet");if(s){s.remove();return}if(page!=="home")go("home");else try{await a.minimizeApp()}catch{}})}catch{}})();
-applyPref();fxSync();restore();setTimeout(()=>$("#ld").classList.add("x"),500);
+applyPref();fxSync();restore().catch(e=>{console.error("Pemulihan sesi:",e);$("#login").classList.remove("hide");$("#le").textContent=e.message||t("fail")}).finally(()=>setTimeout(()=>$("#ld").classList.add("x"),250));
 </script>
 </body>
 </html>
