@@ -1072,9 +1072,11 @@ async function handle(request, env) {
           else if (!an || activities.results.length !== 1) parsed.reply = "Nama kegiatan belum cocok atau masih ambigu. Sebutkan nama kegiatan persis seperti di Jadwal Kegiatan.";
           else if (missing.length) parsed.reply = "Nama berikut belum cocok dengan daftar santri aktif: "+missing.join(", ")+". Periksa ejaan atau nama lengkapnya.";
           else {
-            const entries = names.map(n=>{const st=byName.get(n.toLocaleLowerCase("id-ID"));return {student_id:st.id,student_name:st.name,status:"absent",note:null};});
-            pending = {operation:"batch_attendance_partial",activity_id:activities.results[0].id,activity_name:activities.results[0].name,attendance_date:date,entries};
-            parsed.reply = "Saya menyiapkan pencatatan tidak hadir untuk "+entries.length+" santri. Santri lain tidak akan diubah. Periksa konfirmasi sebelum menyimpan.";
+            const absentSet = new Set(names.map(n=>n.toLocaleLowerCase("id-ID")));
+            const entries = students.results.map(st=>({student_id:st.id,student_name:st.name,status:absentSet.has(st.name.toLocaleLowerCase("id-ID"))?"absent":"present",note:null}));
+            pending = {operation:"batch_attendance",activity_id:activities.results[0].id,activity_name:activities.results[0].name,attendance_date:date,entries};
+            const absentCount = entries.filter(x=>x.status==="absent").length;
+            parsed.reply = "Saya menyiapkan rekap lengkap untuk "+entries.length+" santri: "+(entries.length-absentCount)+" hadir dan "+absentCount+" tidak hadir. Periksa seluruh rincian sebelum menyimpan.";
           }
         } else if (operation === "batch_attendance") {
           const names = Array.isArray(a.absent_student_names) ? [...new Set(a.absent_student_names.map(x=>String(x||"").trim()).filter(Boolean))] : [];
