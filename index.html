@@ -369,10 +369,10 @@ async function render(){$("#pt").textContent=t(page);$$("#bn button[data-p]").fo
 const hdr=(k,d,x="")=>`<div class="row sp"><div><h2>${t(k)}</h2>${d?`<p class="sub">${d}</p>`:""}</div>${x}</div>`;
 const R={};
 /* ===== Beranda ===== */
-R.home=async v=>{const [st,ac,at,pt]=await Promise.all([api("/students"),api("/activities"),api("/attendance?date="+jd()),api("/points").catch(()=>({poin:[]}))]);
+R.home=async v=>{const now=new Date(),localParts=new Intl.DateTimeFormat("en-CA",{timeZone:APP_TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(now);const [yy,mm,dd]=localParts.split("-").map(Number);const localMidnightUtc=Date.UTC(yy,mm-1,dd);const localClock=new Intl.DateTimeFormat("en-GB",{timeZone:APP_TZ,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(now);const [hh,mi]=localClock.split(":").map(Number);const operationalDate=new Date(localMidnightUtc+(hh<4? -86400000:0));const dashboardDate=operationalDate.toISOString().slice(0,10);const [st,ac,at,pt]=await Promise.all([api("/students"),api("/activities"),api("/attendance?date="+dashboardDate),api("/points").catch(()=>({poin:[]}))]);
  const rows=at.absensi||[],c={present:0,absent:0,permission:0,sick:0};rows.forEach(x=>{if(x.status in c)c[x.status]++});const n=rows.length,sj=ac.jadwal||[];
  const act=st.santri.filter(s=>Number(s.aktif)===1||s.aktif===true).length,ids=new Set(sj.map(x=>x.id)),pp=(pt.poin||[]).reduce((a,x)=>a+Number(x.poin||0),0);
- const dow=({Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7})[new Intl.DateTimeFormat("en-US",{timeZone:APP_TZ,weekday:"short"}).format(new Date())];
+ const dow= new Date(dashboardDate+"T12:00:00Z").getUTCDay()||7;
  const td=sj.filter(x=>Number(x.hari_nomor)===dow).sort((a,b)=>String(a.mulai).localeCompare(String(b.mulai)));
  const todayActivityCount=new Set(td.map(x=>x.id)).size;
  const expected=Math.max(act*todayActivityCount,rows.length),recorded=rows.length,unrecorded=Math.max(0,expected-recorded),attendancePct=expected?Math.round(c.present/expected*100):0;
