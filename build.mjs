@@ -13,7 +13,12 @@ await build({
 });
 const path = "www/index.html";
 let html = await readFile(path, "utf8");
-const marker = '<script>\n// Sembunyikan tombol unduh saat halaman berjalan di dalam aplikasi Android Capacitor.';
-if (!html.includes(marker)) throw new Error("Titik sisip bridge MATAN tidak ditemukan.");
-html = html.replace(marker, '<script src="native-notifications.js"></script>\n' + marker);
+const bridgeTag = '<script src="native-notifications.js"></script>';
+if (!html.includes(bridgeTag)) {
+  const headClose = html.indexOf("</head>");
+  if (headClose < 0 || html.indexOf("</head>", headClose + 7) >= 0) {
+    throw new Error("Penutup </head> tidak ditemukan atau jumlahnya tidak sesuai.");
+  }
+  html = html.slice(0, headClose) + bridgeTag + "\n" + html.slice(headClose);
+}
 await writeFile(path, html);
