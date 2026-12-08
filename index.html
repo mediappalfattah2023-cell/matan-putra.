@@ -137,6 +137,22 @@ nav.bn button{transition:background .25s,color .25s,transform .2s}nav.bn button.
 <body>
 <div id="bg" aria-hidden="true"><canvas id="fx"></canvas></div>
 <div class="ld" id="ld" aria-label="Memuat aplikasi"><div class="loader-mark"><img src="./brand-icon.svg" alt="Logo MATAN PUTRA"></div></div>
+<script>
+/* Watchdog terpisah: tetap bekerja meski skrip aplikasi utama gagal dijalankan. */
+setTimeout(function(){
+ const splash=document.getElementById("ld");
+ const app=document.getElementById("app");
+ const login=document.getElementById("login");
+ if(splash&&!splash.classList.contains("x")){
+   if(app&&app.classList.contains("hide")&&login){
+     login.classList.remove("hide");
+     const error=document.getElementById("le");
+     if(error) error.textContent="Aplikasi gagal dimuat. Silakan muat ulang halaman.";
+   }
+   splash.classList.add("x");
+ }
+},10000);
+</script>
 
 <section id="login" class="hide">
  <div class="lc">
@@ -342,8 +358,7 @@ async function apiCacheWrite(p,d){try{const c=await caches.open(API_CACHE),u=loc
 async function api(p,o={}){const method=String(o.method||"GET").toUpperCase(),read=method==="GET",h={"Content-Type":"application/json",...(o.headers||{})};if(tok)h.Authorization="Bearer "+tok;
  if(!read&&!navigator.onLine)throw new Error("Koneksi internet diperlukan untuk menambah, mengubah, menghapus, atau menyimpan data.");
  if(read&&!navigator.onLine){const saved=await apiCacheRead(p);if(saved){offlineDataUsed=true;return saved}throw new Error("Data ini belum tersimpan di perangkat. Hubungkan internet lalu buka halaman ini sekali.");}
- let r;const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);try{r=await fetch(API+p,{...o,headers:h,signal:ctl.signal})}catch(networkError){if(read){const saved=await apiCacheRead(p);if(saved){offlineDataUsed=true;return saved}}throw new Error(read?(networkError.name==="AbortError"?"Server terlalu lama merespons. Silakan coba masuk kembali.":"Tidak dapat terhubung. Belum ada salinan data halaman ini di perangkat."):"Koneksi internet diperlukan untuk menyimpan perubahan.")}finally{clearTimeout(timer)}
- const raw=await r.text();let d;try{d=JSON.parse(raw)}catch{const e=new Error("Server bukan JSON (HTTP "+r.status+")");e.status=r.status;throw e}
+ let r,raw;const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),9000);try{r=await fetch(API+p,{...o,headers:h,signal:ctl.signal});raw=await r.text()}catch(networkError){if(read){const saved=await apiCacheRead(p);if(saved){offlineDataUsed=true;return saved}}throw new Error(read?(networkError.name==="AbortError"?"Server terlalu lama merespons. Silakan coba masuk kembali.":"Tidak dapat terhubung. Belum ada salinan data halaman ini di perangkat."):"Koneksi internet diperlukan untuk menyimpan perubahan.")}finally{clearTimeout(timer)}let d;try{d=JSON.parse(raw)}catch{const e=new Error("Server bukan JSON (HTTP "+r.status+")");e.status=r.status;throw e}
  if(!r.ok){let msg=d.pesan||"HTTP "+r.status;if(LI!==0&&tok){try{const tr=await fetch(API+"/ui/translate",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+tok},body:JSON.stringify({language:LANGS[LI],items:[msg]})});const td=await tr.json();if(tr.ok&&td.status==="ok"&&td.translations?.[0])msg=td.translations[0]}catch{}}const e=new Error(msg);e.status=r.status;throw e}
  if(read)await apiCacheWrite(p,d);return d}
 const isA=()=>U&&U.role==="admin",pid=()=>String(U?(U.id??U.username):"x");
