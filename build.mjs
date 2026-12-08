@@ -4,6 +4,7 @@ import { build } from "esbuild";
 await mkdir("www", { recursive: true });
 await copyFile("index.html", "www/index.html");
 await copyFile("brand-mark.svg", "www/brand-mark.svg");
+await copyFile("sw.js", "www/sw.js");
 await copyFile("brand-icon.svg", "www/brand-icon.svg");
 await copyFile("ai-default-wallpaper.svg", "www/ai-default-wallpaper.svg");
 await copyFile("ai-default-wallpaper-light.svg", "www/ai-default-wallpaper-light.svg");
