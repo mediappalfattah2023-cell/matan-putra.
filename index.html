@@ -115,7 +115,7 @@ tbody tr{transition:background .2s}tbody tr:hover{background:color-mix(in srgb,v
 [data-theme=light] .bt-matan{--a:#13261d;--b:#13805a}
 [data-theme=light] .bt-putra{--a:#946f26;--b:#e0b24a}
 .brand-tag{margin-top:10px;padding-left:.42em;font-size:12px;font-weight:600;letter-spacing:.42em;text-transform:uppercase;color:color-mix(in srgb,var(--text) 72%,transparent)}
-@keyframes titleShine{0%{background-position:100% 0}55%,100%{background-position:0 0}}
+@keyframes titleShine{0%,100%{background-position:100% 0}55%{background-position:0 0}}
 /* tombol Masuk */
 .login-card #loginForm button.primary{position:relative;overflow:hidden}
 .login-card #loginForm button.primary:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);pointer-events:none;animation:btnSweep 2.8s ease-in-out infinite!important}
@@ -673,7 +673,22 @@ async function downloadReport(id){
  try{
   const d=await api("/reports?start="+encodeURIComponent(p.start)+"&end="+encodeURIComponent(p.end));
   const w=window.open("","_blank");if(!w)throw new Error("Popup diblokir. Izinkan pop-up untuk Matan Putra lalu coba lagi.");
-  const css="<style>@page{size:A4 landscape;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#202820;margin:0}h1{text-align:center;font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 8px}.sub{text-align:center;color:#555;margin:0 0 16px}.summary{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin:12px 0 16px;padding:9px 12px;background:#f1f5f2;border:1px solid #d5dfd8}table{border-collapse:collapse;width:100%;font-size:10px;margin-bottom:14px}th,td{border:1px solid #aab6ae;padding:6px 7px;text-align:center}th{background:#e7eee9}td:nth-child(2),th:nth-child(2){text-align:left}tfoot td{font-weight:700;background:#f1f5f2}.sign{display:flex;justify-content:space-between;margin:28px 25px 0;text-align:center;break-inside:avoid}.sign div{width:220px}.sign .space{height:52px}.muted{color:#59665e;font-size:9px;margin-top:12px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}</style>";
+  const css="<style>@page{size:A4 landscape;margin:14mm}*{box-sizing:border-box}body{font:11px Arial,sans-serif;color:#202820;margin:0}h1{text-align:center;font-size:19px;margin:0 0 4px}h2{font-size:14px;margin:18px 0 8px}.sub{text-align:center;color:#555;margin:0 0 16px}.summary{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;margin:12px 0 16px;padding:9px 12px;background:#f1f5f2;border:1px solid #d5dfd8}table{border-collapse:collapse;width:100%;font-size:10px;margin-bottom:14px}th,td{border:1px solid #aab6ae;padding:6px 7px;text-align:center}th{background:#e7eee9}td:nth-child(2),th:nth-child(2){text-align:left}tfoot td{font-weight:700;background:#f1f5f2}.sign{display:flex;justify-content:space-between;margin:28px 25px 0;text-align:center;break-inside:avoid}.sign div{width:220px}.sign .space{height:52px}.muted{color:#59665e;font-size:9px;margin-top:12px}@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+/* MATAN PUTRA — penyempurnaan panel AI dan layar pemuatan */
+.ld .logo{width:68px;height:68px;margin:0 auto 10px;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--gold) 12%,transparent));animation:loaderLogoShimmer 4.8s ease-in-out infinite}
+@keyframes loaderLogoShimmer{0%,100%{filter:brightness(1) drop-shadow(0 0 4px color-mix(in srgb,var(--gold) 10%,transparent))}50%{filter:brightness(1.08) drop-shadow(0 0 11px color-mix(in srgb,var(--gold) 24%,transparent))}}
+.ai-head{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ai-messages{background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:local}
+@media(max-width:700px){
+ .ai-panel{left:6px;right:6px;bottom:max(8px,env(safe-area-inset-bottom,0px));width:auto;height:min(94dvh,calc(100dvh - 16px - env(safe-area-inset-bottom,0px)));max-height:none;border-radius:20px}
+ .ai-messages{padding:13px 13px;gap:9px}
+ .ai-bubble{max-width:94%;font-size:13.5px;line-height:1.5;padding:11px 13px}
+ .ai-head{padding:9px 12px}
+ .ai-compose{padding:9px;gap:7px}
+ .ai-compose textarea{font-size:14px;min-height:48px;padding:11px 13px}
+ .ai-chips{padding-bottom:7px}
+}
+</style>";
   const html="<!doctype html><html lang='id'><head><meta charset='utf-8'><title>Laporan MATAN PUTRA</title>"+css+"</head><body>"+reportSummaryHtml(makeReportSummary(d.laporan||[]),p)+"<script>window.addEventListener('load',()=>window.print(),{once:true})<\/script></body></html>";
   w.document.open();w.document.write(html);w.document.close();
  }catch(e){alert("Laporan gagal dibuat: "+e.message)}
