@@ -301,6 +301,24 @@ async function handleMcp(request, env) {
 
 async function handle(request, env) {
   if (request.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  // Public, read-only source proxy so the app can save the NU Online reading page locally.
+  const sourceUrl = new URL(request.url);
+  if (sourceUrl.pathname.replace(/\/$/, "") === "/quran-source" && request.method === "GET") {
+    const kind = sourceUrl.searchParams.get("type");
+    const paths = { yasin: "/yasin", tahlil: "/tahlil" };
+    if (!paths[kind]) return json({ status: "error", pesan: "Jenis bacaan tidak valid." }, 400);
+    const cache = caches.default;
+    const cacheKey = new Request("https://matan-putra-quran-cache.invalid/" + kind);
+    let cached = await cache.match(cacheKey);
+    if (cached) return new Response(cached.body, { status: cached.status, headers: { "Content-Type": "text/html; charset=utf-8", "Access-Control-Allow-Origin": "*", "Cache-Control": "public, max-age=3600", "X-Content-Source": "Quran NU Online" } });
+    const upstream = await fetch("https://quran.nu.or.id" + paths[kind], { headers: { "User-Agent": "Mozilla/5.0 (compatible; MatanPutra/1.0)" } });
+    if (!upstream.ok) return json({ status: "error", pesan: "Sumber Quran NU Online belum dapat diakses." }, 502);
+    const html = await upstream.text();
+    if (!html || html.length < 1000) return json({ status: "error", pesan: "Halaman bacaan dari sumber belum lengkap." }, 502);
+    const response = new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600", "Access-Control-Allow-Origin": "*", "X-Content-Source": "Quran NU Online" } });
+    await cache.put(cacheKey, response.clone());
+    return response;
+  }
   if (!env.DB) return json({ status: "error", pesan: "Binding database DB belum tersedia." }, 500);
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/$/, "") || "/";
