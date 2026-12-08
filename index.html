@@ -92,10 +92,7 @@ nav.bn button:active{transform:scale(.97)}
 @keyframes bgDrift{from{background-position:0 0,100% 100%}to{background-position:6% 4%,94% 92%}}
 #login,#app{position:relative;z-index:1}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}::view-transition-new(root){z-index:2}
-.ld{flex-direction:column}.ld .brand{animation:brandFloat 3s ease-in-out infinite}
-.ld i{display:block;width:7rem;height:2px;margin:1.2rem auto 0;background:var(--line);overflow:hidden}
-.ld i:after{content:"";display:block;height:100%;width:40%;background:var(--ac);animation:ldbar 1.1s ease-in-out infinite}
-@keyframes ldbar{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.ld{flex-direction:column}.ld .loader-mark{position:relative;width:4.25rem;height:4.25rem;border-radius:1.05rem;overflow:hidden;isolation:isolate;box-shadow:0 8px 28px color-mix(in srgb,var(--ac) 16%,transparent);animation:brandFloat 3.2s ease-in-out infinite}.ld .loader-mark img{display:block;width:100%;height:100%;object-fit:contain}.ld .loader-mark:after{content:"";position:absolute;inset:-35% -65%;z-index:1;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.04) 46%,rgba(255,255,255,.32) 50%,rgba(255,255,255,.06) 54%,transparent 58%);transform:translateX(-85%);animation:logoShimmer 3.2s ease-in-out infinite}@keyframes logoShimmer{0%,18%{transform:translateX(-85%)}72%,100%{transform:translateX(85%)}}
 .brandbox{animation:brandFloat 4.8s ease-in-out infinite}
 @keyframes brandFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 .brand span{background-image:linear-gradient(100deg,var(--a) 0,var(--a) 42%,var(--b) 50%,var(--a) 58%,var(--a) 100%);background-size:250% 100%;background-position:100% 0;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:tShine 3.6s ease-in-out infinite}
@@ -139,7 +136,7 @@ nav.bn button{transition:background .25s,color .25s,transform .2s}nav.bn button.
 </head>
 <body>
 <div id="bg" aria-hidden="true"><canvas id="fx"></canvas></div>
-<div class="ld" id="ld"><div class="brand"><span class="bm">Matan</span> <span class="p">Putra</span></div><i></i></div>
+<div class="ld" id="ld" aria-label="Memuat aplikasi"><div class="loader-mark"><img src="./brand-icon.svg" alt="Logo MATAN PUTRA"></div></div>
 
 <section id="login" class="hide">
  <div class="lc">
