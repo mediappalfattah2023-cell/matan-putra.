@@ -815,7 +815,7 @@ async function handle(request, env) {
     }
     // Pertanyaan rekap/riwayat kehadiran dijawab langsung dari D1, bukan dari tebakan model.
     const asksAttendanceReport = /\b(?:rekap\s+(?:absensi|santri)|riwayat\s+absensi|laporan\s+absensi|catatan\s+absensi|total\s+absensi|berapa\s+(?:kali\s+)?(?:hadir|absen|alpa|izin|sakit)|siapa\s+(?:saja\s+)?(?:yang\s+)?(?:tidak\s+hadir|alpa)|sering\s+(?:alpa|tidak\s+hadir)|tampilkan\s+(?:data\s+)?(?:absensi|kehadiran)|lihat\s+(?:data\s+)?(?:absensi|kehadiran))\b/i.test(message)
-      && /\b(?:santri|siswa|murid|hadir|absen|alpa|izin|sakit|kegiatan|ikut|mengikuti|nama)\b/i.test(message);
+      && /\b(?:santri|siswa|murid|hadir|absen|absensi|kehadiran|alpa|izin|sakit|kegiatan|ikut|mengikuti|nama)\b/i.test(message);
     if (asksAttendanceReport) {
       const allStudents = await env.DB.prepare("SELECT id,name FROM students ORDER BY name").all();
       const allActivities = await env.DB.prepare("SELECT id,name FROM activities ORDER BY name").all();
