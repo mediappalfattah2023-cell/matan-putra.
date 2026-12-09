@@ -664,10 +664,13 @@ async function handle(request, env) {
     const weekdayNumber = ({Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7})[weekdayShort] || 1;
     const timezoneLabel = ({ "Asia/Jakarta":"WIB","Asia/Makassar":"WITA","Asia/Jayapura":"WIT","Asia/Riyadh":"AST" })[timezone];
     // Rekap individual santri: baca rentang tanggal langsung dari D1; rincian ini hanya dikirim lewat AI.
-    if (/(?:\brekap(?:\s+(?:absensi|santri))?\b|\briwayat\s+absensi\b|\brincian\s+absensi\b|\bdetail\s+absensi\b|\blaporan\s+absensi\b|\bcatatan\s+absensi\b|\btotal\s+absensi\b|\bberapa\s+(?:kali\s+)?(?:hadir|alpa|izin|sakit)\b|\bberapa\s+poin\b|\bberapa\s+alpa\b)/i.test(message)) {
+    if (/(?:\brekap\s+(?:absensi|santri)\b|\briwayat\s+absensi\b|\brincian\s+absensi\b|\bdetail\s+absensi\b|\blaporan\s+absensi\b|\bcatatan\s+absensi\b|\btotal\s+absensi\b|\bberapa\s+(?:kali\s+)?(?:hadir|alpa|izin|sakit)\b|\bberapa\s+poin\b|\bberapa\s+alpa\b)/i.test(message)) {
       const roster = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 ORDER BY name").all();
       const normName = v => String(v||"").toLocaleLowerCase("id-ID").normalize("NFKC").replace(/\s+/g," ").trim();
-      const nameMatches = roster.results.filter(st => normName(message).includes(normName(st.name)));
+      const nameMatches = roster.results.filter(st => {
+        const escaped = normName(st.name).replace(/[.*+?^$\x7B\x7D()|[\]\\]/g, "\\const nameMatches = roster.results.filter(st => normName(message).includes(normName(st.name)));").replace(/\s+/g, "\\s+");
+        return new RegExp("(^|[^\\p{L}\\p{N}])" + escaped + "(?=$|[^\\p{L}\\p{N}])", "iu").test(message);
+      });
       if (nameMatches.length > 1) return json({status:"ok",reply:"Ada lebih dari satu nama santri yang cocok. Sebutkan nama lengkap satu santri agar rekapnya tepat.",pending:null});
       if (nameMatches.length === 1) {
         const student = nameMatches[0];
@@ -801,13 +804,16 @@ async function handle(request, env) {
       return json({status:"ok",reply:"Peringkat 10 santri berdasarkan catatan "+kind+scope+" (seluruh riwayat tersimpan):\\n"+lines.join("\\n")+"\\nCatatan: peringkat hanya menghitung absensi yang tercatat; data kosong tidak dihitung.",pending:null});
     }
     // Pertanyaan rekap/riwayat kehadiran dijawab langsung dari D1, bukan dari tebakan model.
-    const asksAttendanceReport = /\b(?:rekap(?:\s+(?:absensi|santri))?|riwayat\s+absensi|laporan\s+absensi|catatan\s+absensi|absensi|kehadiran|berapa\s+(?:kali\s+)?(?:hadir|absen|alpa|izin|sakit)|siapa\s+(?:saja\s+)?(?:yang\s+)?(?:tidak\s+hadir|alpa)|sering\s+(?:alpa|tidak\s+hadir))\b/i.test(message)
+    const asksAttendanceReport = /\b(?:rekap\s+(?:absensi|santri)|riwayat\s+absensi|laporan\s+absensi|catatan\s+absensi|total\s+absensi|berapa\s+(?:kali\s+)?(?:hadir|absen|alpa|izin|sakit)|siapa\s+(?:saja\s+)?(?:yang\s+)?(?:tidak\s+hadir|alpa)|sering\s+(?:alpa|tidak\s+hadir)|tampilkan\s+(?:data\s+)?(?:absensi|kehadiran)|lihat\s+(?:data\s+)?(?:absensi|kehadiran))\b/i.test(message)
       && /\b(?:santri|siswa|murid|hadir|absen|alpa|izin|sakit|kegiatan|ikut|mengikuti|nama)\b/i.test(message);
     if (asksAttendanceReport) {
       const allStudents = await env.DB.prepare("SELECT id,name FROM students ORDER BY name").all();
       const allActivities = await env.DB.prepare("SELECT id,name FROM activities ORDER BY name").all();
       const norm = value => String(value || "").toLocaleLowerCase("id-ID").normalize("NFKC").trim();
-      const studentMatches = allStudents.results.filter(x => norm(message).includes(norm(x.name)));
+      const studentMatches = allStudents.results.filter(x => {
+        const escaped = norm(x.name).replace(/[.*+?^$\x7B\x7D()|[\]\\]/g, "\\const studentMatches = allStudents.results.filter(x => norm(message).includes(norm(x.name)));").replace(/\s+/g, "\\s+");
+        return new RegExp("(^|[^\\p{L}\\p{N}])" + escaped + "(?=$|[^\\p{L}\\p{N}])", "iu").test(message);
+      });
       const activityMatches = allActivities.results.filter(x => norm(message).includes(norm(x.name)));
       if (studentMatches.length > 1) return json({status:"ok",reply:"Nama santri yang disebut masih cocok dengan lebih dari satu data. Sebutkan nama lengkap agar rekapnya tepat.",pending:null});
       if (activityMatches.length > 1) return json({status:"ok",reply:"Nama kegiatan yang disebut masih cocok dengan lebih dari satu kegiatan. Sebutkan nama kegiatan yang lebih lengkap.",pending:null});
@@ -875,7 +881,7 @@ async function handle(request, env) {
       reply += "\\nCatatan: hanya absensi yang benar-benar tersimpan yang dihitung; data kosong tidak dianggap hadir atau alpa.";
       return json({status:"ok",reply,pending:null});
     }
-    const wantsData = /\b(?:data\s+santri|daftar\s+santri|santri\s+(?:aktif|nonaktif)|absen(?:si)?|kehadiran|alpa|poin\s+(?:santri|saya|dia|mereka)|rekap|riwayat\s+absensi|laporan\s+absensi|jadwal\s+(?:kegiatan|sholat|ngaji)|pengaturan\s+(?:aplikasi|sistem)|akun\s+(?:admin|pengurus|pengguna)|statistik\s+absensi|monitoring\s+santri|siapa\s+(?:yang\s+)?(?:tidak\s+hadir|alpa))\b/i.test(message);
+    const wantsData = /\b(?:data\s+santri|daftar\s+santri|santri\s+(?:aktif|nonaktif)|absensi\s+santri|catat\s+absen(?:si)?|rekam\s+absen(?:si)?|input\s+absen(?:si)?|simpan\s+absen(?:si)?|koreksi\s+absen(?:si)?|ubah\s+absen(?:si)?|hapus\s+absen(?:si)?|kehadiran\s+santri|poin\s+(?:santri|saya|dia|mereka)|rekap\s+(?:absensi|santri)|riwayat\s+absensi|laporan\s+absensi|jadwal\s+(?:kegiatan|sholat|ngaji)|pengaturan\s+(?:aplikasi|sistem)|akun\s+(?:admin|pengurus|pengguna)|statistik\s+absensi|monitoring\s+santri|siapa\s+(?:yang\s+)?(?:tidak\s+hadir|alpa))\b|(?:tidak|gak|nggak|enggak|ga)\s+(?:ikut|mengikuti|hadir)\b/i.test(message);
     let context = "";
     if (wantsData) {
       // Ambil hanya data yang relevan dengan pertanyaan agar respons tidak menunggu query yang tidak diperlukan.
@@ -940,7 +946,7 @@ async function handle(request, env) {
     try {
       // GLM-4.7-Flash dapat memakai token untuk proses berpikir internal.
       // Nonaktifkan mode thinking agar jawaban akhir tidak kosong/terpotong dan respons lebih cepat.
-      const modelOptions = { messages, max_completion_tokens: 800, temperature: 0.3, chat_template_kwargs: { enable_thinking: false }, response_format: { type: "json_object" } };
+      const modelOptions = { messages, max_completion_tokens: 1200, temperature: 0.4, chat_template_kwargs: { enable_thinking: false }, response_format: { type: "json_object" } };
       const extractText = (out) => {
         let value = out?.choices?.[0]?.message?.content ?? out?.response ?? out?.output ?? out?.result?.response ?? out?.message?.content ?? out?.text ?? "";
         if (Array.isArray(value)) value = value.map(x => typeof x === "string" ? x : (x?.text || "")).join("");
