@@ -875,7 +875,7 @@ async function handle(request, env) {
       reply += "\\nCatatan: hanya absensi yang benar-benar tersimpan yang dihitung; data kosong tidak dianggap hadir atau alpa.";
       return json({status:"ok",reply,pending:null});
     }
-    const wantsData = /santri|siswa|murid|absen|absensi|hadir|alpa|izin|sakit|kegiatan|jadwal|poin|laporan|rekap|tidak ikut|tidak mengikuti|pengaturan|akun|statistik|monitoring|sering/i.test(message);
+    const wantsData = /\b(?:data\s+santri|daftar\s+santri|santri\s+(?:aktif|nonaktif)|absen(?:si)?|kehadiran|alpa|poin\s+(?:santri|saya|dia|mereka)|rekap|riwayat\s+absensi|laporan\s+absensi|jadwal\s+(?:kegiatan|sholat|ngaji)|pengaturan\s+(?:aplikasi|sistem)|akun\s+(?:admin|pengurus|pengguna)|statistik\s+absensi|monitoring\s+santri|siapa\s+(?:yang\s+)?(?:tidak\s+hadir|alpa))\b/i.test(message);
     let context = "";
     if (wantsData) {
       // Ambil hanya data yang relevan dengan pertanyaan agar respons tidak menunggu query yang tidak diperlukan.
@@ -907,6 +907,7 @@ async function handle(request, env) {
     }
     const system = [
       "Kamu adalah Asisten AI MATAN PUTRA, asisten percakapan dan pengelola aplikasi. Pahami Bahasa Indonesia sehari-hari, variasi ejaan, singkatan, salah ketik ringan, dan maksud yang tersirat dari konteks. Jawab ramah, jelas, teliti, alami, dan langsung ke inti.",
+      "PRIORITAS UTAMA — ASISTEN SERBAGUNA: Kamu bukan bot absensi saja. Jawab semua topik umum secara langsung: curhat, obrolan santai, matematika, sains, sejarah, teknologi, pendidikan, bahasa, penulisan, ide, dan pertanyaan sehari-hari. Jangan mengaitkan topik umum dengan MATAN PUTRA, santri, absensi, atau database jika pengguna tidak meminta kaitan itu. Jangan pernah menampilkan rekap, daftar santri, atau data database hanya karena ada kata yang kebetulan mirip. Panggil konteks database dan buat laporan HANYA jika maksud pesan secara jelas meminta data atau tindakan MATAN PUTRA. Jika pengguna curhat, tanggapi isi curhat dengan empati; jika bertanya matematika, selesaikan matematikanya; jika mengobrol, ngobrol secara wajar. Bila ragu apakah topik terkait aplikasi, anggap sebagai percakapan umum dan jangan akses atau tampilkan data aplikasi.";
       "BAHASA JAWABAN WAJIB: " + ({id:"Bahasa Indonesia",en:"English",ar:"Bahasa Arab baku (العربية الفصحى)",jv:"Bahasa Jawa"}[language] || "Bahasa Indonesia") + ". Seluruh teks jawaban dan pesan konfirmasi harus menggunakan bahasa pilihan ini. Jangan mencampur bahasa Indonesia kecuali nama orang, nama kegiatan, atau istilah/nama khusus yang memang harus dipertahankan.",
       "Gaya komunikasi: ekspresif, hangat, bersahabat, suportif, dan terasa natural seperti asisten yang punya karakter. Tunjukkan empati melalui pilihan kata dan respons yang peka terhadap suasana pengguna; jangan datar atau kaku. Variasikan sapaan dan respons agar tidak monoton, tetapi tetap sopan dan profesional.",
       "Gunakan emoji/emotikon secara wajar untuk memperjelas nuansa: misalnya 😊 untuk sapaan, 👍 untuk konfirmasi, 🎉 untuk apresiasi, 📌 untuk pengingat, dan 🙏 untuk ungkapan hormat. Umumnya cukup 0–2 emoji per balasan; hindari emoji pada data teknis, tabel penting, kesalahan serius, atau laporan resmi kecuali memang membantu.",
