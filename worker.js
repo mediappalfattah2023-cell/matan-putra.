@@ -664,7 +664,7 @@ async function handle(request, env) {
     const weekdayNumber = ({Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6,Sun:7})[weekdayShort] || 1;
     const timezoneLabel = ({ "Asia/Jakarta":"WIB","Asia/Makassar":"WITA","Asia/Jayapura":"WIT","Asia/Riyadh":"AST" })[timezone];
     // Rekap individual santri: baca rentang tanggal langsung dari D1; rincian ini hanya dikirim lewat AI.
-    if (/(rekap|riwayat|rincian|detail|poin|berapa kali|berapa poin|berapa alpa|laporan|catatan absensi|total absensi)/i.test(message)) {
+    if (/(?:\brekap(?:\s+(?:absensi|santri))?\b|\briwayat\s+absensi\b|\brincian\s+absensi\b|\bdetail\s+absensi\b|\blaporan\s+absensi\b|\bcatatan\s+absensi\b|\btotal\s+absensi\b|\bberapa\s+(?:kali\s+)?(?:hadir|alpa|izin|sakit)\b|\bberapa\s+poin\b|\bberapa\s+alpa\b)/i.test(message)) {
       const roster = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 ORDER BY name").all();
       const normName = v => String(v||"").toLocaleLowerCase("id-ID").normalize("NFKC").replace(/\s+/g," ").trim();
       const nameMatches = roster.results.filter(st => normName(message).includes(normName(st.name)));
@@ -801,8 +801,8 @@ async function handle(request, env) {
       return json({status:"ok",reply:"Peringkat 10 santri berdasarkan catatan "+kind+scope+" (seluruh riwayat tersimpan):\\n"+lines.join("\\n")+"\\nCatatan: peringkat hanya menghitung absensi yang tercatat; data kosong tidak dihitung.",pending:null});
     }
     // Pertanyaan rekap/riwayat kehadiran dijawab langsung dari D1, bukan dari tebakan model.
-    const asksAttendanceReport = /(rekap|riwayat|laporan|absensi|kehadiran|berapa kali|pernah|hari apa|siapa saja|siapa yang|sering alpa|sering tidak)/i.test(message)
-      && /(santri|siswa|murid|hadir|absen|alpa|izin|sakit|kegiatan|ikut|mengikuti|nama|rekap|riwayat|laporan|kehadiran)/i.test(message);
+    const asksAttendanceReport = /\b(?:rekap(?:\s+(?:absensi|santri))?|riwayat\s+absensi|laporan\s+absensi|catatan\s+absensi|absensi|kehadiran|berapa\s+(?:kali\s+)?(?:hadir|absen|alpa|izin|sakit)|siapa\s+(?:saja\s+)?(?:yang\s+)?(?:tidak\s+hadir|alpa)|sering\s+(?:alpa|tidak\s+hadir))\b/i.test(message)
+      && /\b(?:santri|siswa|murid|hadir|absen|alpa|izin|sakit|kegiatan|ikut|mengikuti|nama)\b/i.test(message);
     if (asksAttendanceReport) {
       const allStudents = await env.DB.prepare("SELECT id,name FROM students ORDER BY name").all();
       const allActivities = await env.DB.prepare("SELECT id,name FROM activities ORDER BY name").all();
