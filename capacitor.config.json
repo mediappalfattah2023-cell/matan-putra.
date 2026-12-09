@@ -2,5 +2,10 @@
   "appId": "id.matanputra.app",
   "appName": "MATAN PUTRA",
   "webDir": "www",
-  "bundledWebRuntime": false
+  "bundledWebRuntime": false,
+  "plugins": {
+    "App": {
+      "disableBackButtonHandler": true
+    }
+  }
 }
