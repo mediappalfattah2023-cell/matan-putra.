@@ -675,7 +675,7 @@ async function handle(request, env) {
           if (index < 0) return false;
           const before = index > 0 ? source[index - 1] : "";
           const after = source[index + target.length] || "";
-          const isWord = char => /[\\p{L}\\p{N}]/u.test(char);
+          const isWord = char => /[A-Za-z0-9]/.test(char);
           if ((!before || !isWord(before)) && (!after || !isWord(after))) return true;
           from = index + 1;
         }
@@ -828,7 +828,7 @@ async function handle(request, env) {
           if (index < 0) return false;
           const before = index > 0 ? source[index - 1] : "";
           const after = source[index + target.length] || "";
-          const isWord = char => /[\\p{L}\\p{N}]/u.test(char);
+          const isWord = char => /[A-Za-z0-9]/.test(char);
           if ((!before || !isWord(before)) && (!after || !isWord(after))) return true;
           from = index + 1;
         }
