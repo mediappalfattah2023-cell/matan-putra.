@@ -824,15 +824,18 @@ async function aiSend(m){const i=$("#ai_in");bubble("user",m);i.value="";i.style
 $("#ai_in").oninput=e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,88)+"px"};
 $("#af").onsubmit=e=>{e.preventDefault();const m=$("#ai_in").value.trim();if(m)aiSend(m)};
 /* Navigasi tombol/gestur kembali dari Android native */
-async function handleMatanBack(){
- if(!$("#isheet").classList.contains("hide")){$("#isheet").classList.add("hide");return}
- if(!$("#ai").classList.contains("hide")){aiOpen(false);return}
- const sheet=document.querySelector(".sheet");if(sheet){sheet.remove();return}
- if(pageStack.length>1||page!=="home"){goBack();return}
- const a=window.MatanNativeApp;
- try{if(a?.minimizeApp)await a.minimizeApp();else if(a?.exitApp)await a.exitApp()}catch(err){console.warn("Navigasi Android:",err)}
-}
-addEventListener("matan-native-back",()=>{handleMatanBack()});
+window.handleMatanBack=async function(){
+ try{
+  if(!$("#isheet").classList.contains("hide")){$("#isheet").classList.add("hide");return}
+  if(!$("#ai").classList.contains("hide")){aiOpen(false);return}
+  const sheet=document.querySelector(".sheet");if(sheet){sheet.remove();return}
+  if(pageStack.length>1||page!=="home"){goBack();return}
+  const a=window.MatanNativeApp;
+  if(a?.minimizeApp){await a.minimizeApp();return}
+  if(a?.exitApp){await a.exitApp();return}
+ }catch(err){console.warn("Navigasi Android:",err)}
+};
+addEventListener("matan-native-back",()=>{window.handleMatanBack?.()});
 if("serviceWorker" in navigator && location.protocol!=="file:"){navigator.serviceWorker.register("./sw.js").catch(e=>console.warn("Service worker:",e))};addEventListener("online",()=>{toast("Internet tersambung.");if(U)render()});addEventListener("offline",()=>{toast("Mode offline aktif. Tampilan memakai data tersimpan.")});applyPref();fxSync();installMonthlyNotifAction();const startupTimeout=new Promise(resolve=>setTimeout(()=>{if($("#app").classList.contains("hide")){$("#login").classList.remove("hide");$("#le").textContent="Server terlalu lama merespons. Silakan coba masuk kembali."}resolve()},10000));Promise.race([restore(),startupTimeout]).catch(e=>{console.error("Pemulihan sesi:",e);$("#login").classList.remove("hide");$("#le").textContent=e.message||t("fail")}).finally(()=>setTimeout(()=>$("#ld").classList.add("x"),250));
 </script>
 </body>
