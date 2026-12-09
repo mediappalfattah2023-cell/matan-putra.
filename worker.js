@@ -667,10 +667,20 @@ async function handle(request, env) {
     if (/(?:\brekap\s+(?:absensi|santri)\b|\briwayat\s+absensi\b|\brincian\s+absensi\b|\bdetail\s+absensi\b|\blaporan\s+absensi\b|\bcatatan\s+absensi\b|\btotal\s+absensi\b|\bberapa\s+(?:kali\s+)?(?:hadir|alpa|izin|sakit)\b|\bberapa\s+poin\b|\bberapa\s+alpa\b)/i.test(message)) {
       const roster = await env.DB.prepare("SELECT id,name FROM students WHERE active=1 ORDER BY name").all();
       const normName = v => String(v||"").toLocaleLowerCase("id-ID").normalize("NFKC").replace(/\s+/g," ").trim();
-      const nameMatches = roster.results.filter(st => {
-        const escaped = normName(st.name).replace(/[.*+?^$\x7B\x7D()|[\]\\]/g, "\\const nameMatches = roster.results.filter(st => normName(message).includes(normName(st.name)));").replace(/\s+/g, "\\s+");
-        return new RegExp("(^|[^\\p{L}\\p{N}])" + escaped + "(?=$|[^\\p{L}\\p{N}])", "iu").test(message);
-      });
+      const containsExactName = (text, candidate) => {
+        const source = normName(text), target = normName(candidate);
+        let from = 0;
+        while (true) {
+          const index = source.indexOf(target, from);
+          if (index < 0) return false;
+          const before = index > 0 ? source[index - 1] : "";
+          const after = source[index + target.length] || "";
+          const isWord = char => /[\\p{L}\\p{N}]/u.test(char);
+          if ((!before || !isWord(before)) && (!after || !isWord(after))) return true;
+          from = index + 1;
+        }
+      };
+      const nameMatches = roster.results.filter(st => containsExactName(message, st.name));
       if (nameMatches.length > 1) return json({status:"ok",reply:"Ada lebih dari satu nama santri yang cocok. Sebutkan nama lengkap satu santri agar rekapnya tepat.",pending:null});
       if (nameMatches.length === 1) {
         const student = nameMatches[0];
@@ -810,10 +820,20 @@ async function handle(request, env) {
       const allStudents = await env.DB.prepare("SELECT id,name FROM students ORDER BY name").all();
       const allActivities = await env.DB.prepare("SELECT id,name FROM activities ORDER BY name").all();
       const norm = value => String(value || "").toLocaleLowerCase("id-ID").normalize("NFKC").trim();
-      const studentMatches = allStudents.results.filter(x => {
-        const escaped = norm(x.name).replace(/[.*+?^$\x7B\x7D()|[\]\\]/g, "\\const studentMatches = allStudents.results.filter(x => norm(message).includes(norm(x.name)));").replace(/\s+/g, "\\s+");
-        return new RegExp("(^|[^\\p{L}\\p{N}])" + escaped + "(?=$|[^\\p{L}\\p{N}])", "iu").test(message);
-      });
+      const containsExactStudentName = (text, candidate) => {
+        const source = norm(text), target = norm(candidate);
+        let from = 0;
+        while (true) {
+          const index = source.indexOf(target, from);
+          if (index < 0) return false;
+          const before = index > 0 ? source[index - 1] : "";
+          const after = source[index + target.length] || "";
+          const isWord = char => /[\\p{L}\\p{N}]/u.test(char);
+          if ((!before || !isWord(before)) && (!after || !isWord(after))) return true;
+          from = index + 1;
+        }
+      };
+      const studentMatches = allStudents.results.filter(x => containsExactStudentName(message, x.name));
       const activityMatches = allActivities.results.filter(x => norm(message).includes(norm(x.name)));
       if (studentMatches.length > 1) return json({status:"ok",reply:"Nama santri yang disebut masih cocok dengan lebih dari satu data. Sebutkan nama lengkap agar rekapnya tepat.",pending:null});
       if (activityMatches.length > 1) return json({status:"ok",reply:"Nama kegiatan yang disebut masih cocok dengan lebih dari satu kegiatan. Sebutkan nama kegiatan yang lebih lengkap.",pending:null});
@@ -913,7 +933,7 @@ async function handle(request, env) {
     }
     const system = [
       "Kamu adalah Asisten AI MATAN PUTRA, asisten percakapan dan pengelola aplikasi. Pahami Bahasa Indonesia sehari-hari, variasi ejaan, singkatan, salah ketik ringan, dan maksud yang tersirat dari konteks. Jawab ramah, jelas, teliti, alami, dan langsung ke inti.",
-      "PRIORITAS UTAMA — ASISTEN SERBAGUNA: Kamu bukan bot absensi saja. Jawab semua topik umum secara langsung: curhat, obrolan santai, matematika, sains, sejarah, teknologi, pendidikan, bahasa, penulisan, ide, dan pertanyaan sehari-hari. Jangan mengaitkan topik umum dengan MATAN PUTRA, santri, absensi, atau database jika pengguna tidak meminta kaitan itu. Jangan pernah menampilkan rekap, daftar santri, atau data database hanya karena ada kata yang kebetulan mirip. Panggil konteks database dan buat laporan HANYA jika maksud pesan secara jelas meminta data atau tindakan MATAN PUTRA. Jika pengguna curhat, tanggapi isi curhat dengan empati; jika bertanya matematika, selesaikan matematikanya; jika mengobrol, ngobrol secara wajar. Bila ragu apakah topik terkait aplikasi, anggap sebagai percakapan umum dan jangan akses atau tampilkan data aplikasi.";
+      "PRIORITAS UTAMA — ASISTEN SERBAGUNA: Kamu bukan bot absensi saja. Jawab semua topik umum secara langsung: curhat, obrolan santai, matematika, sains, sejarah, teknologi, pendidikan, bahasa, penulisan, ide, dan pertanyaan sehari-hari. Jangan mengaitkan topik umum dengan MATAN PUTRA, santri, absensi, atau database jika pengguna tidak meminta kaitan itu. Jangan pernah menampilkan rekap, daftar santri, atau data database hanya karena ada kata yang kebetulan mirip. Panggil konteks database dan buat laporan HANYA jika maksud pesan secara jelas meminta data atau tindakan MATAN PUTRA. Jika pengguna curhat, tanggapi isi curhat dengan empati; jika bertanya matematika, selesaikan matematikanya; jika mengobrol, ngobrol secara wajar. Bila ragu apakah topik terkait aplikasi, anggap sebagai percakapan umum dan jangan akses atau tampilkan data aplikasi.",
       "BAHASA JAWABAN WAJIB: " + ({id:"Bahasa Indonesia",en:"English",ar:"Bahasa Arab baku (العربية الفصحى)",jv:"Bahasa Jawa"}[language] || "Bahasa Indonesia") + ". Seluruh teks jawaban dan pesan konfirmasi harus menggunakan bahasa pilihan ini. Jangan mencampur bahasa Indonesia kecuali nama orang, nama kegiatan, atau istilah/nama khusus yang memang harus dipertahankan.",
       "Gaya komunikasi: ekspresif, hangat, bersahabat, suportif, dan terasa natural seperti asisten yang punya karakter. Tunjukkan empati melalui pilihan kata dan respons yang peka terhadap suasana pengguna; jangan datar atau kaku. Variasikan sapaan dan respons agar tidak monoton, tetapi tetap sopan dan profesional.",
       "Gunakan emoji/emotikon secara wajar untuk memperjelas nuansa: misalnya 😊 untuk sapaan, 👍 untuk konfirmasi, 🎉 untuk apresiasi, 📌 untuk pengingat, dan 🙏 untuk ungkapan hormat. Umumnya cukup 0–2 emoji per balasan; hindari emoji pada data teknis, tabel penting, kesalahan serius, atau laporan resmi kecuali memang membantu.",
